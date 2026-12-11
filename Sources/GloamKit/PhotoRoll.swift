@@ -9,11 +9,16 @@ public struct Shot: Codable, Identifiable, Sendable, Equatable {
     public let kind: Kind
     public let hasOriginal: Bool
     public let hasRaw: Bool
+    public var metadata: PhotoMetadata?
     public var isMax: Bool?
     public var revision: UUID?
     public var imported: Bool?
+    public var heic: Bool?
+    public var legacyCapture: Bool?
     public var editable: Bool { kind == .photo && (hasRaw || hasOriginal) }
-    public var canSwitchCamera: Bool { editable && (hasRaw || imported == true) && isMax != true }
+    public var canSwitchCamera: Bool {
+        editable && (hasRaw || imported == true) && isMax != true && recipe.halfFramePair != true
+    }
     public var title: String { recipe.camera.name + "   " + recipe.film.name }
 }
 
@@ -35,7 +40,9 @@ public actor PhotoRoll {
         return folder(shot).appendingPathComponent(revision.uuidString, isDirectory: true)
     }
     public nonisolated func output(_ shot: Shot) -> URL {
-        renderFolder(shot).appendingPathComponent(shot.kind == .movie ? "Video.mov" : "Photo.jpg")
+        renderFolder(shot).appendingPathComponent(
+            shot.kind == .movie
+                ? "Video.mov" : (shot.heic == true && shot.revision == nil ? "Photo.heic" : "Photo.jpg"))
     }
     public nonisolated func preview(_ shot: Shot) -> URL {
         renderFolder(shot).appendingPathComponent("Preview.jpg")
@@ -57,7 +64,7 @@ public actor PhotoRoll {
             return shot
         }.sorted { $0.date > $1.date }
     }
-    private func store(_ shot: Shot, previewImage: CIImage, content: (URL) throws -> Void) throws -> Shot {
+    func store(_ shot: Shot, previewImage: CIImage, content: (URL) throws -> Void) throws -> Shot {
         let stage = root.appendingPathComponent(".pending-" + shot.id.uuidString, isDirectory: true)
         try fm.createDirectory(at: stage, withIntermediateDirectories: true)
         defer { if fm.fileExists(atPath: stage.path) { try? fm.removeItem(at: stage) } }
@@ -71,25 +78,55 @@ public actor PhotoRoll {
     }
 
     public func save(
-        photo: Data, recipe: Recipe, date: Date = Date(), keepOriginal: Bool = true,
+        photo: Data, recipe requested: Recipe, date: Date = Date(), keepOriginal: Bool = true,
         firstFrame: Data? = nil, raw: Data? = nil, quality: Double = 0.94, isMax: Bool = false,
-        imported: Bool = false
+        imported: Bool = false, metadata: PhotoMetadata? = nil, appleProRAW: Bool = false
     ) throws -> Shot {
         let r = FilmRenderer.shared
-        var original = try r.decode(photo)
-        if let firstFrame { original = r.diptych(try r.decode(firstFrame), original) }
-        let developed = try r.process(original, recipe: recipe, date: date)
-        let result = try r.jpeg(developed, quality: quality)
+        let info = metadata ?? PhotoMetadata(data: photo)
+        var recipe = requested
+        let importedRAW = imported && FilmRenderer.isRawImage(photo)
+        let negative = importedRAW ? photo : raw
+        if recipe.calibration == nil, let model = info.model { recipe.calibration = DeviceCalibration.match(model) }
+        recipe.appleProRAW = appleProRAW || isMax
+        let captured = imported ? info.captureDate ?? date : date
+        let original: CIImage
+        var pairOriginal: Data?
+        if let firstFrame {
+            let joined = try r.halfFrameSource(r.decode(firstFrame), r.decode(photo))
+            if keepOriginal {
+                let encoded = try r.jpeg(joined, quality: 0.99)
+                pairOriginal = encoded
+                original = try r.decode(encoded)
+            } else {
+                original = joined
+            }
+            recipe.halfFramePair = true
+            recipe.crop = .full
+            recipe.rawDevelopment = false
+        } else if let negative, let frame = try? r.rawSource(negative) {
+            original = frame
+            recipe.rawDevelopment = true
+        } else {
+            if importedRAW { throw CameraProblem.rawUnavailable }
+            original = try r.decode(photo)
+            recipe.rawDevelopment = false
+        }
+        let developed = try r.process(original, recipe: recipe, date: captured)
+        let result = try r.jpeg(
+            developed, quality: quality, properties: info.properties(date: captured, recipe: recipe))
+        let storeJPEG = keepOriginal && !importedRAW
         let shot = Shot(
-            id: UUID(), date: date, recipe: recipe, kind: .photo, hasOriginal: keepOriginal, hasRaw: raw != nil,
+            id: UUID(), date: captured, recipe: recipe, kind: .photo, hasOriginal: storeJPEG,
+            hasRaw: negative != nil, metadata: info,
             isMax: isMax, imported: imported)
         return try store(shot, previewImage: developed) { directory in
             try result.write(to: directory.appendingPathComponent("Photo.jpg"))
-            if keepOriginal {
-                let source = firstFrame == nil ? photo : try r.jpeg(original, quality: 0.99)
+            if storeJPEG {
+                let source = pairOriginal ?? photo
                 try source.write(to: directory.appendingPathComponent("Original.image"))
             }
-            if let raw { try raw.write(to: directory.appendingPathComponent("Original.dng")) }
+            if let negative { try negative.write(to: directory.appendingPathComponent("Original.dng")) }
         }
     }
 
@@ -114,7 +151,7 @@ public actor PhotoRoll {
         }
     }
     public nonisolated func editSource(_ shot: Shot, recipe: Recipe) -> URL {
-        if shot.hasRaw && (recipe.rawDevelopment ?? !shot.hasOriginal) { return raw(shot) }
+        if shot.hasRaw && (!shot.hasOriginal || recipe.rawDevelopment == true) { return raw(shot) }
         return original(shot)
     }
 
@@ -130,7 +167,8 @@ public actor PhotoRoll {
         recipe.rawDevelopment = false
         let replacement = Shot(
             id: source.id, date: source.date, recipe: recipe, kind: source.kind, hasOriginal: source.hasOriginal,
-            hasRaw: false, isMax: source.isMax, revision: source.revision, imported: source.imported)
+            hasRaw: false, metadata: source.metadata, isMax: source.isMax, revision: source.revision,
+            imported: source.imported, heic: source.heic, legacyCapture: source.legacyCapture)
         let manifest = folder(source).appendingPathComponent("Shot.json")
         let previous = try Data(contentsOf: manifest)
         try JSONEncoder().encode(replacement).write(to: manifest, options: .atomic)
@@ -148,18 +186,25 @@ public actor PhotoRoll {
         }
         try Task.checkCancellation()
         var recipe = input
-        let useRaw = source.hasRaw && (recipe.rawDevelopment ?? !source.hasOriginal)
+        let useRaw = source.hasRaw && (!source.hasOriginal || recipe.rawDevelopment == true)
+        recipe.rawZoom = source.recipe.rawZoom
+        recipe.halfFramePair = source.recipe.halfFramePair
         recipe.rawDevelopment = useRaw
+        recipe.appleProRAW = source.recipe.appleProRAW ?? source.isMax
+        recipe.calibration = source.recipe.calibration
         let base = editSource(source, recipe: recipe)
         let renderer = FilmRenderer.shared
         let frame = try renderer.developSource(base)
         try Task.checkCancellation()
         let rendered = try renderer.process(frame, recipe: recipe, date: source.date)
-        let result = try renderer.jpeg(rendered, quality: quality)
+        let result = try renderer.jpeg(
+            rendered, quality: quality,
+            properties: source.metadata?.properties(date: source.date, recipe: recipe) ?? [:])
         try Task.checkCancellation()
         let shot = Shot(
             id: source.id, date: source.date, recipe: recipe, kind: .photo, hasOriginal: source.hasOriginal,
-            hasRaw: source.hasRaw, isMax: source.isMax, revision: UUID(), imported: source.imported)
+            hasRaw: source.hasRaw, metadata: source.metadata, isMax: source.isMax, revision: UUID(),
+            imported: source.imported, heic: source.heic, legacyCapture: source.legacyCapture)
         let next = renderFolder(shot)
         try fm.createDirectory(at: next, withIntermediateDirectories: false)
         do {

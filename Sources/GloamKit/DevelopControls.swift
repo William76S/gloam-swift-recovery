@@ -111,7 +111,7 @@ public actor EditPreview {
         }
         try Task.checkCancellation()
         if compare {
-            return try renderer.cgImage(source.cropped(to: recipe.crop.area(in: source.extent)))
+            return try renderer.cgImage(source.cropped(to: recipe.renderArea(in: source.extent)))
         }
         let image = try renderer.process(source, recipe: recipe, date: date)
         try Task.checkCancellation()

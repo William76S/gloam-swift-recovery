@@ -1,0 +1,114 @@
+import Foundation
+import ImageIO
+import CoreImage
+import UniformTypeIdentifiers
+
+/// Preserve photographic settings without propagating a device serial number,
+/// source file name, embedded thumbnail or GPS block into the processed JPEG.
+public struct PhotoMetadata: Equatable, Codable, Sendable {
+    public var model: String?
+    public var focalLength: Double?
+    public var equivalentMM: Int?
+    public var shutter: Double?
+    public var aperture: Double?
+    public var iso: Int?
+    public var flash: Int?
+    public var compensation: Double?
+    public var time: String?
+    public var zoom: Double?
+    public var front: Bool?
+    public var mirrored: Bool?
+
+    public init(data: Data, zoom: Double? = nil, front: Bool? = nil, mirrored: Bool? = nil) {
+        self.zoom = zoom
+        self.front = front
+        self.mirrored = mirrored
+        guard let src = CGImageSourceCreateWithData(data as CFData, nil),
+            let fields = CGImageSourceCopyPropertiesAtIndex(src, 0, nil) as? [CFString: Any]
+        else { return }
+        let tiff = fields[kCGImagePropertyTIFFDictionary] as? [CFString: Any] ?? [:]
+        let exif = fields[kCGImagePropertyExifDictionary] as? [CFString: Any] ?? [:]
+        func value(_ key: CFString) -> Double? {
+            guard let n = exif[key] as? NSNumber, n.doubleValue.isFinite else { return nil }
+            return n.doubleValue
+        }
+        model = (tiff[kCGImagePropertyTIFFModel] as? String).map { String($0.prefix(80)) }
+        focalLength = value(kCGImagePropertyExifFocalLength)
+        equivalentMM = (exif[kCGImagePropertyExifFocalLenIn35mmFilm] as? NSNumber)?.intValue
+        shutter = value(kCGImagePropertyExifExposureTime)
+        aperture = value(kCGImagePropertyExifFNumber)
+        iso = (exif[kCGImagePropertyExifISOSpeedRatings] as? [NSNumber])?.first?.intValue
+        flash = (exif[kCGImagePropertyExifFlash] as? NSNumber)?.intValue
+        compensation = value(kCGImagePropertyExifExposureBiasValue)
+        if let date = exif[kCGImagePropertyExifDateTimeOriginal] as? String, date.count == 19 { time = date }
+    }
+    public var captureDate: Date? {
+        guard let time else { return nil }
+        return Self.formatter().date(from: time)
+    }
+    private static func formatter() -> DateFormatter {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.dateFormat = "yyyy:MM:dd HH:mm:ss"
+        return f
+    }
+    func properties(date: Date, recipe: Recipe) -> [CFString: Any] {
+        var exif: [CFString: Any] = [
+            kCGImagePropertyExifDateTimeOriginal: time ?? Self.formatter().string(from: date)
+        ]
+        if let focalLength { exif[kCGImagePropertyExifFocalLength] = focalLength }
+        if let equivalentMM { exif[kCGImagePropertyExifFocalLenIn35mmFilm] = equivalentMM }
+        if let shutter { exif[kCGImagePropertyExifExposureTime] = shutter }
+        if let aperture { exif[kCGImagePropertyExifFNumber] = aperture }
+        if let iso { exif[kCGImagePropertyExifISOSpeedRatings] = [iso] }
+        if let flash { exif[kCGImagePropertyExifFlash] = flash }
+        if let compensation { exif[kCGImagePropertyExifExposureBiasValue] = compensation }
+        if let zoom, zoom >= 1 { exif[kCGImagePropertyExifDigitalZoomRatio] = zoom }
+        var tiff: [CFString: Any] = [
+            kCGImagePropertyTIFFSoftware: "Gloam",
+            kCGImagePropertyTIFFImageDescription: recipe.camera.name + " / " + recipe.film.name,
+        ]
+        if let model { tiff[kCGImagePropertyTIFFModel] = model }
+        return [
+            kCGImagePropertyExifDictionary: exif, kCGImagePropertyTIFFDictionary: tiff,
+            kCGImagePropertyOrientation: 1,
+        ]
+    }
+}
+
+extension FilmRenderer {
+    public static func isRawImage(_ data: Data) -> Bool {
+        guard let source = CGImageSourceCreateWithData(data as CFData, nil),
+            let name = CGImageSourceGetType(source), let type = UTType(name as String)
+        else { return false }
+        return type.conforms(to: .rawImage)
+    }
+
+    func rawSource(_ raw: CIRAWFilter?, maxSide: Int? = nil) throws -> CIImage {
+        guard let raw else { throw CameraProblem.rawUnavailable }
+        let size = raw.nativeSize
+        guard size.width > 0, size.height > 0, size.width.isFinite, size.height.isFinite else {
+            throw CameraProblem.rawUnavailable
+        }
+        if let maxSide {
+            raw.scaleFactor = Float(min(1, CGFloat(maxSide) / max(1, size.width, size.height)))
+        }
+        raw.isDraftModeEnabled = false
+        guard let source = raw.outputImage, !source.extent.isEmpty, !source.extent.isInfinite else {
+            throw CameraProblem.rawUnavailable
+        }
+        return source
+    }
+
+    func rawSource(_ data: Data) throws -> CIImage {
+        guard data.count > 8 else { throw CameraProblem.rawUnavailable }
+        return try rawSource(CIRAWFilter(imageData: data, identifierHint: "com.adobe.raw-image"))
+    }
+
+    /// A TIFF original has no simulation, crop, border, grain or time stamp.
+    public func writeOriginalTIFF(from url: URL, to target: URL) throws {
+        let source = try developSource(url)
+        let rgb = CGColorSpace(name: CGColorSpace.sRGB)!
+        try context.writeTIFFRepresentation(of: source, to: target, format: .RGBA16, colorSpace: rgb, options: [:])
+    }
+}

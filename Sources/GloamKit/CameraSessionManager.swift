@@ -4,7 +4,7 @@ import Foundation
 
 public struct CaptureOptions: Equatable, Sendable {
     public var front = false
-    public var ultrawide = false
+    public var lensScale = 1.0
     public var mirror = true
     public var video = false
     public var sound = false
@@ -18,11 +18,11 @@ public struct CaptureOptions: Equatable, Sendable {
     public init() {}
 }
 public enum CameraEvent {
-    case capabilities(wide: Bool, maximum: Double, choices: [Float], actual: Float, silent: Bool)
+    case capabilities(wide: Bool, lens: Double, maximum: Double, choices: [Float], actual: Float, silent: Bool)
     case started(raw: Bool, flash: Bool)
     case frame(CGImage)
     case format(live: Bool, maxCapture: Bool, fps: Int, shortEdge: Int)
-    case photo(Data, raw: Data?, maxCapture: Bool)
+    case photo(Data, raw: Data?, maxCapture: Bool, proRAW: Bool, zoom: Double)
     case livePhoto(Data, URL, CMTime)
     case recording(Bool)
     case movie(URL)
@@ -39,6 +39,28 @@ public final class CameraSessionManager: NSObject, @unchecked Sendable {
     private let photos = AVCapturePhotoOutput()
     private let movies = AVCaptureMovieFileOutput()
     private var device: AVCaptureDevice?
+    private var rotation: CaptureRotation = .portrait
+    public func rotate(_ to: CaptureRotation) {
+        control.async { [self] in
+            rotation = to; applyRotation()
+        }
+    }
+    private func applyRotation() {
+        #if os(iOS)
+            for output in session.outputs {
+                if output === movies && movieInProgress { continue }
+                if output === photos && pending != nil { continue }
+                guard let connection = output.connection(with: .video), connection.isVideoOrientationSupported
+                else { continue }
+                switch rotation {
+                case .portrait: connection.videoOrientation = .portrait
+                case .upsideDown: connection.videoOrientation = .portraitUpsideDown
+                case .left: connection.videoOrientation = .landscapeLeft
+                case .right: connection.videoOrientation = .landscapeRight
+                }
+            }
+        #endif
+    }
     private var selected: CaptureOptions?
     private var recipe = Recipe()
     private var pending: PhotoReceiver?
@@ -115,8 +137,9 @@ public final class CameraSessionManager: NSObject, @unchecked Sendable {
                 && AVCaptureDevice.default(.builtInUltraWideCamera, for: .video, position: .back) != nil
             emit(
                 .capabilities(
-                    wide: wide,
-                    maximum: options.ultrawide ? 6 : min(8, Double(device?.maxAvailableVideoZoomFactor ?? 1)),
+                    wide: wide, lens: options.lensScale,
+                    maximum: options.lensScale < 1
+                        ? 6 : min(8, options.lensScale * Double(device?.maxAvailableVideoZoomFactor ?? 1)),
                     choices: values, actual: device?.lensAperture ?? 0, silent: silent))
         #endif
         #if os(iOS)
@@ -143,9 +166,10 @@ public final class CameraSessionManager: NSObject, @unchecked Sendable {
 
     private func configure(_ o: CaptureOptions) throws {
         #if os(iOS)
-            let source = AVCaptureDevice.default(
-                (o.ultrawide && !o.front) ? .builtInUltraWideCamera : .builtInWideAngleCamera, for: .video,
-                position: o.front ? .front : .back)
+            let kind: AVCaptureDevice.DeviceType =
+                o.front || o.lensScale == 1
+                ? .builtInWideAngleCamera : o.lensScale < 1 ? .builtInUltraWideCamera : .builtInTelephotoCamera
+            let source = AVCaptureDevice.default(kind, for: .video, position: o.front ? .front : .back)
         #else
             let source = AVCaptureDevice.default(for: .video)
         #endif
@@ -233,14 +257,12 @@ public final class CameraSessionManager: NSObject, @unchecked Sendable {
         #endif
         for output in [videoFrames as AVCaptureOutput, target] {
             guard let link = output.connection(with: .video) else { continue }
-            #if os(iOS)
-                if link.isVideoOrientationSupported { link.videoOrientation = .portrait }
-            #endif
             if link.isVideoMirroringSupported {
                 link.automaticallyAdjustsVideoMirroring = false
                 link.isVideoMirrored = o.front && o.mirror
             }
         }
+        applyRotation()
         frames.async { [self] in lastPreviewTime = -Double.infinity }
     }
     private func setDevice(_ body: @escaping (AVCaptureDevice) -> Void) {
@@ -267,7 +289,7 @@ public final class CameraSessionManager: NSObject, @unchecked Sendable {
     public func setZoom(_ value: CGFloat) {
         #if os(iOS)
             setDevice { d in
-                let adjusted = d.deviceType == .builtInUltraWideCamera ? value * 2 : value
+                let adjusted = value / (self.selected?.lensScale ?? 1)
                 d.videoZoomFactor = max(d.minAvailableVideoZoomFactor, min(d.maxAvailableVideoZoomFactor, adjusted))
             }
         #endif
@@ -309,10 +331,13 @@ public final class CameraSessionManager: NSObject, @unchecked Sendable {
             else {
                 emit(.problem(CameraProblem.busy.localizedDescription)); return
             }
+            let activeZoom: Double
             let settings: AVCapturePhotoSettings
             let destination: URL?
             let usesMax: Bool
+            let isProRAW: Bool
             #if os(iOS)
+                activeZoom = Double(device?.videoZoomFactor ?? 1)
                 let live = selected?.live == true && photos.isLivePhotoCaptureEnabled
                 destination =
                     live
@@ -324,6 +349,7 @@ public final class CameraSessionManager: NSObject, @unchecked Sendable {
                     raw ? (formats.first(where: AVCapturePhotoOutput.isBayerRAWPixelFormat) ?? formats.first) : nil
                 let rawFormat = live ? nil : (pro ?? standard)
                 usesMax = pro != nil && !live
+                isProRAW = rawFormat.map(AVCapturePhotoOutput.isAppleProRAWPixelFormat) ?? false
                 if let format = rawFormat {
                     settings = AVCapturePhotoSettings(
                         rawPixelFormatType: format, processedFormat: [AVVideoCodecKey: AVVideoCodecType.jpeg])
@@ -346,13 +372,14 @@ public final class CameraSessionManager: NSObject, @unchecked Sendable {
                 settings.maxPhotoDimensions =
                     usesMax ? photos.maxPhotoDimensions : (ordinary ?? photos.maxPhotoDimensions)
             #else
-                destination = nil; usesMax = false
+                activeZoom = 1; destination = nil; usesMax = false; isProRAW = false
                 settings = AVCapturePhotoSettings()
             #endif
             let receiver = PhotoReceiver { [weak self] result in
                 guard let self else { return }
                 self.control.async {
                     self.pending = nil
+                    self.applyRotation()
                     switch result {
                     case .success(let data):
                         if let destination, let time = data.2 {
@@ -366,7 +393,10 @@ public final class CameraSessionManager: NSObject, @unchecked Sendable {
                                             "camera.format-fallback",
                                             "Live Photo unavailable. Saving the still photo.")))
                             }
-                            self.emit(.photo(data.0, raw: data.1, maxCapture: usesMax && data.1 != nil))
+                            self.emit(
+                                .photo(
+                                    data.0, raw: data.1, maxCapture: usesMax && data.1 != nil,
+                                    proRAW: isProRAW && data.1 != nil, zoom: activeZoom))
                         }
                     case .failure(let error):
                         if let destination { try? FileManager.default.removeItem(at: destination) }
@@ -423,6 +453,7 @@ extension CameraSessionManager: AVCaptureFileOutputRecordingDelegate {
     ) {
         control.async { [self] in
             movieInProgress = false
+            applyRotation()
             if let error, (error as NSError).userInfo[AVErrorRecordingSuccessfullyFinishedKey] as? Bool != true {
                 try? FileManager.default.removeItem(at: fileURL)
                 emit(.recording(false)); emit(.problem(error.localizedDescription))

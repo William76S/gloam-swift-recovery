@@ -97,44 +97,51 @@ struct CameraPicker: View {
     @State private var resting: CGFloat?
     var body: some View {
         GeometryReader { g in
-            let w = min(g.size.width, 620)
-            let dock = min(120, max(94, w * 0.28))
-            let bottom = g.safeAreaInsets.bottom + 12
-            let gap: CGFloat = 8
-            let beforeDock = dock + 48 + gap + bottom
-            ZStack(alignment: .bottom) {
-                VStack(spacing: 0) {
-                    ScrollViewReader { reader in
-                        ScrollView(.vertical, showsIndicators: false) {
-                            VStack(alignment: .leading, spacing: 0) {
-                                Color.clear.frame(height: 0).id("begin")
-                                heading(width: w)
-                                options(width: w)
-                                Color.clear.frame(height: beforeDock + 24)
+            if g.size.width > g.size.height {
+                landscapeMenu(g.size)
+            } else {
+                let w = min(g.size.width, 620)
+                let dock = min(120, max(94, w * 0.28))
+                let bottom = g.safeAreaInsets.bottom + 12
+                let gap: CGFloat = 8
+                let beforeDock = dock + 48 + gap + bottom
+                ZStack(alignment: .bottom) {
+                    VStack(spacing: 0) {
+                        ScrollViewReader { reader in
+                            ScrollView(.vertical, showsIndicators: false) {
+                                VStack(alignment: .leading, spacing: 0) {
+                                    Color.clear.frame(height: 0).id("begin")
+                                    heading(width: w)
+                                    options(width: w)
+                                    Color.clear.frame(height: beforeDock + 24)
+                                }
+                                .frame(width: w, alignment: .leading)
                             }
-                            .frame(width: w, alignment: .leading)
+                            .onChange(of: camera.id) { _ in reader.scrollTo("begin", anchor: .top) }
                         }
-                        .onChange(of: camera.id) { _ in reader.scrollTo("begin", anchor: .top) }
-                    }
-                }.mask(
-                    LinearGradient(
-                        stops: [
-                            .init(color: .white, location: 0),
-                            .init(color: .white, location: max(0, 1 - (beforeDock + 22) / max(1, g.size.height))),
-                            .init(
-                                color: .clear, location: max(0.001, 1 - (beforeDock - 10) / max(1, g.size.height))),
-                            .init(color: .clear, location: 1),
-                        ], startPoint: .top, endPoint: .bottom))
-                VStack(alignment: .trailing, spacing: gap) {
-                    tray(width: w, height: dock)
-                    Button {
-                        model.selection = nil
-                    } label: {
-                        Image(systemName: "chevron.down").font(.system(size: 19, weight: .bold))
-                            .modifier(DarkCircle(diameter: 48, opacity: 0.09))
-                    }.padding(.trailing, 4).accessibilityLabel(label("film-menu.back-to-camera", "Back to Camera"))
-                }.padding(.horizontal, 12).padding(.bottom, bottom)
-            }.frame(width: w, height: g.size.height).frame(maxWidth: .infinity)
+                    }.mask(
+                        LinearGradient(
+                            stops: [
+                                .init(color: .white, location: 0),
+                                .init(
+                                    color: .white, location: max(0, 1 - (beforeDock + 22) / max(1, g.size.height))),
+                                .init(
+                                    color: .clear,
+                                    location: max(0.001, 1 - (beforeDock - 10) / max(1, g.size.height))),
+                                .init(color: .clear, location: 1),
+                            ], startPoint: .top, endPoint: .bottom))
+                    VStack(alignment: .trailing, spacing: gap) {
+                        tray(width: w, height: dock)
+                        Button {
+                            model.selection = nil
+                        } label: {
+                            Image(systemName: "chevron.down").font(.system(size: 19, weight: .bold))
+                                .modifier(DarkCircle(diameter: 48, opacity: 0.09))
+                        }.padding(.trailing, 4).accessibilityLabel(
+                            label("film-menu.back-to-camera", "Back to Camera"))
+                    }.padding(.horizontal, 12).padding(.bottom, bottom)
+                }.frame(width: w, height: g.size.height).frame(maxWidth: .infinity)
+            }
         }
         .background(Color.black.ignoresSafeArea())
         .foregroundStyle(Color.white).buttonStyle(.plain)
@@ -150,6 +157,50 @@ struct CameraPicker: View {
         #else
             .sheet(item: $page, content: pageContent)
         #endif
+    }
+
+    private func landscapeMenu(_ size: CGSize) -> some View {
+        let w = min(600, max(230, size.width - 144))
+        return HStack(spacing: 14) {
+            ScrollViewReader { reader in
+                ScrollView(.vertical, showsIndicators: false) {
+                    VStack(alignment: .leading, spacing: 0) {
+                        Color.clear.frame(height: camera.id == "T3" ? 20 : 0).id("start")
+                        heading(width: w)
+                        options(width: w)
+                    }.frame(width: w, alignment: .leading)
+                }.onChange(of: camera.id) { _ in reader.scrollTo("start", anchor: .top) }
+            }.frame(width: w)
+            VStack(spacing: 8) {
+                ScrollViewReader { reader in
+                    ScrollView(.vertical, showsIndicators: false) {
+                        VStack(spacing: 10) {
+                            ForEach(model.available) { item in
+                                Button {
+                                    model.switchTo(item)
+                                } label: {
+                                    VStack(spacing: 3) {
+                                        Artwork(name: item.artwork).frame(width: 60, height: 53)
+                                        Text(item.name).font(.system(size: 12, weight: .semibold))
+                                            .padding(.horizontal, 8).frame(height: 22)
+                                            .background(
+                                                camera.id == item.id ? Brand.orange : Color.clear, in: Capsule())
+                                    }.frame(width: 94).contentShape(Rectangle())
+                                }.id(item.id).accessibilityAddTraits(item.id == camera.id ? .isSelected : [])
+                            }
+                        }.padding(.vertical, 10)
+                    }.frame(width: 98).background(Brand.panel, in: RoundedRectangle(cornerRadius: 22))
+                        .onAppear { reader.scrollTo(camera.id, anchor: .center) }
+                        .onChange(of: camera.id) { id in withAnimation { reader.scrollTo(id) } }
+                }
+                Button {
+                    model.selection = nil
+                } label: {
+                    Image(systemName: "chevron.down").font(.system(size: 18, weight: .bold)).circleButton(46)
+                }
+                .accessibilityLabel(label("film-menu.back-to-camera", "Back to Camera"))
+            }.padding(.vertical, 6)
+        }.frame(maxWidth: .infinity)
     }
 
     private func pageContent(_ next: FilmPage) -> some View {

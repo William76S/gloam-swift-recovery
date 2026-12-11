@@ -29,7 +29,8 @@ struct LevelGuide: View {
                 sensor.deviceMotionUpdateInterval = 1 / 20
                 sensor.startDeviceMotionUpdates(to: .main) { motion, _ in
                     guard let vector = motion?.gravity else { return }
-                    let degrees = atan2(vector.x, -vector.y) * 180 / Double.pi
+                    guard hypot(vector.x, vector.y) > 0.15 else { self.angle = nil; return }
+                    let degrees = (atan2(vector.x, -vector.y) * 180 / Double.pi).remainder(dividingBy: 90)
                     self.angle = degrees.rounded(.toNearestOrAwayFromZero) == 0 ? 0 : degrees
                 }
             }
@@ -188,5 +189,35 @@ struct QuickControls: View {
             }.padding(.horizontal, 16).font(.system(size: 14))
             Spacer(minLength: 0)
         }.padding(.top, 12).padding(.horizontal, 20)
+    }
+}
+
+struct IntervalStatus: View {
+    @ObservedObject var model: CameraStore
+    var body: some View {
+        VStack(spacing: 5) {
+            if model.repeating {
+                HStack(spacing: 10) {
+                    Text(String(format: label("camera.interval.saved", "%lld saved"), Int64(model.savedFrames)))
+                    if let deadline = model.nextCapture {
+                        TimelineView(.periodic(from: .now, by: 0.1)) { clock in
+                            Text(
+                                String(
+                                    format: label("camera.interval.next", "Next in %.1f s"),
+                                    max(0, deadline.timeIntervalSince(clock.date))))
+                        }
+                    } else {
+                        Text(label("camera.interval.processing", "Capturing"))
+                    }
+                }
+            } else {
+                Text(
+                    model.busy
+                        ? label("camera.interval.finishing", "Saving last photo")
+                        : label("camera.interval.ready", "3s interval · Tap shutter to start"))
+            }
+        }.font(.system(size: 12, weight: .medium)).monospacedDigit().padding(9).background(
+            Color.black.opacity(0.62), in: Capsule()
+        ).allowsHitTesting(false)
     }
 }

@@ -52,7 +52,8 @@ extension FilmRenderer {
         }
         return result
     }
-    func mount(_ input: CIImage, style: Recipe) -> CIImage {
+    func mount(_ input: CIImage, style: Recipe, date: Date?) -> CIImage {
+        let pieces = PrintVariant(date)
         let id = style.borderID ?? "135_Border_A"
         let vertical = input.extent.height > input.extent.width
         let frame = vertical ? input.oriented(.right) : input
@@ -78,57 +79,93 @@ extension FilmRenderer {
         switch id {
         case "135_Border_A":
             inset(bw, background: paper)
+            if let art = filmTexture("Borders/135A/135A_Border_\(pieces.pick(1,[1,2])).png") {
+                let width = max(2, round(rect.height * art.extent.width / art.extent.height))
+                let part = stretch(art, to: CGRect(x: bw - 1, y: 0, width: width, height: rect.height))
+                let strip = part.cropped(to: CGRect(x: bw - 1, y: 0, width: width / 2, height: rect.height))
+                let mirrored = strip.oriented(.upMirrored)
+                let right = mirrored.transformed(
+                    by: .init(translationX: rect.width - bw + 1 - mirrored.extent.maxX, y: -mirrored.extent.minY))
+                result = right.composited(over: strip.composited(over: result)).cropped(to: rect)
+            }
         case "135_Border_B", "GHALF_Border_A":
             let trim = id == "GHALF_Border_A" ? "GHALFB" : "135C"
             let inner = rect.insetBy(dx: bw * 0.56, dy: bw * 0.56)
             inset(bw * 1.24, background: black)
-            if let resource = filmTexture("Borders/" + trim + "/LR/" + trim + "_LR_1.png") {
+            let number = pieces.pick(1, trim == "GHALFB" ? [1, 2] : [1, 2, 3, 4, 5, 7])
+            if let resource = filmTexture("Borders/" + trim + "/LR/" + trim + "_LR_\(number).png") {
                 let overlay = trim == "GHALFB" ? resource.oriented(.right) : resource
                 result = stretch(overlay, to: inner).composited(over: result)
+            }
+            let tb = pieces.pick(2, trim == "GHALFB" ? [1] : [1, 2])
+            if let grain = filmTexture("Borders/" + trim + "/TB/" + trim + "_TB_\(tb).png") {
+                let height = max(1, round(inner.width * grain.extent.height / grain.extent.width))
+                let strip = stretch(
+                    grain, to: CGRect(x: inner.minX, y: inner.maxY - height, width: inner.width, height: height))
+                let other = strip.oriented(.down)
+                let bottom = other.transformed(
+                    by: .init(translationX: inner.minX - other.extent.minX, y: inner.minY - other.extent.minY))
+                result = bottom.composited(over: strip.composited(over: result))
             }
             result = result.cropped(to: inner).composited(over: paper)
         case "135_Border_D":
             inset(bw * 0.33, background: black)
-            edge("135D/135D_Border_1.png", rect)
+            edge("135D/135D_Border_\(pieces.pick(3,[1,2,3,4,5])).png", rect)
         case "M72_Border_A", "M72_Border_A_RDP", "M72_Border_A_P400":
             let inner = rect.insetBy(dx: bw, dy: bw)
-            if let mask = filmTexture("Borders/120A/MASK/120A_MASK_1.png") {
+            if let mask = filmTexture("Borders/120A/MASK/120A_MASK_\(pieces.pick(1,[1,2])).png") {
                 let full = stretch(mask, to: inner).composited(over: CIImage(color: .clear).cropped(to: rect))
                 result = frame.applyingFilter(
                     "CIBlendWithAlphaMask", parameters: ["inputMaskImage": full, "inputBackgroundImage": black])
             } else {
                 inset(bw, background: black)
             }
-            let top = CGRect(x: bw, y: rect.height - bw * 0.82, width: rect.width - bw * 2, height: bw * 0.52)
-            if id.hasSuffix("RDP") { edge("120A/TOP/120A_TOP_MARK_RDP_1.jpg", top, light: true) }
+            let mark = pieces.pick(2, [1, 2])
+            let height = max(3, round(rect.width * 0.0078))
+            let top = CGRect(x: bw, y: rect.height - (bw + height) / 2, width: rect.width - bw * 2, height: height)
+            if id.hasSuffix("RDP") { edge("120A/TOP/120A_TOP_MARK_RDP_\(mark).jpg", top, light: true) }
             if id.hasSuffix("P400") {
-                edge("120A/TOP/120A_TOP_MARK_P400_1.png", top, light: true)
+                edge("120A/TOP/120A_TOP_MARK_P400_\(mark).png", top, light: true)
                 edge(
-                    "120A/TOP/120A_BOTTOM_MARK_P400_1.png",
-                    CGRect(x: bw, y: bw * 0.2, width: rect.width - 2 * bw, height: bw * 0.5), light: true)
+                    "120A/TOP/120A_BOTTOM_MARK_P400_\(mark).png",
+                    CGRect(x: bw, y: (bw - height) / 2, width: rect.width - 2 * bw, height: height), light: true)
             }
         case "M72_Border_B", "M72_Border_B_EDGE":
-            let outer: CIImage = id.hasSuffix("EDGE") ? paper : black
-            let insetSize = 2.15 * bw
-            let matte = rect.insetBy(dx: bw * 0.65, dy: insetSize)
-            if !matte.isEmpty {
-                result = frame.cropped(to: matte).composited(over: outer)
-                for y in [0.33 * bw, rect.height - 1.55 * bw] {
-                    let ribbon = CGRect(x: 0, y: y, width: rect.width, height: bw * 1.22)
-                    if let holes = filmTexture("Borders/120B/Perforations/120B_PERFORATIONS_1.png") {
-                        let strip = stretch(holes, to: ribbon)
-                        let perforated = (id.hasSuffix("EDGE") ? black : paper).applyingFilter(
-                            "CIBlendWithAlphaMask",
-                            parameters: ["inputMaskImage": strip, "inputBackgroundImage": result])
-                        result = perforated.cropped(to: ribbon).composited(over: result)
-                    }
+            let hasEdge = id.hasSuffix("EDGE")
+            let margin = hasEdge ? round(bw * 0.38) : 0
+            let band = rect.insetBy(dx: margin, dy: margin)
+            let stripHeight = max(2, round(band.width * 328 / 7000))
+            let padding = hasEdge ? max(2, round(band.width * 100 / 7000)) : 0
+            let matte = band.insetBy(dx: 0, dy: stripHeight + padding + round(bw * 0.25))
+            guard !matte.isEmpty else { return input }
+            if let mask = filmTexture("Borders/120B/MASK/120B_MASK_\(pieces.pick(1,[1,2])).png") {
+                let matteMask = stretch(mask, to: matte).composited(over: CIImage(color: .clear).cropped(to: rect))
+                result = frame.applyingFilter(
+                    "CIBlendWithAlphaMask",
+                    parameters: ["inputMaskImage": matteMask, "inputBackgroundImage": black])
+            } else {
+                result = frame.cropped(to: matte).composited(over: black)
+            }
+            for i in 0...1 {
+                let idx = pieces.pick(UInt64(4 + i), [1, 2, 3, 4])
+                let ribbon = CGRect(
+                    x: band.minX, y: i == 0 ? band.minY + padding : band.maxY - stripHeight - padding,
+                    width: band.width, height: stripHeight)
+                if let holes = filmTexture("Borders/120B/Perforations/120B_PERFORATIONS_\(idx).png") {
+                    let strip = stretch(i == 0 ? holes : holes.oriented(.down), to: ribbon)
+                    let perforated = paper.applyingFilter(
+                        "CIBlendWithAlphaMask",
+                        parameters: ["inputMaskImage": strip, "inputBackgroundImage": black])
+                    result = perforated.cropped(to: ribbon).composited(over: result)
                 }
-                for y in [matte.minY, matte.maxY] {
-                    edge(
-                        "120B/Edge/120B_EDGE_1.png",
-                        CGRect(x: 0, y: y - bw * 0.1, width: rect.width, height: bw * 0.2))
+                if hasEdge {
+                    let h = max(1, round(band.width * 65 / 7000))
+                    let rim = CGRect(
+                        x: band.minX, y: i == 0 ? band.minY : band.maxY - h, width: band.width, height: h)
+                    edge("120B/Edge/120B_EDGE_\(idx).png", rim)
                 }
             }
+            if hasEdge { result = result.cropped(to: band).composited(over: paper) }
         default: inset(bw, background: paper)
         }
         let output = vertical ? result.oriented(.left) : result

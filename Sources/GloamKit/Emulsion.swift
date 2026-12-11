@@ -122,6 +122,16 @@ extension FilmRenderer {
         if let image = textureCache.object(forKey: path as NSString) { return image }
         let url = Resources.root.appendingPathComponent("Textures/" + path)
         guard let image = CIImage(contentsOf: url, options: [.applyOrientationProperty: true]) else { return nil }
+        // The horizontal G-HALF scan occupies only the top edge of its
+        // 8000 × 2814 transparent canvas. Release the unused region.
+        if path.hasSuffix("A_V_24_1.png") {
+            let edge = CGRect(x: 0, y: image.extent.maxY - 80, width: image.extent.width, height: 80)
+            if let bitmap = context.createCGImage(image, from: edge) {
+                let strip = CIImage(cgImage: bitmap)
+                textureCache.setObject(strip, forKey: path as NSString, cost: bitmap.bytesPerRow * bitmap.height)
+                return strip
+            }
+        }
         textureCache.setObject(
             image, forKey: path as NSString, cost: Int(image.extent.width * image.extent.height) * 4)
         return image
@@ -134,7 +144,7 @@ extension FilmRenderer {
         .transformed(by: .init(translationX: rect.minX, y: rect.minY)).cropped(to: rect)
     }
 
-    func optics(_ source: CIImage, style: Recipe) -> CIImage {
+    func optics(_ source: CIImage, style: Recipe, lens: CIImage?) throws -> CIImage {
         var image = source
         let area = image.extent
         let side = min(area.width, area.height)
@@ -188,22 +198,7 @@ extension FilmRenderer {
                 .cropped(to: area)
             image = blend(fringe, over: image, amount: retro ? 0.66 : 0.35)
         }
-        if style.vignette > 0 {
-            let map = [
-                "T3": "05_T3_Vignette.png", "CCD12": "03_G12_Vignette.png", "CCD2008": "02_CCD2008_Vignette.jpg",
-                "GRD": "01_GR4_Vignette.png", "FX": "04_FX_Vignette.png",
-            ]
-            if let file = map[tag], let mask = filmTexture("CameraVignette/" + file) {
-                let rotated = area.width < area.height ? mask.oriented(.right) : mask
-                let light = stretch(rotated, to: area)
-                let darkened = light.applyingFilter(
-                    "CIMultiplyBlendMode", parameters: ["inputBackgroundImage": image])
-                image = blend(darkened, over: image, amount: style.vignette * 0.92)
-            } else {
-                image = image.applyingFilter(
-                    "CIVignette", parameters: ["inputIntensity": 1.8 * style.vignette, "inputRadius": 1.5])
-            }
-        }
+        image = try edgeColor(image, style: style, lens: lens)
         if style.redShift != nil || style.blueShift != nil {
             let red = CGFloat(style.redShift ?? 0) * 0.022, blue = CGFloat(style.blueShift ?? 0) * 0.022
             image = image.applyingFilter(
@@ -230,26 +225,41 @@ extension FilmRenderer {
         let animated = camera == "HF20" && style.retroVideo == true
         let variant = 1 + (Int(abs(time.isFinite ? time : 0) * 25) % 6)
         let grain = animated ? filmTexture("HF20/hf20_grain_0\(variant).jpg") : tile(style.film)
-        func add(_ source: CIImage, _ texture: CIImage, _ amount: Double) -> CIImage {
+        func overlay(_ source: CIImage, _ texture: CIImage, _ strength: Double, screen: Bool = false) -> CIImage {
             let tiled = texture.transformed(by: .init(scaleX: factor, y: factor)).applyingFilter("CIAffineTile")
                 .cropped(to: bounds)
-            return blend(
-                tiled.applyingFilter("CISoftLightBlendMode", parameters: ["inputBackgroundImage": source]),
-                over: source, amount: amount)
+            // The supplied scans are display-referred. Soft light needs its
+            // middle gray at 0.5. Dark scans are additive screen layers.
+            let light = tiled.applyingFilter("CILinearToSRGBToneCurve")
+            let mixed = light.applyingFilter(
+                screen ? "CIScreenBlendMode" : "CISoftLightBlendMode",
+                parameters: ["inputBackgroundImage": source])
+            return blend(mixed, over: source, amount: min(1, max(0, strength)))
         }
-        if let grain { base = add(base, grain, amount) }
+        if let grain { base = overlay(base, grain, amount) }
+        if id == "U2.C100" || id == "U2.CP200" || id == "T3.U400L" {
+            let name = id == "U2.C100" ? "U2ScreenGrain1" : "U2_sgrain"
+            if let scan = filmTexture("ScreenGrain/" + name + ".jpg") {
+                base = overlay(base, scan, amount * 0.25, screen: true)
+            }
+        }
         let names = [
             "T3.5207E": "T3_ShaowGrain_5207", "T3.5205E": "ShaowGrain5205", "T3.400TX": "ShaowGrainTX400",
             "T3.EK100L": "T3_ShaowGrain_EK100", "T3.8552E": "T3_ShaowGrain_8552",
-            "CCD2008.R51": "CCD2008_ShadowGrain_STD",
+            "T3.5219E": "ShaowGrain2", "T3.PR400L": "ShaowGrain2", "CCD2008.R51": "CCD2008_ShadowGrain_STD",
         ]
-        if let shadow = names[id].flatMap({ filmTexture("ShadowGrain/" + $0 + ".jpg") })
-            ?? (style.shadowGrain == nil ? nil : grain)
-        {
+        let shadow = names[id].flatMap { filmTexture("ShadowGrain/" + $0 + ".jpg") }
+        if let scan = shadow ?? (style.shadowGrain == nil ? nil : grain) {
             let mask = base.applyingFilter(
                 "CIColorControls", parameters: ["inputSaturation": 0, "inputContrast": 1.6]
-            ).applyingFilter("CIColorInvert")
-            let dense = add(base, shadow, min(1, amount * (style.shadowGrain ?? 0.7)))
+            ).applyingFilter("CIColorInvert").applyingFilter("CIColorClamp")
+            var pattern = scan
+            if style.film.saturation == 0 {
+                pattern = scan.applyingFilter("CIColorControls", parameters: ["inputSaturation": 0])
+            }
+            let dense = overlay(
+                base, pattern, amount * (style.shadowGrain ?? 0.7) * (shadow == nil ? 1 : 0.36),
+                screen: shadow != nil)
             base = dense.applyingFilter(
                 "CIBlendWithMask", parameters: ["inputMaskImage": mask, "inputBackgroundImage": base])
         }

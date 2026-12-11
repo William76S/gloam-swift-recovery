@@ -1,0 +1,257 @@
+import Foundation
+import ImageIO
+import CoreImage
+import CryptoKit
+@preconcurrency import AVFoundation
+
+/// Camera 1.x stores a directory per exposure. Some versions use the flat
+/// filmParam document, others put the same fields in metadata.
+public struct CameraArchive: Sendable {
+    public enum Problem: Error { case unsupported, missingMedia, invalidRecord }
+    public let recipe: Recipe
+    public let date: Date?
+    public let isMax: Bool
+    public let favorite: Bool
+    public let front: Bool?
+    public let mirror: Bool?
+    private typealias Record = [String: Any]
+    public init(data: Data) throws {
+        guard data.count <= 4_000_000, let root = try JSONSerialization.jsonObject(with: data) as? Record else {
+            throw Problem.invalidRecord
+        }
+        let meta = root["metadata"] as? Record ?? root
+        let param = meta["filmParam"] as? Record ?? root["filmParam"] as? Record ?? [:]
+        let profile = meta["colorProfile"] as? Record ?? [:]
+        let settings = param["cameraSettings"] as? Record ?? [:]
+        let inputs = meta["runtimeInputs"] as? Record ?? [:]
+        func parse(_ value: Any?) -> String? {
+            guard let text = value as? String, !text.isEmpty else { return nil }
+            return Self.normalize(text)
+        }
+        let candidates: [Any?] = [
+            meta["appCameraName"], root["appCameraName"], meta["appCameraCode"], param["cameraName"],
+            settings["cameraName"], param["showImg"], param["code"], meta["cameraPresetID"], root["appCameraCode"],
+        ]
+        let cameras = Catalog.cameras.sorted { $0.id.count > $1.id.count }
+        guard
+            let body = candidates.compactMap(parse).compactMap({ value in
+                cameras.first { cam in
+                    let id = Self.normalize(cam.id)
+                    return value == id || value == Self.normalize(cam.descriptionKey)
+                        || value == Self.normalize(cam.artwork) || value.hasSuffix(id) || value.hasSuffix(id + "n")
+                        || value == id + "camera" || (id == "ccd12" && value == "g12")
+                }
+            }).first
+        else { throw Problem.unsupported }
+        let codes: [Any?] = [
+            meta["colorProfileName"], profile["name"], profile["code"], meta["colorProfileID"], profile["id"],
+            param["colorProfileCode"], param["selectedCubeFileName"], param["cubeFileName"], param["name"],
+        ]
+        var style = Recipe.initial(for: body)
+        let keys = codes.compactMap(parse)
+        if let selected = keys.compactMap({ Self.resolve($0, in: body) }).first {
+            style.filmID = selected.id
+        } else if body.films.count > 1
+            && [meta["colorProfileName"], meta["colorProfileID"], param["colorProfileCode"], profile["code"]]
+                .compactMap(parse).isEmpty == false
+        {
+            throw Problem.unsupported
+        }
+        func number(_ value: Any?) -> Double? {
+            guard let n = value as? NSNumber, n.doubleValue.isFinite else { return nil }
+            return n.doubleValue
+        }
+        if let amount = number(meta["mergeFactor"] ?? inputs["mergeFactor"]), (0...1).contains(amount) {
+            style.strength = amount
+        }
+        if let zoom = number(meta["zoomCoefficient"] ?? inputs["zoomCoefficient"]), (1...12).contains(zoom) {
+            style.rawZoom = zoom
+        }
+        if let ratio = number(param["cameraWHRatio"] ?? settings["cameraWHRatio"]), ratio > 0 {
+            let ratio = max(ratio, 1 / ratio)
+            if let option = Crop.allCases.first(where: { abs(($0.ratio ?? 0) - ratio) < 0.012 }) {
+                style.crop = option
+            }
+        }
+        if let border = meta["borderInstanceParams"] as? Record, let id = border["borderName"] as? String,
+            body.frames.contains(id)
+        {
+            style.border = true; style.borderID = id
+        } else if let id = param["selectedBorderType"] as? String {
+            style.borderID = body.frames.first { $0 == id }; style.border = style.borderID != nil
+        }
+        if let year = number(param["selectedDatePrintYearOverride"]), (1970...9999).contains(year) {
+            style.dateYear = Int(year)
+        }
+        if let dateID = (meta["datePrintInstanceParams"] as? Record)?["type"] as? String ?? param[
+            "selectedDatePrintType"] as? String
+        {
+            style.dateID = body.imprints.first { $0 == dateID }; style.dateStamp = style.dateID != nil
+        }
+        if let data = meta["leakageInfo"] as? Record, data["isApplied"] as? Bool == true {
+            style.leak = min(1, max(0, number(data["opacity"]) ?? 0.5))
+        }
+        if let dust = meta["dustInfo"] as? Record, dust["isDisplay"] as? Bool == true { style.dust = 0.6 }
+        if let value = number(param["selectedHDFGrade"]), (0...2).contains(value) { style.diffusion = value }
+        if let value = number(param["selectedHalationGrade"]), (0...1).contains(value) { style.halation = value }
+        let mode = parse(inputs["captureMode"] ?? meta["captureMode"])
+        isMax = (settings["isMax"] as? Bool) == true || mode == "max" || mode == "appleproraw"
+        style.appleProRAW = isMax || meta["legacyIsProRAW"] as? Bool == true
+        favorite = (meta["isFavorite"] as? Bool) == true || root["isFavorite"] as? Bool == true
+        front = meta["isUsingFrontCamera"] as? Bool
+        mirror = meta["mirrorFrontCamera"] as? Bool
+        date = Self.date(meta["createdAt"] ?? root["createdAt"] ?? meta["timestamp"])
+        recipe = style
+    }
+
+    private static func normalize(_ text: String) -> String {
+        text.lowercased().filter { $0.isLetter || $0.isNumber }
+    }
+    private static func resolve(_ name: String, in camera: CameraStyle) -> Film? {
+        guard !name.isEmpty else { return nil }
+        let aliases: [String: [String]] = [
+            "CCD2008.R51": ["std", "ccd2008std", "ccd2008r51"], "CCD2008.IP5": ["ip5"],
+            "T3.5207E": ["t3k5207v3", "k5207"], "T3.5219E": ["t3k5219", "k5219"],
+            "T3.400TX": ["tx400", "t3tx400v2"],
+            "T3.5205E": ["t3k52052"], "T3.8552E": ["t38552"], "T3.EK100L": ["t3ek100v2"],
+            "U2.G200": ["gold200"], "U2.C100": ["u2c100v2"], "U2.U400": ["u2u400v2"], "U2.XT400": ["u2xtra400v2"],
+            "GRD.MONO": ["nomo", "monochrome"], "GRD.HIBW": ["highcontrastbw", "grdhbw"],
+            "GRD.STD": ["classic"], "GRD.NEG": ["negative"], "GRD.POS": ["positive"],
+            "GRD.POSR2": ["gr2positive"], "CCD12.STD": ["classic", "default"], "CCD12.SKIN": ["natural", "nature"],
+            "CCD12.BLUE": ["landscape", "vivid"], "HF20.STD": ["standard"], "HF20.CINEMA": ["cinemode"],
+            "HF20.CINEMA2": ["cinemode2"],
+            "FX.NC": ["classicnegative"], "FX.NCR": ["classicnegativer"], "FX.NN": ["nostalgicnegative"],
+            "FX.CC": ["classicchrome"],
+        ]
+        return camera.films.first { film in
+            let names =
+                [
+                    film.id, String(film.id.split(separator: ".").last ?? ""), film.artwork, film.name,
+                    film.summaryKey,
+                ] + (aliases[film.id] ?? [])
+            return names.contains {
+                let key = normalize($0)
+                return key == name || (key.count >= 4 && name.hasSuffix(key))
+            }
+        }
+    }
+    static func date(_ value: Any?) -> Date? {
+        if let s = value as? String {
+            let iso = ISO8601DateFormatter()
+            if let date = iso.date(from: s) { return date }
+            iso.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+            if let date = iso.date(from: s) { return date }
+            if let seconds = Double(s) { return date(seconds) }
+        }
+        guard let n = (value as? NSNumber)?.doubleValue, n.isFinite, n > 0, n < 100_000_000_000_000 else {
+            return nil
+        }
+        if n > 10_000_000_000 { return Date(timeIntervalSince1970: n / 1000) }
+        if n > 1_300_000_000 { return Date(timeIntervalSince1970: n) }
+        return Date(timeIntervalSinceReferenceDate: n)
+    }
+}
+
+extension PhotoRoll {
+    /// Returns only recognized capture folders. Never follows a path from the JSON.
+    public func archiveFolders(in root: URL) throws -> [URL] {
+        let manager = FileManager.default
+        let properties: [URLResourceKey] = [.isDirectoryKey, .isSymbolicLinkKey]
+        let direct = root.appendingPathComponent("meta.json")
+        if manager.fileExists(atPath: direct.path) { return [root] }
+        var found = [URL]()
+        guard
+            let walker = manager.enumerator(
+                at: root, includingPropertiesForKeys: properties,
+                options: [.skipsHiddenFiles, .skipsPackageDescendants])
+        else { throw CameraArchive.Problem.missingMedia }
+        while let child = walker.nextObject() as? URL {
+            try Task.checkCancellation()
+            let values = try child.resourceValues(forKeys: Set(properties))
+            if values.isSymbolicLink == true { walker.skipDescendants(); continue }
+            if values.isDirectory == true,
+                manager.fileExists(atPath: child.appendingPathComponent("meta.json").path)
+            {
+                found.append(child)
+                walker.skipDescendants()
+            }
+        }
+        return found.sorted { $0.lastPathComponent < $1.lastPathComponent }
+    }
+
+    public func importCapture(_ directory: URL) async throws -> (shot: Shot, favorite: Bool)? {
+        let manager = FileManager.default
+        let children = try manager.contentsOfDirectory(
+            at: directory, includingPropertiesForKeys: [.isRegularFileKey, .isSymbolicLinkKey],
+            options: .skipsHiddenFiles)
+        var files = [String: URL]()
+        for item in children {
+            let info = try item.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey])
+            guard info.isRegularFile == true, info.isSymbolicLink != true else { continue }
+            files[item.lastPathComponent.lowercased()] = item
+        }
+        guard let info = files["meta.json"],
+            let metaSize = try info.resourceValues(forKeys: [.fileSizeKey]).fileSize,
+            metaSize > 0, metaSize <= 4_000_000
+        else { throw CameraArchive.Problem.invalidRecord }
+        let bytes = try Data(contentsOf: info)
+        let legacy = try CameraArchive(data: bytes)
+        let still = files["photo.jpg"] ?? files["photo.heic"]
+        let movie = files["video.mov"]
+        let live = files["live.mov"]
+        guard let primary = still ?? movie else { throw CameraArchive.Problem.missingMedia }
+        let kind: Shot.Kind = still == nil ? .movie : live == nil ? .photo : .livePhoto
+        let raw = kind == .photo ? files["raw.dng"] ?? files["source.dng"] : nil
+        let source = kind == .photo ? files["source.tiff"] : nil
+        let heic = still?.pathExtension.lowercased() == "heic"
+        var hasher = SHA256()
+        hasher.update(data: bytes)
+        let input = try FileHandle(forReadingFrom: primary)
+        defer { try? input.close() }
+        while let block = try input.read(upToCount: 1_048_576), !block.isEmpty {
+            try Task.checkCancellation()
+            hasher.update(data: block)
+        }
+        let id = hasher.finalize().withUnsafeBytes { UUID(uuid: $0.loadUnaligned(as: uuid_t.self)) }
+        guard !manager.fileExists(atPath: root.appendingPathComponent(id.uuidString).path) else { return nil }
+        let renderer = FilmRenderer.shared
+        let preview: CIImage
+        var tags: PhotoMetadata?
+        if let still {
+            let data = try Data(contentsOf: still, options: .mappedIfSafe)
+            preview = try renderer.decode(data, maxSide: 540)
+            tags = PhotoMetadata(
+                data: data, zoom: legacy.recipe.rawZoom, front: legacy.front, mirrored: legacy.mirror)
+        } else {
+            let generator = AVAssetImageGenerator(asset: AVURLAsset(url: primary))
+            generator.appliesPreferredTrackTransform = true
+            generator.maximumSize = CGSize(width: 540, height: 540)
+            let poster = try await generator.image(at: .zero)
+            preview = CIImage(cgImage: poster.image)
+        }
+        let creation = try primary.resourceValues(forKeys: [.creationDateKey]).creationDate
+        let date =
+            legacy.date ?? tags?.captureDate ?? CameraArchive.date(directory.lastPathComponent) ?? creation
+            ?? Date()
+        var style = legacy.recipe
+        style.rawDevelopment = raw != nil
+        if let model = tags?.model { style.calibration = DeviceCalibration.match(model) }
+        let shot = Shot(
+            id: id, date: date, recipe: style, kind: kind, hasOriginal: source != nil, hasRaw: raw != nil,
+            metadata: tags, isMax: legacy.isMax, imported: true, heic: heic, legacyCapture: true)
+        try Task.checkCancellation()
+        let imported = try store(shot, previewImage: preview) { staging in
+            try manager.copyItem(at: primary, to: staging.appendingPathComponent(output(shot).lastPathComponent))
+            if let live, kind == .livePhoto {
+                try manager.copyItem(at: live, to: staging.appendingPathComponent("Live.mov"))
+            }
+            if let raw { try manager.copyItem(at: raw, to: staging.appendingPathComponent("Original.dng")) }
+            if let source { try manager.copyItem(at: source, to: staging.appendingPathComponent("Original.image")) }
+            if let original = files["source.mov"], kind == .movie {
+                try manager.copyItem(at: original, to: staging.appendingPathComponent("Source.mov"))
+            }
+            try Task.checkCancellation()
+        }
+        return (imported, legacy.favorite)
+    }
+}

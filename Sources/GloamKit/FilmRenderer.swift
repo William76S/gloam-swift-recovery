@@ -10,6 +10,14 @@ public final class FilmRenderer: @unchecked Sendable {
     private let rgb = CGColorSpace(name: CGColorSpace.sRGB)!
     let lock = NSLock()
     var tables = [String: ColorCube]()
+    let overrides: Set<String> = {
+        let root = Resources.root.appendingPathComponent("LUTs")
+        let files = (try? FileManager.default.contentsOfDirectory(at: root, includingPropertiesForKeys: nil)) ?? []
+        return Set(
+            files.filter { ["cube", "png"].contains($0.pathExtension) }.map {
+                $0.deletingPathExtension().lastPathComponent
+            })
+    }()
     private var grainTiles = [String: CIImage]()
 
     let textureCache = NSCache<NSString, CIImage>()
@@ -33,7 +41,14 @@ public final class FilmRenderer: @unchecked Sendable {
     func tile(_ film: Film) -> CIImage? {
         let file: String
         switch film.id.split(separator: ".").first {
-        case "T3": file = film.id == "T3.400TX" ? "Grain/T3_grain_tx400.jpg" : "Grain/T3_grain2.jpg"
+        case "T3":
+            if film.id == "T3.400TX" {
+                file = "Grain/T3_grain_tx400.jpg"
+            } else if ["T3.5205E", "T3.8552E", "T3.5219E"].contains(film.id) {
+                file = "Grain/T3_grain3.jpg"
+            } else {
+                file = "Grain/T3_grain2.jpg"
+            }
         case "U2": file = "Grain/U2_grain2.jpg"
         case "CCD2008", "CCD12": file = "Grain/CCD2008_1.jpg"
         case "HF20": file = "HF20/hf20_grain_01.jpg"
@@ -80,13 +95,22 @@ public final class FilmRenderer: @unchecked Sendable {
     ) throws
         -> CIImage
     {
-        let frame = r.crop.area(in: input.extent)
+        if r.halfFramePair == true { return try developPair(input, style: r, date: date, preview: preview) }
+        return try developFrame(input, recipe: r, date: date, preview: preview, time: time, lens: nil)
+    }
+    func developFrame(_ input: CIImage, recipe r: Recipe, date: Date?, preview: Bool, time: Double, lens: CIImage?)
+        throws -> CIImage
+    {
+        let frame = r.renderArea(in: input.extent)
         guard !frame.isInfinite, !frame.isEmpty else { throw CameraProblem.cannotRender }
         let base = input.cropped(to: frame).transformed(by: .init(translationX: -frame.minX, y: -frame.minY))
         let area = base.extent
         let f = r.film
         let short = min(area.width, area.height)
         var image = base
+        if r.appleProRAW == true, r.rawDevelopment == true, ["M72", "GRD", "FX"].contains(r.camera.id) {
+            image = apply(try cube("01_ProRaw2BayerRaw"), to: image)
+        }
         if r.ev != 0 { image = image.applyingFilter("CIExposureAdjust", parameters: ["inputEV": r.ev]) }
         if r.temperature != 0 || r.tint != 0 {
             image = image.applyingFilter(
@@ -102,19 +126,10 @@ public final class FilmRenderer: @unchecked Sendable {
         }
         if r.strength > 0 {
             let table = try stockTable(f)
-            if let name = f.cube,
-                !FileManager.default.fileExists(
-                    atPath: Resources.root.appendingPathComponent("LUTs/" + f.id + ".cube").path),
-                !FileManager.default.fileExists(
-                    atPath: Resources.root.appendingPathComponent("LUTs/" + f.id + ".png").path)
-            {
-                image = blend(apply(try cube(name), to: image), over: image, amount: 0.58)
-                if f.id == "U2.C100", r.temperature < 0 {
-                    image = blend(
-                        apply(try cube("U2C100V2_LowTempAdd"), to: image), over: image, amount: -r.temperature * 0.6
-                    )
-                }
+            if let calibration = r.calibration, calibration != .fifteen {
+                image = apply(try self.calibration(calibration), to: image)
             }
+            image = try colorLayer(image, film: f, warmth: r.temperature)
             image = apply(table, to: image)
             image = blend(image, over: developed, amount: r.strength)
         }
@@ -164,7 +179,7 @@ public final class FilmRenderer: @unchecked Sendable {
         if r.strength > 0 || (r.halation ?? 0) > 0 || (r.diffusion ?? 0) > 0 || r.vignette > 0 || r.blueShift != nil
             || r.redShift != nil
         {
-            image = optics(image, style: r)
+            image = try optics(image, style: r, lens: lens)
             image = grained(image, style: r, time: time)
         }
         if (r.leak ?? 0) > 0 || (r.dust ?? 0) > 0 {
@@ -172,21 +187,14 @@ public final class FilmRenderer: @unchecked Sendable {
         }
         if !preview {
             if r.dateStamp, let date { image = imprint(date, style: r, on: image) }
-            if r.border { image = mount(image, style: r) }
+            if r.border { image = mount(image, style: r, date: date) }
         }
         return image.cropped(to: area)
     }
 
     public func developSource(_ url: URL, maxSide: Int? = nil) throws -> CIImage {
         if url.pathExtension.lowercased() == "dng" {
-            guard let raw = CIRAWFilter(imageURL: url) else { throw CameraProblem.rawUnavailable }
-            if let maxSide {
-                let native = raw.nativeSize
-                raw.scaleFactor = Float(min(1, CGFloat(maxSide) / max(1, native.width, native.height)))
-            }
-            raw.isDraftModeEnabled = false
-            guard let source = raw.outputImage, !source.extent.isEmpty else { throw CameraProblem.rawUnavailable }
-            return source
+            return try rawSource(CIRAWFilter(imageURL: url), maxSide: maxSide)
         }
         return try decode(Data(contentsOf: url, options: .mappedIfSafe), maxSide: maxSide)
     }
@@ -217,13 +225,14 @@ public final class FilmRenderer: @unchecked Sendable {
         return image
     }
 
-    public func jpeg(_ input: CIImage, quality: Double = 0.94) throws -> Data {
+    public func jpeg(_ input: CIImage, quality: Double = 0.94, properties: [CFString: Any] = [:]) throws -> Data {
         let data = NSMutableData()
         guard let dest = CGImageDestinationCreateWithData(data, UTType.jpeg.identifier as CFString, 1, nil) else {
             throw CameraProblem.cannotRender
         }
-        CGImageDestinationAddImage(
-            dest, try cgImage(input), [kCGImageDestinationLossyCompressionQuality: quality] as CFDictionary)
+        var options = properties
+        options[kCGImageDestinationLossyCompressionQuality] = quality
+        CGImageDestinationAddImage(dest, try cgImage(input), options as CFDictionary)
         guard CGImageDestinationFinalize(dest) else { throw CameraProblem.cannotRender }
         return data as Data
     }

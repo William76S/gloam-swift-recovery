@@ -58,6 +58,10 @@ public struct Recipe: Codable, Equatable, Sendable {
     public var leakProbability: Double?
     public var dust: Double?
     public var rawDevelopment: Bool?
+    public var rawZoom: Double?
+    public var appleProRAW: Bool?
+    public var halfFramePair: Bool?
+    public var calibration: DeviceCalibration?
     public var film: Film { Catalog.film(filmID) }
     public var camera: CameraStyle { Catalog.camera(for: film) }
     public init(film: Film = Catalog.films[0]) { filmID = film.id }

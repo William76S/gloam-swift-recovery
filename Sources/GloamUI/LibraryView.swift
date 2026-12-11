@@ -1,5 +1,6 @@
 import SwiftUI
 import PhotosUI
+import UniformTypeIdentifiers
 import AVKit
 #if SWIFT_PACKAGE
     import GloamKit
@@ -16,6 +17,15 @@ struct LibraryView: View {
     @State private var multiple = false
     @State private var selected = Set<UUID>()
     @State private var importing = false
+    @State private var chooseArchive = false
+    @State private var scanProgress: Double?
+    @State private var archiveTask: Task<Void, Never>?
+    private var archiveAction: some View {
+        Button(localized("导入 Gloam 相册文件夹", "Import Gloam Album Folder")) {
+            showFilters = false
+            chooseArchive = true
+        }
+    }
     @State private var picking = false
     @State private var imports: [PhotosPickerItem] = []
     @State private var message: String?
@@ -74,7 +84,10 @@ struct LibraryView: View {
                     } label: {
                         Image(systemName: "line.3.horizontal.decrease").circleButton()
                     }
-                    .accessibilityLabel("Filter").contextMenu { Button("Import") { picking = true } }
+                    .accessibilityLabel("Filter").contextMenu {
+                        Button(localized("导入照片", "Import Photos")) { picking = true }
+                        archiveAction
+                    }
                     Button {
                         multiple.toggle(); selected.removeAll()
                     } label: {
@@ -100,7 +113,17 @@ struct LibraryView: View {
                         .top, 48)
                 }
                 if importing {
-                    ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity).background(.black.opacity(0.5))
+                    ZStack {
+                        Color.black.opacity(0.65).ignoresSafeArea().contentShape(Rectangle())
+                        VStack(spacing: 22) {
+                            if let progress = scanProgress {
+                                ProgressView(value: progress).frame(width: 210)
+                                Button(localized("停止导入", "Stop Import")) { archiveTask?.cancel() }
+                            } else {
+                                ProgressView()
+                            }
+                        }.padding(24).background(Brand.panel, in: RoundedRectangle(cornerRadius: 22))
+                    }
                 }
             }
             .buttonStyle(.plain).foregroundStyle(Color.white)
@@ -141,6 +164,13 @@ struct LibraryView: View {
                         "仅删除所选照片的本地 DNG 文件，保留已处理的照片。",
                         "Only local DNG files will be removed. Rendered photos are kept."))
             }
+            .fileImporter(isPresented: $chooseArchive, allowedContentTypes: [.folder]) { choice in
+                switch choice {
+                case .success(let folder): importArchive(folder)
+                case .failure(let error): message = error.localizedDescription
+                }
+            }
+            .onDisappear { archiveTask?.cancel() }
             .photosPicker(isPresented: $picking, selection: $imports, maxSelectionCount: 12, matching: .images)
             .onChange(of: imports) { items in if !items.isEmpty { importImages(items) } }
             .confirmationDialog(
@@ -239,7 +269,8 @@ struct LibraryView: View {
                 Button(label("settings.export-to-photos", "Export")) {
                     let list = chosen; Task { for shot in list { await model.export(shot) } }
                 }
-                Button("Import") { picking = true }
+                Button(localized("导入照片", "Import Photos")) { picking = true }
+                archiveAction
             } label: {
                 Image(systemName: "ellipsis").frame(width: 42, height: 42)
             }
@@ -309,6 +340,47 @@ struct LibraryView: View {
             model.reload(); selected.removeAll(); multiple = false; filter = "all"
         }
     }
+    private func importArchive(_ folder: URL) {
+        guard !importing else { return }
+        importing = true; scanProgress = 0
+        archiveTask = Task {
+            let scoped = folder.startAccessingSecurityScopedResource()
+            defer {
+                if scoped { folder.stopAccessingSecurityScopedResource() }
+                importing = false; archiveTask = nil; scanProgress = nil
+                filter = "all"; multiple = false; selected.removeAll()
+                model.reload()
+            }
+            var imported = 0, duplicates = 0, unsupported = 0, failed = 0
+            var newlyStarred = Set<UUID>()
+            do {
+                let entries = try await model.roll.archiveFolders(in: folder)
+                guard !entries.isEmpty else {
+                    message = localized("文件夹内未找到带 meta.json 的拍摄记录。", "No captures with meta.json were found.")
+                    return
+                }
+                for (index, item) in entries.enumerated() {
+                    if Task.isCancelled { break }
+                    do {
+                        if let result = try await model.roll.importCapture(item) {
+                            imported += 1
+                            if result.favorite { newlyStarred.insert(result.shot.id) }
+                        } else {
+                            duplicates += 1
+                        }
+                    } catch is CancellationError { break } catch CameraArchive.Problem.unsupported {
+                        unsupported += 1
+                    } catch { failed += 1 }
+                    scanProgress = Double(index + 1) / Double(entries.count)
+                }
+                model.favorites.formUnion(newlyStarred)
+                message = localized(
+                    "已导入 \(imported) 项，重复 \(duplicates) 项，无法识别 \(unsupported) 项，失败 \(failed) 项。",
+                    "Imported \(imported) · Duplicates \(duplicates) · Unsupported \(unsupported) · Failed \(failed)"
+                )
+            } catch is CancellationError {} catch { message = error.localizedDescription }
+        }
+    }
     private func importImages(_ items: [PhotosPickerItem]) {
         importing = true
         let style = model.recipe
@@ -344,6 +416,8 @@ struct DetailView: View {
     @State private var player: AVPlayer?
     @GestureState private var before = false
     @State private var copying = false
+    @State private var exportingTIFF = false
+    @State private var showingDetails = false
     @State private var removingRaw = false
     @State private var batch: BatchRequest?
     @State private var offset: CGSize = .zero
@@ -352,132 +426,159 @@ struct DetailView: View {
     private var factor: CGFloat { min(6, max(1, scale * zoom)) }
     @State private var scale: CGFloat = 1
     @State private var editing = false
+    @State private var upgradeNotice = false
+    private func openEditor() {
+        if shot.legacyCapture == true && shot.revision == nil { upgradeNotice = true } else { editing = true }
+    }
+    private var header: some View {
+        ZStack {
+            HStack {
+                Button {
+                    dismiss()
+                } label: {
+                    Image(systemName: "chevron.left").circleButton()
+                }
+                Spacer()
+                Menu {
+                    Button(label("settings.export-to-photos", "Export")) { Task { await model.export(shot) } }
+                    if shot.hasRaw {
+                        ShareLink(item: model.roll.raw(shot)) {
+                            Text(label("album.share.raw", "Share RAW Original"))
+                        }
+                        Button(label("album.delete.raw", "Delete RAW Original"), role: .destructive) {
+                            removingRaw = true
+                        }
+                    }
+                    if model.previewDetails && shot.kind == .photo {
+                        ShareLink(item: model.roll.folder(shot).appendingPathComponent("Shot.json")) {
+                            Text(label("album.share.json-debug", "Share JSON Info"))
+                        }
+                    }
+                    if shot.editable {
+                        Button(localized("导出原片 TIFF", "Export Original TIFF")) { exportingTIFF = true }
+                        Button(label("album.action.copy-parameters", "Copy")) { copying = true }
+                        Button(label("album.action.paste-parameters", "Paste Current Settings")) {
+                            if let settings = model.copiedSettings {
+                                batch = BatchRequest(items: [shot], settings: settings)
+                            }
+                        }.disabled(model.copiedSettings == nil)
+                        if shot.canSwitchCamera {
+                            Button(label("album.cameraSwitch.title", "Change Camera")) { openEditor() }
+                        }
+                    }
+                } label: {
+                    Image(systemName: "ellipsis").circleButton()
+                }
+            }
+            VStack(spacing: 4) {
+                Text(shot.recipe.camera.name).font(.system(size: 15, weight: .bold))
+                Text(shot.recipe.film.name).font(.system(size: 12))
+            }.frame(width: 160, height: 44).background(Color(white: 0.135), in: Capsule())
+                .contentShape(Capsule()).onTapGesture { showingDetails = true }.accessibilityAddTraits(.isButton)
+        }.font(.system(size: 20, weight: .semibold)).padding(.horizontal, 16).padding(.top, 16)
+    }
+    private var media: some View {
+        Group {
+            if shot.kind == .livePhoto {
+                LivePlayer(photo: model.roll.output(shot), movie: model.roll.companion(shot)).id(shot.id)
+                    .simultaneousGesture(DragGesture(minimumDistance: 24).onEnded(step))
+            } else if shot.kind == .movie {
+                VideoPlayer(player: player).simultaneousGesture(
+                    DragGesture(minimumDistance: 35).onEnded(step)
+                ).task(id: shot.id) {
+                    player?.pause()
+                    player = AVPlayer(url: model.roll.output(shot)); player?.play()
+                }
+                .onDisappear {
+                    player?.pause(); player = nil
+                }
+            } else {
+                GeometryReader { proxy in
+                    let size = proxy.size
+                    ZStack {
+                        DiskImage(url: model.roll.output(shot), maxSize: 2750, fill: false)
+                        if shot.editable && before {
+                            DiskImage(
+                                url: model.roll.editSource(shot, recipe: shot.recipe), maxSize: 2300, fill: false)
+                        }
+                    }.scaleEffect(factor)
+                        .offset(x: offset.width + pan.width, y: offset.height + pan.height)
+                        .frame(width: size.width, height: size.height).clipped().contentShape(Rectangle())
+                        .onTapGesture(count: 2) {
+                            withAnimation {
+                                scale = scale > 1 ? 1 : 2; offset = .zero
+                            }
+                        }
+                        .simultaneousGesture(
+                            MagnificationGesture().updating($zoom) { value, state, _ in state = value }
+                                .onEnded { value in
+                                    scale = min(6, max(1, scale * value))
+                                    offset = limit(offset, in: size)
+                                }
+                        )
+                        .compareWhileHeld($before)
+                        .simultaneousGesture(
+                            DragGesture(minimumDistance: 12).updating($pan) { value, state, _ in
+                                if scale > 1 { state = value.translation }
+                            }.onEnded { value in
+                                if scale > 1 {
+                                    let point = CGSize(
+                                        width: offset.width + value.translation.width,
+                                        height: offset.height + value.translation.height)
+                                    withAnimation(.easeOut(duration: 0.12)) { offset = limit(point, in: size) }
+                                } else if !before {
+                                    step(value)
+                                }
+                            })
+                }
+            }
+        }.padding(.horizontal, 8).frame(maxHeight: .infinity)
+    }
+    private func actions(vertical: Bool) -> some View {
+        let axis = vertical ? AnyLayout(VStackLayout(spacing: 0)) : AnyLayout(HStackLayout(spacing: 0))
+        return ZStack {
+            axis {
+                ShareLink(items: model.roll.shareItems(shot)) {
+                    Image(systemName: "square.and.arrow.up").circleButton()
+                }
+                Spacer()
+                Button {
+                    deleting = true
+                } label: {
+                    Image(systemName: "trash").circleButton()
+                }
+            }
+            axis {
+                Button {
+                    model.favorite(shot)
+                } label: {
+                    Image(systemName: "heart.fill").foregroundStyle(
+                        model.favorites.contains(shot.id) ? Brand.orange : .white
+                    ).frame(width: 48, height: 44)
+                }
+                Button {
+                    openEditor()
+                } label: {
+                    Image(systemName: "slider.horizontal.3").frame(width: 48, height: 44)
+                }.disabled(!shot.editable).opacity(shot.editable ? 1 : 0.16)
+            }.background(Color(white: 0.135), in: Capsule())
+        }.font(.system(size: 21)).padding(.horizontal, vertical ? 6 : 16).padding(.vertical, vertical ? 10 : 0)
+            .padding(.bottom, vertical ? 0 : 16)
+    }
     var body: some View {
-        VStack(spacing: 0) {
-            ZStack {
-                HStack {
-                    Button {
-                        dismiss()
-                    } label: {
-                        Image(systemName: "chevron.left").circleButton()
-                    }
-                    Spacer()
-                    Menu {
-                        Button(label("settings.export-to-photos", "Export")) { Task { await model.export(shot) } }
-                        if shot.hasRaw {
-                            ShareLink(item: model.roll.raw(shot)) {
-                                Text(label("album.share.raw", "Share RAW Original"))
-                            }
-                            Button(label("album.delete.raw", "Delete RAW Original"), role: .destructive) {
-                                removingRaw = true
-                            }
-                        }
-                        if model.previewDetails && shot.kind == .photo {
-                            ShareLink(item: model.roll.folder(shot).appendingPathComponent("Shot.json")) {
-                                Text(label("album.share.json-debug", "Share JSON Info"))
-                            }
-                        }
-                        if shot.editable {
-                            Button(label("album.action.copy-parameters", "Copy")) { copying = true }
-                            Button(label("album.action.paste-parameters", "Paste Current Settings")) {
-                                if let settings = model.copiedSettings {
-                                    batch = BatchRequest(items: [shot], settings: settings)
-                                }
-                            }.disabled(model.copiedSettings == nil)
-                            if shot.canSwitchCamera {
-                                Button(label("album.cameraSwitch.title", "Change Camera")) { editing = true }
-                            }
-                        }
-                    } label: {
-                        Image(systemName: "ellipsis").circleButton()
-                    }
-                }
-                VStack(spacing: 4) {
-                    Text(shot.recipe.camera.name).font(.system(size: 15, weight: .bold))
-                    Text(shot.recipe.film.name).font(.system(size: 12))
-                }.frame(width: 160, height: 44).background(Color(white: 0.135), in: Capsule())
-            }.font(.system(size: 20, weight: .semibold)).padding(.horizontal, 16).padding(.top, 16)
-            Group {
-                if shot.kind == .livePhoto {
-                    LivePlayer(photo: model.roll.output(shot), movie: model.roll.companion(shot)).id(shot.id)
-                        .simultaneousGesture(DragGesture(minimumDistance: 24).onEnded(step))
-                } else if shot.kind == .movie {
-                    VideoPlayer(player: player).id(shot.id).simultaneousGesture(
-                        DragGesture(minimumDistance: 35).onEnded(step)
-                    ).onAppear {
-                        player = AVPlayer(url: model.roll.output(shot)); player?.play()
-                    }
-                    .onDisappear {
-                        player?.pause(); player = nil
-                    }
-                } else {
-                    GeometryReader { proxy in
-                        let size = proxy.size
-                        ZStack {
-                            DiskImage(url: model.roll.output(shot), maxSize: 2750, fill: false)
-                            if shot.hasOriginal {
-                                DiskImage(url: model.roll.original(shot), maxSize: 2300, fill: false).opacity(
-                                    before ? 1 : 0)
-                            }
-                        }.scaleEffect(factor)
-                            .offset(x: offset.width + pan.width, y: offset.height + pan.height)
-                            .frame(width: size.width, height: size.height).clipped().contentShape(Rectangle())
-                            .onTapGesture(count: 2) {
-                                withAnimation {
-                                    scale = scale > 1 ? 1 : 2; offset = .zero
-                                }
-                            }
-                            .simultaneousGesture(
-                                MagnificationGesture().updating($zoom) { value, state, _ in state = value }
-                                    .onEnded { value in
-                                        scale = min(6, max(1, scale * value))
-                                        offset = limit(offset, in: size)
-                                    }
-                            )
-                            .compareWhileHeld($before)
-                            .simultaneousGesture(
-                                DragGesture(minimumDistance: 12).updating($pan) { value, state, _ in
-                                    if scale > 1 { state = value.translation }
-                                }.onEnded { value in
-                                    if scale > 1 {
-                                        let point = CGSize(
-                                            width: offset.width + value.translation.width,
-                                            height: offset.height + value.translation.height)
-                                        withAnimation(.easeOut(duration: 0.12)) { offset = limit(point, in: size) }
-                                    } else if !before {
-                                        step(value)
-                                    }
-                                })
-                    }
-                }
-            }.padding(.horizontal, 8).frame(maxHeight: .infinity)
-            ZStack {
-                HStack {
-                    ShareLink(items: model.roll.shareItems(shot)) {
-                        Image(systemName: "square.and.arrow.up").circleButton()
-                    }
-                    Spacer()
-                    Button {
-                        deleting = true
-                    } label: {
-                        Image(systemName: "trash").circleButton()
-                    }
-                }
+        GeometryReader { g in
+            if g.size.width > g.size.height {
                 HStack(spacing: 0) {
-                    Button {
-                        model.favorite(shot)
-                    } label: {
-                        Image(systemName: "heart.fill").foregroundStyle(
-                            model.favorites.contains(shot.id) ? Brand.orange : .white
-                        ).frame(width: 48, height: 44)
+                    VStack(spacing: 4) {
+                        header.padding(.top, -12); media
                     }
-                    Button {
-                        editing = true
-                    } label: {
-                        Image(systemName: "slider.horizontal.3").frame(width: 48, height: 44)
-                    }.disabled(!shot.editable).opacity(shot.editable ? 1 : 0.16)
-                }.background(Color(white: 0.135), in: Capsule())
-            }.font(.system(size: 21)).padding(.horizontal, 16).padding(.bottom, 16)
+                    actions(vertical: true).frame(width: 64)
+                }
+            } else {
+                VStack(spacing: 0) {
+                    header; media; actions(vertical: false)
+                }
+            }
         }.background(.black).preferredColorScheme(.dark).foregroundStyle(.white).buttonStyle(.plain)
             .overlay {
                 if let toast = model.toast { Text(toast).padding(9).background(.ultraThinMaterial, in: Capsule()) }
@@ -485,6 +586,22 @@ struct DetailView: View {
             #if os(iOS)
                 .toolbar(.hidden, for: .navigationBar)
             #endif
+            .confirmationDialog(
+                label("legacy-upgrade.title", "Update Photo Effects"), isPresented: $upgradeNotice,
+                titleVisibility: .visible
+            ) {
+                Button(label("legacy-upgrade.action", "Update")) { editing = true }
+                Button(localized("取消", "Cancel"), role: .cancel) {}
+            } message: {
+                Text(
+                    label("legacy-upgrade.confirmation-message", "Update the camera effect to edit this photo.")
+                        + " "
+                        + localized(
+                            "只有点保存后才更新本机副本，原文件夹不变。",
+                            "Only saving replaces this app’s copy. The source folder is untouched."))
+            }
+            .sheet(isPresented: $showingDetails) { ShotDetails(shot: shot) }
+            .sheet(isPresented: $exportingTIFF) { OriginalExport(roll: model.roll, shot: shot) }
             .sheet(isPresented: $copying) { CopySettingsView(model: model, recipe: shot.recipe) }
             .sheet(item: $batch) { request in AlbumBatchView(model: model, request: request) {} }
             .confirmationDialog(

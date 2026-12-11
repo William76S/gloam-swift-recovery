@@ -65,23 +65,30 @@ struct PhotoEditor: View {
     var body: some View {
         GeometryReader { proxy in
             let g = EditorLayout(proxy.size)
-            let panelWidth = min(g.width, 680)
+            let horizontal = g.width > g.height
+            let safe: CGFloat = horizontal ? min(57, g.width * 0.068) : 0
+            let panelWidth = horizontal ? min(404, max(265, g.width * 0.38)) : min(g.width, 680)
+            let photoWidth = horizontal ? max(80, g.width - 2 * safe - panelWidth - 12) : g.width
+            let photoX = horizontal ? safe + photoWidth / 2 : g.width / 2
+            let controlsX = horizontal ? g.width - safe - panelWidth / 2 : g.width / 2
             ZStack {
                 Color.black
-                canvas.frame(width: g.width, height: g.displayHeight)
-                    .position(x: g.width / 2, y: g.top + g.displayHeight / 2)
-                buttons.frame(width: g.width - 24).position(x: g.width / 2, y: g.toolbarY)
+                canvas.frame(width: photoWidth, height: horizontal ? max(96, g.height - 34) : g.displayHeight)
+                    .position(x: photoX, y: horizontal ? g.height / 2 - 5 : g.top + g.displayHeight / 2)
+                buttons.frame(width: photoWidth - 24).position(
+                    x: photoX, y: horizontal ? g.height - 42 : g.toolbarY)
                 EditorChoices(
                     recipe: $recipe, tab: activeTab, tone: $tone, texture: $texture, showDate: $datePanel,
                     baseline: start,
                     cameras: variants, selectCamera: requestCamera, commit: record
                 )
-                .frame(width: panelWidth, height: 170).position(x: g.width / 2, y: g.controlsY)
+                .frame(width: panelWidth, height: 170).position(
+                    x: controlsX, y: horizontal ? g.height / 2 - 26 : g.controlsY)
                 EditorNavigation(
                     tabs: EditorTab.visible(for: recipe.camera), active: $selectedTab,
                     cancel: cancel, save: save, busy: busy
                 )
-                .frame(width: panelWidth).position(x: g.width / 2, y: g.buttonY)
+                .frame(width: panelWidth).position(x: controlsX, y: horizontal ? g.height - 51 : g.buttonY)
                 if busy {
                     Color.black.opacity(0.32);
                     ProgressView().padding(15).background(.black.opacity(0.8), in: Circle())
@@ -201,6 +208,9 @@ struct PhotoEditor: View {
     private func changeCamera(_ item: CameraStyle) {
         guard shot.canSwitchCamera else { return }
         recipe = .initial(for: item)
+        recipe.rawZoom = start.rawZoom
+        recipe.calibration = start.calibration
+        recipe.appleProRAW = start.appleProRAW ?? shot.isMax
         recipe.rawDevelopment = shot.hasRaw
         history = EditHistory(recipe)
         tone = .exposure; texture = .sharpness; datePanel = false

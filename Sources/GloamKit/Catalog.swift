@@ -110,11 +110,12 @@ public enum Catalog {
                 Film(
                     "U2.C100", "C100", "U2_Color_C100", "u2-c100", 0.96, 0.98, 0.10, 0.04, 0.30, cube: "U2_Color_1"),
                 Film(
-                    "U2.G200", "G200", "U2_Color_G200", "u2-gold200", 1.07, 1.08, 0.56, 0.035, 0.35,
-                    cube: "U2_Color_2"),
+                    "U2.G200", "G200", "U2_Color_G200", "u2-gold200", 1.07, 1.08, 0.56, 0.035, 0.35),
                 Film("U2.U400", "U400", "U2_Color_U400", "u2-u400", 1.12, 1.07, 0.18, 0.016, 0.41),
                 Film("U2.XT400", "XT400", "U2_Color_XT400", "u2-xt400", 0, 1.16, 0, 0.065, 0.68),
-                Film("U2.CP200", "CP200", "U2_Color_CP200", "cp200", 0.93, 1.02, 0.35, 0.052, 0.29),
+                Film(
+                    "U2.CP200", "CP200", "U2_Color_CP200", "cp200", 0.93, 1.02, 0.35, 0.052, 0.29,
+                    cube: "U2_Color_2"),
             ]),
         CameraStyle(
             "GRD", "GRD", "11-grdn",
@@ -270,7 +271,8 @@ extension Recipe {
         if camera.id != next.id {
             let old = self
             self = .initial(for: next)
-            rawDevelopment = old.rawDevelopment; negativeExposure = old.negativeExposure
+            rawZoom = old.rawZoom; calibration = old.calibration; rawDevelopment = old.rawDevelopment;
+            negativeExposure = old.negativeExposure
             ev = old.ev; temperature = old.temperature; tint = old.tint
             saturation = old.saturation; contrast = old.contrast; highlights = old.highlights
             shadows = old.shadows; sharpness = old.sharpness; grain = old.grain

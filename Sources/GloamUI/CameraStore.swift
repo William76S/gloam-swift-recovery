@@ -113,11 +113,16 @@ public final class CameraStore: ObservableObject {
     @Published var flash = false
     @Published var canFlash = false
     @Published var canRAW = false
+    @Published var lensScale: Double = 1
+    @Published var telephoto: Double?
     @Published var zoom: Double = 1
     @Published var exposure: Double = 0
     @Published var countdown = 0
     @Published var delay = 0
     @Published var repeating = false
+    @Published var nextCapture: Date?
+    @Published var savedFrames = 0
+    private var lastShutter: TimeInterval = 0
     @Published var collage = false
     @Published var firstHalf: Data?
     @Published var recordingStarted: Date?
@@ -144,6 +149,7 @@ public final class CameraStore: ObservableObject {
     }
     var effective: Recipe {
         var r = recipe
+        r.calibration = .local
         if movie || live { r.dateStamp = false; r.border = false; r.leak = nil; r.dust = nil }
         return r
     }
@@ -220,9 +226,10 @@ public final class CameraStore: ObservableObject {
             opt.shortEdge = self.requestedEdge
             opt.stabilization = self.options.more.stabilization ?? 1
             #if os(iOS)
-                opt.ultrawide =
-                    self.zoom < 1 && !self.front
-                    && AVCaptureDevice.default(.builtInUltraWideCamera, for: .video, position: .back) != nil
+                let wide = AVCaptureDevice.default(.builtInUltraWideCamera, for: .video, position: .back) != nil
+                self.telephoto = Framing.telephoto
+                opt.lensScale = Framing.lens(
+                    at: self.zoom, wide: wide, telephoto: self.telephoto, front: self.front)
             #endif
             opt.highQuality = self.movie && self.recipe.retroVideo == false
             opt.front = self.front
@@ -301,11 +308,17 @@ public final class CameraStore: ObservableObject {
         preview = nil; prepare()
     }
     func setZoom(_ value: Double) {
-        let oldWide = zoom < 1
-        zoom = min(maxZoom, max(supportsWide && !front ? 0.5 : 1, value))
+        guard value.isFinite, !busy, !repeating, countdown == 0 else { return }
+        let minZoom = recording ? lensScale : (supportsWide && !front ? 0.5 : 1)
+        let next = min(maxZoom, max(minZoom, value))
+        let nextLens = Framing.lens(at: next, wide: supportsWide, telephoto: telephoto, front: front)
+        zoom = next
         defaults.set(zoom, forKey: "Gloam.zoom")
-        if oldWide != (zoom < 1), !recording && !busy { prepare() } else { engine.setZoom(zoom) }
-
+        if !recording && nextLens != lensScale {
+            if active { prepare() }
+        } else {
+            engine.setZoom(next)
+        }
     }
     func setBias(_ value: Double) {
         exposure = min(2, max(-2, value))
@@ -316,8 +329,16 @@ public final class CameraStore: ObservableObject {
         guard let value else { aperture = nil; engine.aperture(nil); return }
         if stops.contains(value) { aperture = value; engine.aperture(value) }
     }
+    private var rotation: CaptureRotation = .portrait
+    func rotate(_ to: CaptureRotation) {
+        guard rotation != to else { return }
+        rotation = to
+        engine.rotate(to)
+    }
     func focus(_ point: CGPoint) {
-        engine.focus(at: CGPoint(x: point.y, y: front && options.mirror ? point.x : 1 - point.x))
+        engine.focus(
+            at: Framing.focus(
+                point, crop: effective.crop, mirror: front && options.mirror, video: movie, rotation: rotation))
     }
     func reload() {
         Task {
@@ -325,7 +346,7 @@ public final class CameraStore: ObservableObject {
         }
     }
     func cancelTimer() {
-        repeating = false; timer?.cancel(); timer = nil; countdown = 0
+        nextCapture = nil; repeating = false; timer?.cancel(); timer = nil; countdown = 0
     }
     func shutter() {
         if repeating || countdown > 0 { cancelTimer(); return }
@@ -335,19 +356,38 @@ public final class CameraStore: ObservableObject {
             if !recording { captureRecipe = effective }
             engine.record()
         } else {
+            savedFrames = 0
             repeating = delay == -1
             schedule(after: max(0, delay))
         }
     }
-    private func schedule(after seconds: Int) {
+    func toggleCollage() {
+        guard !locked else { return }
+        collage.toggle(); firstHalf = nil; delay = 0
+        if collage {
+            options.saveRaw = false
+            show(label("camera.collage.enabled", "Take two photos."))
+        }
+    }
+    private func continueSequence() {
+        guard repeating, active else { return }
+        let wait = Framing.nextInterval(after: ProcessInfo.processInfo.systemUptime - lastShutter)
+        nextCapture = Date().addingTimeInterval(wait)
+        schedule(after: 0, interval: wait)
+    }
+    private func schedule(after seconds: Int, interval: Double = 0) {
         timer?.cancel()
         timer = Task { [weak self] in
+            if interval > 0 {
+                do { try await Task.sleep(nanoseconds: UInt64(interval * 1e9)) } catch { return }
+            }
             for n in stride(from: seconds, to: 0, by: -1) {
                 self?.countdown = n
                 do { try await Task.sleep(nanoseconds: 1_000_000_000) } catch { return }
             }
             guard let self, !Task.isCancelled, self.active, self.ready else { return }
-            self.countdown = 0; self.busy = true
+            self.countdown = 0; self.busy = true; self.nextCapture = nil;
+            self.lastShutter = ProcessInfo.processInfo.systemUptime
             var captured = self.effective
             if let probability = captured.leakProbability {
                 captured.leak = Double.random(in: 0..<1) < probability ? Double.random(in: 0.46...0.86) : 0
@@ -367,7 +407,8 @@ public final class CameraStore: ObservableObject {
             canMax = maxCapture; effectiveRate = fps; effectiveEdge = shortEdge
             if live && !supported { live = false; show(label("camera.format-fallback", "Live Photo unavailable")) }
             if useMax { flash = false }
-        case .capabilities(let wide, let maximum, let choices, let actual, let silent):
+        case .capabilities(let wide, let lens, let maximum, let choices, let actual, let silent):
+            lensScale = lens
             supportsWide = wide; maxZoom = maximum; stops = choices; currentStop = actual; canSilent = silent
             if let aperture, !choices.contains(aperture) { self.aperture = nil }
             if !wide && zoom < 1 { zoom = 1 }
@@ -397,7 +438,7 @@ public final class CameraStore: ObservableObject {
                 defer {
                     try? FileManager.default.removeItem(at: movieURL)
                     currentCoordinate = nil; busy = false
-                    if repeating && active { schedule(after: 3) }
+                    continueSequence()
                 }
                 do {
                     let liveShot = try await LivePair.develop(
@@ -413,19 +454,30 @@ public final class CameraStore: ObservableObject {
                     } catch { cancelTimer(); show(error.localizedDescription) }
                 }
             }
-        case .photo(let data, let raw, let usedMax):
+        case .photo(let data, let raw, let usedMax, let proRAW, let cropZoom):
             if collage && firstHalf == nil {
-                firstHalf = data; busy = false; show("已拍下第一格，请拍第二格。"); return
+                firstHalf = data; busy = false;
+                show(localized("已拍下第一格，请拍第二格。", "Frame 1 saved. Take the second photo.")); return
             }
-            let style = captureRecipe ?? effective
+            var style = captureRecipe ?? effective
+            if raw != nil { style.rawZoom = cropZoom }
             Task {
-                defer { busy = false; if repeating && active { schedule(after: 3) } }
+                defer { busy = false; continueSequence() }
                 do {
                     let shot = try await roll.save(
                         photo: data, recipe: style, keepOriginal: options.keepOriginal,
                         firstFrame: firstHalf, raw: raw, quality: usedMax && options.highQuality ? 0.99 : 0.94,
-                        isMax: usedMax)
+                        isMax: usedMax,
+                        metadata: PhotoMetadata(
+                            data: data, zoom: zoom, front: front, mirrored: front && options.mirror),
+                        appleProRAW: proRAW)
+                    if raw != nil && shot.recipe.rawDevelopment != true {
+                        show(
+                            localized(
+                                "RAW 无法显影，已使用 JPEG 并保留 DNG。", "Kept the DNG and used the JPEG for this photo."))
+                    }
                     firstHalf = nil
+                    if shot.recipe.halfFramePair == true { show(label("collage.saved", "Collage Saved")) }
                     await finish(shot, location: currentCoordinate)
                     currentCoordinate = nil
                 } catch { cancelTimer(); show(error.localizedDescription) }
@@ -438,7 +490,9 @@ public final class CameraStore: ObservableObject {
     }
     func finish(_ shot: Shot, location: CLLocation? = nil) async {
         shots.removeAll { $0.id == shot.id }
-        shots.insert(shot, at: 0)
+        let index = shots.firstIndex { $0.date < shot.date } ?? shots.endIndex
+        shots.insert(shot, at: index)
+        if repeating { savedFrames += 1 }
         log("saved " + shot.kind.rawValue)
         if options.exportToPhotos { await export(shot, location: location) }
     }

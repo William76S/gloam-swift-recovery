@@ -123,6 +123,12 @@ public struct Viewfinder: View {
         }
         .onOpenURL { model.open($0) }
         #if os(iOS)
+            .background(
+                RotationReader(changed: { rotation in
+                    focusPoint = nil
+                    model.rotate(rotation)
+                }).ignoresSafeArea().allowsHitTesting(false)
+            )
             .fullScreenCover(item: sheetPanel, content: panelContent)
         #else
             .sheet(item: sheetPanel, content: panelContent)
@@ -159,28 +165,34 @@ private struct CameraBody: View {
             let d = min(1, g.scale)
             ZStack(alignment: .bottom) {
                 Color.black
-                finder(size: g.finder.size)
-                    .frame(width: g.finder.width, height: g.finder.height)
-                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                    .position(x: g.finder.midX, y: g.finder.midY)
-                if model.recipe.camera.id == "HF20" && !model.recording && dial == nil {
-                    CaptureModes(model: model).position(x: s.width / 2, y: (g.finder.maxY + g.toolsY - 21) / 2)
-                }
-                if dial == .whiteBalance && model.recipe.camera.id == "HF20" {
-                    WhiteBalancePad(recipe: $model.recipe, close: { dial = nil }).frame(
-                        width: min(g.width - 20, 480)
-                    ).position(x: s.width / 2, y: g.toolsY - 74)
-                } else if dial == .exposure || dial == .whiteBalance {
-                    inlineDial(dial == .whiteBalance).frame(width: g.width * 0.88).position(
-                        x: s.width / 2, y: g.toolsY)
+                if s.width > s.height {
+                    horizontal(s)
                 } else {
-                    actionRow(width: g.width, scale: d).position(x: s.width / 2, y: g.toolsY)
+                    finder(size: g.finder.size)
+                        .frame(width: g.finder.width, height: g.finder.height)
+                        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        .position(x: g.finder.midX, y: g.finder.midY)
+                    if model.recipe.camera.id == "HF20" && !model.recording && dial == nil {
+                        CaptureModes(model: model).position(x: s.width / 2, y: (g.finder.maxY + g.toolsY - 21) / 2)
+                    }
+                    if dial == .whiteBalance && model.recipe.camera.id == "HF20" {
+                        WhiteBalancePad(recipe: $model.recipe, close: { dial = nil }).frame(
+                            width: min(g.width - 20, 480)
+                        ).position(x: s.width / 2, y: g.toolsY - 74)
+                    } else if dial == .exposure || dial == .whiteBalance {
+                        inlineDial(dial == .whiteBalance).frame(width: g.width * 0.88).position(
+                            x: s.width / 2, y: g.toolsY)
+                    } else {
+                        actionRow(width: g.width, scale: d).position(x: s.width / 2, y: g.toolsY)
+                    }
+                    shutterRow(width: g.width, scale: d).position(x: s.width / 2, y: g.shutterY)
                 }
-                shutterRow(width: g.width, scale: d).position(x: s.width / 2, y: g.shutterY)
                 if dial == .quick || dial == .aperture {
                     Color.black.opacity(0.05).contentShape(Rectangle()).onTapGesture { dial = nil }
+                    let h: CGFloat = dial == .aperture ? 191 : 440
+                    let scale = min(1, (s.height - 24) / h)
                     QuickControls(model: model, dial: $dial).frame(width: min(s.width - 16, 520))
-                        .padding(.bottom, 8).transition(.move(edge: .bottom))
+                        .scaleEffect(scale, anchor: .bottom).padding(.bottom, 8).transition(.move(edge: .bottom))
                 }
                 if showLast, let latest = model.shots.first {
                     Color.black.opacity(0.95).allowsHitTesting(false)
@@ -191,6 +203,25 @@ private struct CameraBody: View {
         }.ignoresSafeArea(.container).background(.black)
             .buttonStyle(.plain).foregroundStyle(.white)
             .animation(.easeInOut(duration: 0.19), value: dial)
+    }
+    @ViewBuilder private func horizontal(_ s: CGSize) -> some View {
+        let g = HorizontalCameraLayout(s, model.effective.crop)
+        finder(size: g.finder.size).frame(width: g.finder.width, height: g.finder.height)
+            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .position(x: g.finder.midX, y: g.finder.midY)
+        if model.recipe.camera.id == "HF20" && !model.recording && dial == nil {
+            CaptureModes(model: model).position(x: g.finder.midX, y: g.finder.maxY - 26)
+        }
+        actionRow(width: g.barLength, scale: g.scale, vertical: true).position(g.actions)
+        shutterRow(width: g.barLength + 50 * g.scale, scale: g.scale, vertical: true).position(g.shutter)
+        if dial == .whiteBalance && model.recipe.camera.id == "HF20" {
+            WhiteBalancePad(recipe: $model.recipe, close: { dial = nil })
+                .frame(width: min(420, g.finder.width - 14)).position(x: g.finder.midX, y: g.finder.midY)
+        } else if dial == .exposure || dial == .whiteBalance {
+            inlineDial(dial == .whiteBalance).padding(12).frame(width: min(450, g.finder.width - 14))
+                .background(.black.opacity(0.85), in: RoundedRectangle(cornerRadius: 18))
+                .position(x: g.finder.midX, y: g.finder.midY)
+        }
     }
     private func finder(size: CGSize) -> some View {
         ZStack {
@@ -287,9 +318,13 @@ private struct CameraBody: View {
                         .black.opacity(0.64), in: Capsule())
                 }
                 Spacer()
+                if model.delay == -1 && !model.movie {
+                    IntervalStatus(model: model)
+                }
                 if model.firstHalf != nil {
-                    Button("Retake first frame") { model.firstHalf = nil }.padding(8).background(
-                        .black.opacity(0.5), in: Capsule())
+                    Button(localized("重拍第一格", "Retake first frame")) { model.firstHalf = nil }.padding(8)
+                        .background(
+                            .black.opacity(0.5), in: Capsule())
                 }
                 if model.busy { ProgressView().padding(9).background(.black.opacity(0.54), in: Circle()) }
                 ZStack {
@@ -305,7 +340,12 @@ private struct CameraBody: View {
                                         if model.options.saveRaw { model.flash = false }
                                     }
                                 } else {
-                                    model.show(label("camera.format-fallback", "RAW unavailable on this lens"))
+                                    model.show(
+                                        model.collage
+                                            ? label(
+                                                "error.collage-raw-conflict.message",
+                                                "RAW unavailable in Collage mode")
+                                            : label("camera.format-fallback", "RAW unavailable on this lens"))
                                 }
                             } label: {
                                 let enabled =
@@ -326,7 +366,7 @@ private struct CameraBody: View {
                         Spacer()
                         if model.recipe.camera.id == "GHALF" && !model.movie {
                             Button {
-                                model.collage.toggle(); model.firstHalf = nil; model.delay = 0
+                                model.toggleCollage()
                             } label: {
                                 Image(systemName: "rectangle.split.2x1").foregroundStyle(
                                     model.collage ? orange : .white
@@ -335,7 +375,7 @@ private struct CameraBody: View {
                             }.disabled(model.locked)
                         }
                     }
-                }.padding(.bottom, 8)
+                }.padding(.bottom, size.width > size.height && model.recipe.camera.id == "HF20" ? 43 : 8)
             }.padding(10)
             if model.countdown > 0 {
                 Text("\(model.countdown)").font(.system(size: 92, weight: .thin)).shadow(radius: 8)
@@ -421,11 +461,12 @@ private struct CameraBody: View {
         }.padding(.horizontal, 3).padding(.vertical, 1).background(.black.opacity(0.40), in: Capsule())
             .overlay(Capsule().strokeBorder(.white.opacity(0.10), lineWidth: 0.6))
     }
-    private func actionRow(width: CGFloat, scale: CGFloat) -> some View {
+    private func actionRow(width: CGFloat, scale: CGFloat, vertical: Bool = false) -> some View {
         let count: CGFloat = filmBody ? 3 : 4
         let slot = (width - 40) / count
         let diameter = 48 * max(0.87, scale)
-        return HStack(spacing: 0) {
+        let axis = vertical ? AnyLayout(VStackLayout(spacing: 0)) : AnyLayout(HStackLayout(spacing: 0))
+        return axis {
             if !filmBody {
                 Button {
                     dial = .whiteBalance
@@ -438,7 +479,7 @@ private struct CameraBody: View {
                                 : String(format: "%.0f", 5500 + model.recipe.temperature * 2300)
                         ).font(.system(size: 10, weight: .semibold))
                     }.circleButton(diameter)
-                }.frame(width: slot)
+                }.frame(width: vertical ? diameter : slot, height: vertical ? slot : nil)
             }
             Button {
                 dial = .exposure
@@ -447,19 +488,19 @@ private struct CameraBody: View {
                     Image(systemName: "sun.max.fill").font(.system(size: 18))
                     Text(String(format: "%.1f", model.exposure)).font(.system(size: 10, weight: .semibold))
                 }.circleButton(diameter)
-            }.frame(width: slot)
+            }.frame(width: vertical ? diameter : slot, height: vertical ? slot : nil)
             Button {
                 model.toggleFlash()
             } label: {
                 Image(systemName: "bolt.fill").font(.system(size: 22)).foregroundStyle(
                     model.flash ? orange : .white
                 ).circleButton(diameter)
-            }.frame(width: slot).disabled(model.locked)
+            }.frame(width: vertical ? diameter : slot, height: vertical ? slot : nil).disabled(model.locked)
             Button {
                 model.flip()
             } label: {
                 Image(systemName: "camera.rotate.fill").font(.system(size: 21)).circleButton(diameter)
-            }.frame(width: slot).disabled(model.locked)
+            }.frame(width: vertical ? diameter : slot, height: vertical ? slot : nil).disabled(model.locked)
         }
     }
     private func inlineDial(_ wb: Bool) -> some View {
@@ -488,8 +529,9 @@ private struct CameraBody: View {
             }
         }
     }
-    private func shutterRow(width: CGFloat, scale: CGFloat) -> some View {
-        HStack {
+    private func shutterRow(width: CGFloat, scale: CGFloat, vertical: Bool = false) -> some View {
+        let axis = vertical ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
+        return axis {
             Group {
                 if let shot = model.shots.first {
                     DiskImage(url: model.roll.preview(shot)).clipShape(RoundedRectangle(cornerRadius: 10))
@@ -535,7 +577,7 @@ private struct CameraBody: View {
                     .contentShape(Rectangle())
             }.disabled(model.locked).accessibilityLabel(
                 label("camera.film.current", "Current camera") + " " + model.recipe.camera.name)
-        }.frame(width: width - 50 * scale)
+        }.frame(width: vertical ? 80 * scale : width - 50 * scale, height: vertical ? width - 50 * scale : nil)
     }
 }
 
