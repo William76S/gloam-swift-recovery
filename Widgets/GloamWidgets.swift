@@ -217,19 +217,39 @@ struct QuickLaunchWidget: Widget {
         }
     }
 #endif
-@main struct GloamWidgets: WidgetBundle {
+// WidgetBundleBuilder only supports positive availability branches.
+// Pick one complete provider family at launch, keeping the same widget kinds across OS upgrades.
+@main
+struct GloamWidgets {
+    @MainActor static func main() {
+        #if os(iOS)
+        if #available(iOS 17.0, *) {
+            IntentWidgets.main()
+            return
+        }
+        #endif
+        LegacyWidgets.main()
+    }
+}
+
+private struct LegacyWidgets: WidgetBundle {
     var body: some Widget {
         QuickLaunchWidget()
         #if os(iOS)
-            if #available(iOS 17.0, *) {
-                SingleCameraIntentWidget()
-                FavoritesIntentWidget()
-            }
-            if #unavailable(iOS 17.0) {
-                SingleQuickCameraWidget()
-                QuickCameraWidget()
-            }
-            if #available(iOS 18.0, *) { GloamCameraControl() }
+            SingleQuickCameraWidget()
+            QuickCameraWidget()
         #endif
     }
 }
+
+#if os(iOS)
+    @available(iOS 17.0, *)
+    private struct IntentWidgets: WidgetBundle {
+        var body: some Widget {
+            QuickLaunchWidget()
+            SingleCameraIntentWidget()
+            FavoritesIntentWidget()
+            if #available(iOS 18.0, *) { GloamCameraControl() }
+        }
+    }
+#endif
