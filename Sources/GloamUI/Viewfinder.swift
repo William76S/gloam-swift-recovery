@@ -175,7 +175,7 @@ private struct CameraBody: View {
     @Binding var revealZoom: Bool
     @Binding var focusHide: Task<Void, Never>?
     @Binding var endZoom: Task<Void, Never>?
-    @GestureState private var showLast = false
+    @State private var showLast = false
     private var orange: Color { Brand.orange }
     private var filmBody: Bool { ["T3", "U2", "G1", "GHALF", "M72"].contains(model.recipe.camera.id) }
 
@@ -600,25 +600,7 @@ private struct CameraBody: View {
     private func shutterRow(width: CGFloat, scale: CGFloat, vertical: Bool = false) -> some View {
         let axis = vertical ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
         return axis {
-            Group {
-                if let shot = model.shots.first {
-                    DiskImage(url: model.roll.preview(shot)).clipShape(RoundedRectangle(cornerRadius: 10))
-                } else {
-                    Image(systemName: "photo.fill").font(.system(size: 17))
-                }
-            }.frame(width: 70 * scale, height: 70 * scale).contentShape(Rectangle())
-                .accessibilityElement(children: .ignore).accessibilityIdentifier("camera.album")
-                .accessibilityLabel(label("album.filter.all-photos", "Photos")).accessibilityAddTraits(.isButton)
-                .disabled(model.locked)
-                .gesture(
-                    LongPressGesture(minimumDuration: 0.22).sequenced(before: DragGesture(minimumDistance: 0))
-                        .exclusively(before: TapGesture())
-                        .updating($showLast) { value, active, _ in
-                            if case .first(.second(true, _)) = value { active = true }
-                        }
-                        .onEnded { value in if case .second = value { model.selection = .roll } }
-                )
-                .accessibilityAction { model.selection = .roll }
+            AlbumButton(model: model, size: 70 * scale, showPreview: $showLast)
             Spacer()
             Button {
                 model.shutter()

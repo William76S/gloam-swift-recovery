@@ -37,6 +37,7 @@
 		67ED82C82B2A971B5ECC26E7 /* CaptureNotices.swift in Sources */ = {isa = PBXBuildFile; fileRef = 828CC794922A7659D285B3E0 /* CaptureNotices.swift */; };
 		6ADDAAA4B30571D4B71C49C8 /* HalfFrame.swift in Sources */ = {isa = PBXBuildFile; fileRef = 58D31689F37313A3B3CBFF07 /* HalfFrame.swift */; };
 		6AF7066717C8C7C9C1C15960 /* HF20_Cam_Icon.png in Resources */ = {isa = PBXBuildFile; fileRef = DE2594FDC62DA7A87D17ECB2 /* HF20_Cam_Icon.png */; };
+		6D3D5C1C25C5CD8797748A74 /* AlbumButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8B572C49F2E82A48E432116B /* AlbumButton.swift */; };
 		6F1EAB50AB1D5B688CA11757 /* GloamApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C86D9D18E3CA534411652DC /* GloamApp.swift */; };
 		70701F4EAA639038133C4F58 /* GloamCameraIntents.strings in Resources */ = {isa = PBXBuildFile; fileRef = 3131F1A3BAF5BB171F6DAF07 /* GloamCameraIntents.strings */; };
 		714CDED8D1B928760A7D5541 /* FilmAssets in Resources */ = {isa = PBXBuildFile; fileRef = CBBB6472EA04E7FFF1804821 /* FilmAssets */; };
@@ -200,6 +201,7 @@
 		83FC652927073906D8D01415 /* Panels.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Panels.swift; sourceTree = "<group>"; };
 		8A41B6802A9ED80098E2B9D7 /* CameraTools.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CameraTools.swift; sourceTree = "<group>"; };
 		8A6079E97F8BA6C2D39DEAA2 /* LocalStorage.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LocalStorage.swift; sourceTree = "<group>"; };
+		8B572C49F2E82A48E432116B /* AlbumButton.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AlbumButton.swift; sourceTree = "<group>"; };
 		8EAAFB00E52FF4EE3F6AE14B /* GloamWidgetIntents.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = GloamWidgetIntents.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		9328B7B0FBB3EBF08482C9E0 /* vi */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.strings; name = vi; path = vi.lproj/Localizable.strings; sourceTree = "<group>"; };
 		9401E3BF31B23707B2DD9FED /* VideoFormat.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = VideoFormat.swift; sourceTree = "<group>"; };
@@ -411,6 +413,7 @@
 				25C75B456E717BF15F05DCD6 /* VideoZoomRocker.swift */,
 				D9DDB98A8BF464FCD3DA1653 /* AlbumSweep.swift */,
 				828CC794922A7659D285B3E0 /* CaptureNotices.swift */,
+				8B572C49F2E82A48E432116B /* AlbumButton.swift */,
 			);
 			name = GloamUI;
 			path = GloamUI;
@@ -681,6 +684,7 @@
 				ED66D60AAE9BB33DB29871D8 /* AlbumSweep.swift in Sources */,
 				14481FBC94E3B606A8D06BB7 /* PreviewPacer.swift in Sources */,
 				67ED82C82B2A971B5ECC26E7 /* CaptureNotices.swift in Sources */,
+				6D3D5C1C25C5CD8797748A74 /* AlbumButton.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -772,7 +776,7 @@
 				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 24;
+				CURRENT_PROJECT_VERSION = 25;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = iOS/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.6;
@@ -796,7 +800,7 @@
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 24;
+				CURRENT_PROJECT_VERSION = 25;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = LockedCamera/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
@@ -820,7 +824,7 @@
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 24;
+				CURRENT_PROJECT_VERSION = 25;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = WidgetIntents/Info.plist;
 				INTENTS_CODEGEN_LANGUAGE = Swift;
@@ -845,7 +849,7 @@
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 24;
+				CURRENT_PROJECT_VERSION = 25;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = WidgetIntents/Info.plist;
 				INTENTS_CODEGEN_LANGUAGE = Swift;
@@ -871,7 +875,7 @@
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 24;
+				CURRENT_PROJECT_VERSION = 25;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Widgets/Info.plist;
 				INTENTS_CODEGEN_LANGUAGE = Swift;
@@ -958,7 +962,7 @@
 				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 24;
+				CURRENT_PROJECT_VERSION = 25;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = iOS/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.6;
@@ -1046,7 +1050,7 @@
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 24;
+				CURRENT_PROJECT_VERSION = 25;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = LockedCamera/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
@@ -1071,7 +1075,7 @@
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 24;
+				CURRENT_PROJECT_VERSION = 25;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Widgets/Info.plist;
 				INTENTS_CODEGEN_LANGUAGE = Swift;
