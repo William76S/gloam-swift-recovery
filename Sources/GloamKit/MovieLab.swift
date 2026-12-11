@@ -4,7 +4,9 @@ import Foundation
 
 /// A video keeps its track's aspect and audio. Apply the same colour recipe to each frame.
 public enum MovieLab {
-    public static func develop(_ input: URL, recipe: Recipe, into roll: PhotoRoll) async throws -> Shot {
+    public static func develop(
+        _ input: URL, recipe: Recipe, into roll: PhotoRoll, keepSource: Bool = false, range: VideoRange = .sdr
+    ) async throws -> Shot {
         let temporary = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".mov")
         defer { try? FileManager.default.removeItem(at: temporary) }
         let filter: Recipe = {
@@ -18,7 +20,10 @@ public enum MovieLab {
         generator.appliesPreferredTrackTransform = true
         generator.maximumSize = CGSize(width: 800, height: 800)
         let cover = try await generator.image(at: .zero).image
-        return try await roll.save(movie: temporary, thumbnail: CIImage(cgImage: cover), recipe: filter)
+        let details = try await MovieDetails.read(temporary, range: range)
+        return try await roll.save(
+            movie: temporary, thumbnail: CIImage(cgImage: cover), recipe: filter, source: keepSource ? input : nil,
+            details: details)
     }
 
     static func render(_ input: URL, recipe filter: Recipe, output temporary: URL) async throws {

@@ -69,3 +69,45 @@ struct HorizontalCameraLayout {
         finder = CGRect(x: cx - width / 2, y: (h - height) / 2, width: width, height: height)
     }
 }
+
+#if os(iOS)
+    import AVKit
+
+    @available(iOS 17.2, *)
+    struct HardwareShutter: UIViewRepresentable {
+        let enabled: Bool
+        let capture: () -> Void
+        final class Coordinator {
+            var handler: (() -> Void)?
+            var interaction: AVCaptureEventInteraction?
+        }
+        func makeCoordinator() -> Coordinator { Coordinator() }
+        func makeUIView(context: Context) -> UIView {
+            let view = UIView()
+            let coordinator = context.coordinator
+            let shutter = AVCaptureEventInteraction { [weak coordinator] event in
+                guard event.phase == .ended else { return }
+                DispatchQueue.main.async {
+                    guard let coordinator, coordinator.interaction?.isEnabled == true else { return }
+                    coordinator.handler?()
+                }
+            }
+            shutter.isEnabled = enabled
+            coordinator.handler = capture
+            coordinator.interaction = shutter
+            view.addInteraction(shutter)
+            return view
+        }
+        func updateUIView(_ view: UIView, context: Context) {
+            context.coordinator.handler = capture
+            context.coordinator.interaction?.isEnabled = enabled
+        }
+        static func dismantleUIView(_ view: UIView, coordinator: Coordinator) {
+            if let interaction = coordinator.interaction {
+                interaction.isEnabled = false; view.removeInteraction(interaction)
+            }
+            coordinator.handler = nil
+            coordinator.interaction = nil
+        }
+    }
+#endif

@@ -15,6 +15,8 @@ public struct Shot: Codable, Identifiable, Sendable, Equatable {
     public var imported: Bool?
     public var heic: Bool?
     public var legacyCapture: Bool?
+    public var movieDetails: MovieDetails?
+    public var hasSourceMovie: Bool?
     public var editable: Bool { kind == .photo && (hasRaw || hasOriginal) }
     public var canSwitchCamera: Bool {
         editable && (hasRaw || imported == true) && isMax != true && recipe.halfFramePair != true
@@ -77,10 +79,10 @@ public actor PhotoRoll {
         return shot
     }
 
-    public func save(
-        photo: Data, recipe requested: Recipe, date: Date = Date(), keepOriginal: Bool = true,
+    func developPhoto(
+        id: UUID, photo: Data, recipe requested: Recipe, date: Date = Date(), keepOriginal: Bool = true,
         firstFrame: Data? = nil, raw: Data? = nil, quality: Double = 0.94, isMax: Bool = false,
-        imported: Bool = false, metadata: PhotoMetadata? = nil, appleProRAW: Bool = false
+        imported: Bool = false, metadata: PhotoMetadata? = nil, appleProRAW: Bool = false, staged: URL? = nil
     ) throws -> Shot {
         let r = FilmRenderer.shared
         let info = metadata ?? PhotoMetadata(data: photo)
@@ -117,19 +119,29 @@ public actor PhotoRoll {
             developed, quality: quality, properties: info.properties(date: captured, recipe: recipe))
         let storeJPEG = keepOriginal && !importedRAW
         let shot = Shot(
-            id: UUID(), date: captured, recipe: recipe, kind: .photo, hasOriginal: storeJPEG,
+            id: id, date: captured, recipe: recipe, kind: .photo, hasOriginal: storeJPEG,
             hasRaw: negative != nil, metadata: info,
             isMax: isMax, imported: imported)
         return try store(shot, previewImage: developed) { directory in
             try result.write(to: directory.appendingPathComponent("Photo.jpg"))
             if storeJPEG {
                 let source = pairOriginal ?? photo
-                try source.write(to: directory.appendingPathComponent("Original.image"))
+                try persist(
+                    source, staged: staged?.appendingPathComponent("Source.jpg"),
+                    at: directory.appendingPathComponent("Original.image"))
             }
-            if let negative { try negative.write(to: directory.appendingPathComponent("Original.dng")) }
+            if let negative {
+                try persist(
+                    negative, staged: staged?.appendingPathComponent("Source.dng"),
+                    at: directory.appendingPathComponent("Original.dng"))
+            }
         }
     }
 
+    private func persist(_ data: Data, staged: URL?, at target: URL) throws {
+        if let staged, (try? fm.linkItem(at: staged, to: target)) != nil { return }
+        try data.write(to: target)
+    }
     public nonisolated func companion(_ shot: Shot) -> URL {
         folder(shot).appendingPathComponent("Live.mov")
     }
@@ -223,10 +235,19 @@ public actor PhotoRoll {
         return shot
     }
 
-    public func save(movie: URL, thumbnail: CIImage, recipe: Recipe, date: Date = Date()) throws -> Shot {
-        let shot = Shot(id: UUID(), date: date, recipe: recipe, kind: .movie, hasOriginal: false, hasRaw: false)
+    public nonisolated func sourceMovie(_ shot: Shot) -> URL {
+        folder(shot).appendingPathComponent("Source.mov")
+    }
+    public func save(
+        movie: URL, thumbnail: CIImage, recipe: Recipe, date: Date = Date(), source: URL? = nil,
+        details: MovieDetails? = nil
+    ) throws -> Shot {
+        let shot = Shot(
+            id: UUID(), date: date, recipe: recipe, kind: .movie, hasOriginal: false, hasRaw: false,
+            movieDetails: details, hasSourceMovie: source != nil)
         return try store(shot, previewImage: thumbnail) { directory in
             try fm.copyItem(at: movie, to: directory.appendingPathComponent("Video.mov"))
+            if let source { try fm.copyItem(at: source, to: directory.appendingPathComponent("Source.mov")) }
         }
     }
 

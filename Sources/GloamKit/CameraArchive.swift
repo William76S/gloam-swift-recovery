@@ -236,9 +236,12 @@ extension PhotoRoll {
         var style = legacy.recipe
         style.rawDevelopment = raw != nil
         if let model = tags?.model { style.calibration = DeviceCalibration.match(model) }
+        let details: MovieDetails?
+        if kind == .movie { details = try await MovieDetails.read(primary, range: .sdr) } else { details = nil }
         let shot = Shot(
             id: id, date: date, recipe: style, kind: kind, hasOriginal: source != nil, hasRaw: raw != nil,
-            metadata: tags, isMax: legacy.isMax, imported: true, heic: heic, legacyCapture: true)
+            metadata: tags, isMax: legacy.isMax, imported: true, heic: heic, legacyCapture: true,
+            movieDetails: details, hasSourceMovie: kind == .movie && files["source.mov"] != nil)
         try Task.checkCancellation()
         let imported = try store(shot, previewImage: preview) { staging in
             try manager.copyItem(at: primary, to: staging.appendingPathComponent(output(shot).lastPathComponent))

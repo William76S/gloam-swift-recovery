@@ -37,7 +37,7 @@ struct MovieControls: View {
     var body: some View {
         Menu {
             Section(localized("分辨率", "Resolution")) {
-                ForEach([720, 1080, 2160], id: \.self) { height in
+                ForEach(model.videoOptions.heights, id: \.self) { height in
                     Button {
                         apply { $0.videoEdge = height }
                     } label: {
@@ -46,7 +46,7 @@ struct MovieControls: View {
                 }
             }
             Section(localized("帧率", "Frame Rate")) {
-                ForEach([25, 30, 60], id: \.self) { fps in
+                ForEach(model.videoOptions.frameRates, id: \.self) { fps in
                     Button {
                         apply { $0.videoFPS = fps }
                     } label: {
@@ -59,11 +59,52 @@ struct MovieControls: View {
                     localized("关闭", "Off"), localized("标准", "Standard"), localized("电影", "Cinematic"),
                     localized("增强", "Extended"),
                 ]
-                ForEach(names.indices, id: \.self) { i in
+                ForEach(model.videoOptions.stabilizers, id: \.self) { i in
                     Button {
                         apply { $0.stabilization = i }
                     } label: {
                         option(names[i], on: (model.options.more.stabilization ?? 1) == i)
+                    }
+                }
+            }
+            if model.videoOptions.ranges.count > 1 {
+                Menu(localized("源视频动态范围", "Source Dynamic Range")) {
+                    ForEach(model.videoOptions.ranges) { range in
+                        Button {
+                            apply { $0.dynamicRange = range }
+                        } label: {
+                            option(range.title, on: model.videoOptions.effectiveRange == range)
+                        }
+                    }
+                }
+            }
+            if model.videoOptions.lockSupported {
+                Menu(label("camera.white-balance.control", "White Balance")) {
+                    Button {
+                        apply { $0.lockVideoWB = false }
+                    } label: {
+                        option(localized("连续自动", "Continuous Auto"), on: model.options.more.lockVideoWB != true)
+                    }
+                    Button {
+                        apply { $0.lockVideoWB = true }
+                    } label: {
+                        option(
+                            localized("开始录制时锁定", "Lock at Recording Start"),
+                            on: model.options.more.lockVideoWB == true)
+                    }
+                }
+            }
+            if model.videoOptions.globalMapping {
+                Menu(localized("色调映射", "Tone Mapping")) {
+                    Button {
+                        apply { $0.globalMapping = false }
+                    } label: {
+                        option(localized("局部自适应", "Local Adaptive"), on: model.options.more.globalMapping != true)
+                    }
+                    Button {
+                        apply { $0.globalMapping = true }
+                    } label: {
+                        option(localized("全局", "Global"), on: model.options.more.globalMapping == true)
                     }
                 }
             }
@@ -78,7 +119,10 @@ struct MovieControls: View {
                 Text(resolution(model.effectiveEdge))
                 Divider().frame(height: 13)
                 Text("\(model.effectiveRate)")
-                if !model.options.sound { Image(systemName: "mic.slash.fill") }
+                if model.videoOptions.effectiveRange != .sdr {
+                    Text(model.videoOptions.effectiveRange == .appleLog ? "LOG" : "HDR")
+                }
+                if !model.videoOptions.audio { Image(systemName: "mic.slash.fill") }
             }.font(.system(size: 12, weight: .semibold)).padding(.horizontal, 12).frame(height: 36)
                 .background(.black.opacity(0.48), in: Capsule())
         }.disabled(model.locked || !model.ready)

@@ -129,6 +129,17 @@ public struct Viewfinder: View {
                     model.rotate(rotation)
                 }).ignoresSafeArea().allowsHitTesting(false)
             )
+            .background {
+                if #available(iOS 17.2, *) {
+                    HardwareShutter(
+                        enabled: phase == .active && model.ready && model.selection == nil && dial == nil
+                            && (!model.busy || model.repeating)
+                    ) {
+                        guard phase == .active, model.selection == nil, dial == nil, model.ready else { return }
+                        model.shutter()
+                    }
+                }
+            }
             .fullScreenCover(item: sheetPanel, content: panelContent)
         #else
             .sheet(item: sheetPanel, content: panelContent)
@@ -196,7 +207,7 @@ private struct CameraBody: View {
                 }
                 if showLast, let latest = model.shots.first {
                     Color.black.opacity(0.95).allowsHitTesting(false)
-                    DiskImage(url: model.roll.output(latest), maxSize: 2100, fill: false)
+                    LatestCaptureView(roll: model.roll, shot: latest)
                         .padding(.vertical, 56).allowsHitTesting(false)
                 }
             }.frame(width: s.width, height: s.height).clipped()
@@ -328,7 +339,11 @@ private struct CameraBody: View {
                 }
                 if model.busy { ProgressView().padding(9).background(.black.opacity(0.54), in: Circle()) }
                 ZStack {
-                    focalPanel(maxWidth: size.width)
+                    if model.movie && model.recipe.camera.id == "HF20" {
+                        VideoZoomRocker(model: model)
+                    } else {
+                        focalPanel(maxWidth: size.width)
+                    }
                     HStack {
                         if !model.movie && !model.live {
                             Button {

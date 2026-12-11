@@ -9,6 +9,9 @@ public struct CaptureOptions: Equatable, Sendable {
     public var video = false
     public var sound = false
     public var live = false
+    public var dynamicRange: VideoRange = .sdr
+    public var lockWhiteBalance = false
+    public var globalMapping = false
     public var fps = 30
     public var shortEdge = 1080
     public var stabilization = 1
@@ -20,6 +23,8 @@ public struct CaptureOptions: Equatable, Sendable {
 public enum CameraEvent {
     case capabilities(wide: Bool, lens: Double, maximum: Double, choices: [Float], actual: Float, silent: Bool)
     case started(raw: Bool, flash: Bool)
+    case selectedStop(Float?)
+    case videoOptions(VideoCapabilities)
     case frame(CGImage)
     case format(live: Bool, maxCapture: Bool, fps: Int, shortEdge: Int)
     case photo(Data, raw: Data?, maxCapture: Bool, proRAW: Bool, zoom: Double)
@@ -65,6 +70,10 @@ public final class CameraSessionManager: NSObject, @unchecked Sendable {
     private var recipe = Recipe()
     private var pending: PhotoReceiver?
     private var movieInProgress = false
+    private var desired: CaptureOptions?
+    private var needsRestart = false
+    private var recoveredOnce = false
+    private var balanceWasAutomatic = false
     private var lastPreviewTime = -Double.infinity
     private let receive: (CameraEvent) -> Void
 
@@ -75,6 +84,14 @@ public final class CameraSessionManager: NSObject, @unchecked Sendable {
         videoFrames.videoSettings = [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA]
         videoFrames.setSampleBufferDelegate(self, queue: frames)
         NotificationCenter.default.addObserver(
+            self, selector: #selector(runtimeFailure), name: AVCaptureSession.runtimeErrorNotification,
+            object: session)
+        #if os(iOS)
+            NotificationCenter.default.addObserver(
+                self, selector: #selector(audioChanged(_:)), name: AVAudioSession.interruptionNotification,
+                object: AVAudioSession.sharedInstance())
+        #endif
+        NotificationCenter.default.addObserver(
             self, selector: #selector(interrupted), name: AVCaptureSession.wasInterruptedNotification,
             object: session)
         NotificationCenter.default.addObserver(
@@ -84,40 +101,94 @@ public final class CameraSessionManager: NSObject, @unchecked Sendable {
 
     deinit { NotificationCenter.default.removeObserver(self) }
     private func emit(_ event: CameraEvent) { DispatchQueue.main.async { [receive] in receive(event) } }
-    @objc private func interrupted() { emit(.unavailable("相机被占用，等待恢复。")) }
+    @objc private func interrupted() {
+        control.async { [self] in
+            guard desired != nil else { return }
+            if movies.isRecording { movies.stopRecording() }
+            emit(.unavailable(Resources.text("camera.mode-switching", "Camera interrupted")))
+        }
+    }
     @objc private func interruptionEnded() {
         control.async { [self] in
-            guard let chosen = selected, session.isRunning else { return }
-            emitReady(chosen)
+            guard desired != nil else { return }
+            needsRestart = true
+            resumeIfNeeded()
         }
+    }
+    @objc private func runtimeFailure() {
+        control.async { [self] in
+            guard desired != nil else { return }
+            guard !recoveredOnce else { emit(.unavailable(CameraProblem.noCamera.localizedDescription)); return }
+            recoveredOnce = true
+            selected = nil
+            needsRestart = true
+            if movies.isRecording { movies.stopRecording() }
+            emit(.unavailable(Resources.text("video.retrying", "Reinitializing camera")))
+            resumeIfNeeded()
+        }
+    }
+    #if os(iOS)
+        @objc private func audioChanged(_ notification: Notification) {
+            guard let number = notification.userInfo?[AVAudioSessionInterruptionTypeKey] as? NSNumber,
+                let type = AVAudioSession.InterruptionType(rawValue: number.uintValue)
+            else { return }
+            control.async { [self] in
+                guard let configuration = desired, configuration.sound else { return }
+                if type == .began {
+                    if movies.isRecording { movies.stopRecording() }
+                } else {
+                    selected = nil
+                    needsRestart = true
+                    resumeIfNeeded()
+                }
+            }
+        }
+    #endif
+    private var isSessionInterrupted: Bool {
+        #if os(iOS)
+            return session.isInterrupted
+        #else
+            return false
+        #endif
+    }
+    private func resumeIfNeeded() {
+        guard needsRestart, let options = desired, pending == nil, !movieInProgress, !isSessionInterrupted else {
+            return
+        }
+        needsRestart = false
+        run(options)
     }
     public func update(_ recipe: Recipe) { frames.async { [self] in self.recipe = recipe } }
     public func stop() {
         control.async { [self] in
+            desired = nil; needsRestart = false
             if movies.isRecording { movies.stopRecording() }
             if session.isRunning { session.stopRunning() }
         }
     }
     public func start(_ options: CaptureOptions) {
         control.async { [self] in
-            guard AVCaptureDevice.authorizationStatus(for: .video) == .authorized else {
-                emit(.unavailable(CameraProblem.noPermission.localizedDescription)); return
+            desired = options
+            recoveredOnce = false
+            if pending != nil || movieInProgress || isSessionInterrupted { needsRestart = true; return }
+            run(options)
+        }
+    }
+    private func run(_ options: CaptureOptions) {
+        guard AVCaptureDevice.authorizationStatus(for: .video) == (.authorized) else {
+            emit(.unavailable(CameraProblem.noPermission.localizedDescription)); return
+        }
+        do {
+            if selected != options || device == nil {
+                try configure(options)
+                selected = options
             }
-            guard pending == nil, !movieInProgress else {
-                emit(.problem(CameraProblem.busy.localizedDescription)); return
-            }
-            do {
-                if selected != options || device == nil {
-                    try configure(options)
-                    selected = options
-                }
-                if !session.isRunning { session.startRunning() }
-                guard session.isRunning else { throw CameraProblem.noCamera }
-                emitReady(options)
-            } catch {
-                selected = nil
-                emit(.unavailable(error.localizedDescription))
-            }
+            if !session.isRunning { session.startRunning() }
+            guard session.isRunning else { throw CameraProblem.noCamera }
+            emitReady(options)
+        } catch {
+            selected = nil
+            emit(.unavailable(error.localizedDescription))
         }
     }
     private func emitReady(_ options: CaptureOptions) {
@@ -130,6 +201,11 @@ public final class CameraSessionManager: NSObject, @unchecked Sendable {
                     values = device.activeFormat.recommendedLensApertureStops.map {
                         Float(truncating: $0 as NSNumber)
                     }
+                }
+            #endif
+            #if compiler(>=6.4)
+                if #available(iOS 27.0, *), session.supportsControls {
+                    updateAperturePicker(values)
                 }
             #endif
             let wide =
@@ -150,6 +226,9 @@ public final class CameraSessionManager: NSObject, @unchecked Sendable {
                 && Int(photos.maxPhotoDimensions.width) * Int(photos.maxPhotoDimensions.height) > 13_000_000
             let fps = device?.activeVideoMinFrameDuration.seconds ?? 0
             let dimensions = device?.activeFormat.formatDescription.dimensions
+            if options.video, let device {
+                emit(.videoOptions(.scan(device, audio: movies.connection(with: .audio) != nil)))
+            }
             emit(
                 .format(
                     live: !options.video && photos.isLivePhotoCaptureSupported, maxCapture: maxAvailable,
@@ -164,6 +243,28 @@ public final class CameraSessionManager: NSObject, @unchecked Sendable {
         #endif
     }
 
+    #if os(iOS) && compiler(>=6.4)
+        @available(iOS 27.0, *)
+        private func updateAperturePicker(_ values: [Float]) {
+            guard session.supportsControls else { return }
+            for existing in session.controls where existing is AVCaptureIndexPicker {
+                session.removeControl(existing)
+            }
+            guard values.count > 1 else { return }
+            let labels =
+                [Resources.text("camera.aperture.auto", "Auto")] + values.map { String(format: "ƒ/%.3g", $0) }
+            let control = AVCaptureIndexPicker(
+                Resources.text("camera.aperture.title", "Lens Aperture"), symbolName: "camera.aperture",
+                localizedIndexTitles: labels)
+            control.setActionQueue(self.control) { [weak self, weak control] index in
+                guard let self, let control, self.session.controls.contains(where: { $0 === control }),
+                    index >= 0, index <= values.count
+                else { return }
+                self.emit(.selectedStop(index == 0 ? nil : values[index - 1]))
+            }
+            if session.canAddControl(control) { session.addControl(control) }
+        }
+    #endif
     private func configure(_ o: CaptureOptions) throws {
         #if os(iOS)
             let kind: AVCaptureDevice.DeviceType =
@@ -176,6 +277,9 @@ public final class CameraSessionManager: NSObject, @unchecked Sendable {
         guard let source else { throw CameraProblem.noCamera }
         let input = try AVCaptureDeviceInput(device: source)
         session.beginConfiguration()
+        #if os(iOS)
+            session.automaticallyConfiguresCaptureDeviceForWideColor = !o.video
+        #endif
         defer { session.commitConfiguration() }
         #if os(iOS)
             if photos.isLivePhotoCaptureEnabled { photos.isLivePhotoCaptureEnabled = false }
@@ -220,38 +324,42 @@ public final class CameraSessionManager: NSObject, @unchecked Sendable {
         #endif
         #if os(iOS)
             if o.video {
-                let rate = Double(o.fps)
-                func supported(_ format: AVCaptureDevice.Format) -> Bool {
-                    format.videoSupportedFrameRateRanges.contains {
-                        $0.minFrameRate <= rate && rate <= $0.maxFrameRate
-                    }
+                let dimensions = source.activeFormat.formatDescription.dimensions
+                let candidates = source.formats.filter {
+                    $0.formatDescription.dimensions.height == dimensions.height
+                        && $0.formatDescription.dimensions.width == dimensions.width
+                        && VideoCapabilities.supports($0, fps: o.fps, range: o.dynamicRange)
                 }
-                if !supported(source.activeFormat), session.canSetSessionPreset(.inputPriority),
-                    let candidate = source.formats.first(where: {
-                        $0.formatDescription.dimensions.height
-                            == source.activeFormat.formatDescription.dimensions.height
-                            && $0.formatDescription.dimensions.width
-                                == source.activeFormat.formatDescription.dimensions.width
-                            && supported($0) && !$0.isVideoBinned
-                    })
-                {
-                    session.sessionPreset = .inputPriority
-                    try source.lockForConfiguration()
-                    source.activeFormat = candidate
-                    source.unlockForConfiguration()
+                let format = candidates.first { !$0.isVideoBinned } ?? candidates.first
+                let useCustom = format != nil && session.canSetSessionPreset(.inputPriority)
+                if useCustom { session.sessionPreset = .inputPriority }
+                try source.lockForConfiguration()
+                if useCustom, let format { source.activeFormat = format }
+                let current = source.activeFormat
+                let requested = useCustom ? o.dynamicRange : VideoRange.sdr
+                if let space = requested.colorSpace, current.supportedColorSpaces.contains(space) {
+                    source.activeColorSpace = space
                 }
-                if supported(source.activeFormat) {
-                    try source.lockForConfiguration()
+                if current.isGlobalToneMappingSupported && requested == .sdr {
+                    source.isGlobalToneMappingEnabled = o.globalMapping
+                }
+                if current.videoSupportedFrameRateRanges.contains(where: {
+                    $0.minFrameRate <= Double(o.fps) && Double(o.fps) <= $0.maxFrameRate
+                }) {
                     let interval = CMTime(value: 1, timescale: CMTimeScale(o.fps))
                     source.activeVideoMinFrameDuration = interval
                     source.activeVideoMaxFrameDuration = interval
-                    source.unlockForConfiguration()
                 }
-                if let link = movies.connection(with: .video), link.isVideoStabilizationSupported {
-                    let mode: AVCaptureVideoStabilizationMode = [.off, .standard, .cinematic, .cinematicExtended][
-                        min(3, max(0, o.stabilization))]
-                    link.preferredVideoStabilizationMode =
-                        source.activeFormat.isVideoStabilizationModeSupported(mode) ? mode : .auto
+                source.unlockForConfiguration()
+                if let link = movies.connection(with: .video) {
+                    if link.isVideoStabilizationSupported {
+                        let mode = VideoCapabilities.stabilizationModes[min(3, max(0, o.stabilization))]
+                        link.preferredVideoStabilizationMode =
+                            current.isVideoStabilizationModeSupported(mode) ? mode : .off
+                    }
+                    if requested != .sdr && movies.availableVideoCodecTypes.contains(.hevc) {
+                        movies.setOutputSettings([AVVideoCodecKey: AVVideoCodecType.hevc], for: link)
+                    }
                 }
             }
         #endif
@@ -262,6 +370,14 @@ public final class CameraSessionManager: NSObject, @unchecked Sendable {
                 link.isVideoMirrored = o.front && o.mirror
             }
         }
+        #if os(iOS)
+            let tenBit = kCVPixelFormatType_420YpCbCr10BiPlanarVideoRange
+            let preferTen =
+                o.video && o.dynamicRange != .sdr && videoFrames.availableVideoPixelFormatTypes.contains(tenBit)
+            videoFrames.videoSettings = [
+                kCVPixelBufferPixelFormatTypeKey as String: preferTen ? tenBit : kCVPixelFormatType_32BGRA
+            ]
+        #endif
         applyRotation()
         frames.async { [self] in lastPreviewTime = -Double.infinity }
     }
@@ -297,14 +413,26 @@ public final class CameraSessionManager: NSObject, @unchecked Sendable {
     public func aperture(_ value: Float?) {
         #if os(iOS) && compiler(>=6.4)
             if #available(iOS 27.0, *) {
-                setDevice { d in
+                setDevice { [weak self] d in
                     let f = value ?? AVCaptureDevice.autoLensAperture
                     let t = AVCaptureDevice.autoExposureDuration
                     let iso = AVCaptureDevice.autoISO
                     guard d.isExposureModeSupported(.custom),
                         d.activeFormat.supportsExposureModeCustom(lensAperture: f, duration: t, iso: iso)
-                    else { return }
+                    else {
+                        self?.emit(.problem(Resources.text("camera.aperture.error", "Could not apply aperture.")));
+                        return
+                    }
                     d.setExposureModeCustom(lensAperture: f, duration: t, iso: iso, completionHandler: nil)
+                    if let picker = self?.session.controls.compactMap({ $0 as? AVCaptureIndexPicker }).first {
+                        let stops = d.activeFormat.recommendedLensApertureStops.map {
+                            Float(truncating: $0 as NSNumber)
+                        }
+                        let index = value.flatMap { stops.firstIndex(of: $0) }.map { $0 + 1 } ?? 0
+                        if index < picker.numberOfIndexes && picker.selectedIndex != index {
+                            picker.selectedIndex = index
+                        }
+                    }
                 }
             }
         #endif
@@ -379,6 +507,7 @@ public final class CameraSessionManager: NSObject, @unchecked Sendable {
                 guard let self else { return }
                 self.control.async {
                     self.pending = nil
+                    defer { self.resumeIfNeeded() }
                     self.applyRotation()
                     switch result {
                     case .success(let data):
@@ -415,6 +544,14 @@ public final class CameraSessionManager: NSObject, @unchecked Sendable {
                 movies.connection(with: .video) != nil
             else { emit(.problem(CameraProblem.busy.localizedDescription)); return }
             let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".mov")
+            if selected?.lockWhiteBalance == true, let device, device.isWhiteBalanceModeSupported(.locked) {
+                do {
+                    try device.lockForConfiguration()
+                    balanceWasAutomatic = device.whiteBalanceMode != .locked
+                    device.whiteBalanceMode = .locked
+                    device.unlockForConfiguration()
+                } catch { emit(.problem(error.localizedDescription)); return }
+            }
             movieInProgress = true
             movies.startRecording(to: url, recordingDelegate: self)
         }
@@ -453,6 +590,14 @@ extension CameraSessionManager: AVCaptureFileOutputRecordingDelegate {
     ) {
         control.async { [self] in
             movieInProgress = false
+            if balanceWasAutomatic, let device, device.isWhiteBalanceModeSupported(.continuousAutoWhiteBalance) {
+                if (try? device.lockForConfiguration()) != nil {
+                    device.whiteBalanceMode = .continuousAutoWhiteBalance
+                    device.unlockForConfiguration()
+                }
+            }
+            balanceWasAutomatic = false
+            defer { resumeIfNeeded() }
             applyRotation()
             if let error, (error as NSError).userInfo[AVErrorRecordingSuccessfullyFinishedKey] as? Bool != true {
                 try? FileManager.default.removeItem(at: fileURL)

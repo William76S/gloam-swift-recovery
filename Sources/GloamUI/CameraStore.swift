@@ -28,6 +28,10 @@ struct CameraPreferences: Codable {
     var maxCameras: Set<String>?
     var videoEdge: Int?
     var videoFPS: Int?
+    var dynamicRange: VideoRange?
+    var lockVideoWB: Bool?
+    var globalMapping: Bool?
+    var hfMode: String?
     var stabilization: Int?
     var logEvents: Bool?
     var silent = false
@@ -79,7 +83,10 @@ public final class CameraStore: ObservableObject {
     @Published var movie = false
     @Published var live = false
     @Published var canMax = false
+    @Published var videoOptions = VideoCapabilities()
     @Published var effectiveRate = 30
+    private var recordingRange: VideoRange = .sdr
+    private var saveMovieSource = false
     @Published var effectiveEdge = 1080
     var supportsMaxCamera: Bool { ["M72", "GRD"].contains(recipe.camera.id) && !movie && !live }
     var useMax: Bool { canMax && supportsMaxCamera && options.more.maxCameras?.contains(recipe.camera.id) == true }
@@ -121,6 +128,8 @@ public final class CameraStore: ObservableObject {
     @Published var delay = 0
     @Published var repeating = false
     @Published var nextCapture: Date?
+    @Published var pendingMax = 0
+    @Published var recovering = false
     @Published var savedFrames = 0
     private var lastShutter: TimeInterval = 0
     @Published var collage = false
@@ -182,7 +191,8 @@ public final class CameraStore: ObservableObject {
         if settings.more.preserveZoom { zoom = max(0.5, defaults.object(forKey: "Gloam.zoom") as? Double ?? 1) }
         if settings.more.preserveExposure { exposure = defaults.double(forKey: "Gloam.exposure") }
         if !settings.more.preserveWB { recipe.tint = 0; recipe.temperature = 0 }
-        movie = r.camera.id == "HF20"
+        movie = r.camera.id == "HF20" && (settings.more.hfMode ?? "video") == "video"
+        live = r.camera.id == "HF20" && settings.more.hfMode == "livePhoto"
     }
     func show(_ text: String) {
         messageTimer?.cancel()
@@ -196,7 +206,7 @@ public final class CameraStore: ObservableObject {
         guard !active else { return }
         active = true
         if options.more.location { geo.refresh(true) }
-        reload()
+        recoverPhotos()
         if selection != .roll && selection != .cameras { prepare() }
     }
     func pause() {
@@ -225,6 +235,9 @@ public final class CameraStore: ObservableObject {
             opt.fps = self.options.more.videoFPS ?? 30
             opt.shortEdge = self.requestedEdge
             opt.stabilization = self.options.more.stabilization ?? 1
+            opt.dynamicRange = self.options.more.dynamicRange ?? .sdr
+            opt.lockWhiteBalance = self.options.more.lockVideoWB ?? false
+            opt.globalMapping = self.options.more.globalMapping ?? false
             #if os(iOS)
                 let wide = AVCaptureDevice.default(.builtInUltraWideCamera, for: .video, position: .back) != nil
                 self.telephoto = Framing.telephoto
@@ -236,7 +249,11 @@ public final class CameraStore: ObservableObject {
             opt.mirror = self.options.mirror
             if (opt.video || opt.live) && self.options.sound {
                 opt.sound = await AVCaptureDevice.requestAccess(for: .audio)
-                if !opt.sound { self.show("麦克风未授权，将录制静音视频。") }
+                if !opt.sound {
+                    self.show(
+                        label(
+                            "video.microphone-muted", "Microphone access is unavailable. Recording without audio."))
+                }
             }
             guard self.active, !Task.isCancelled else { return }
             self.engine.update(self.effective)
@@ -272,7 +289,8 @@ public final class CameraStore: ObservableObject {
         }
         recipe = next
         flash = false; collage = false; firstHalf = nil; delay = 0
-        movie = camera.id == "HF20"; live = false
+        movie = camera.id == "HF20" && (options.more.hfMode ?? "video") == "video"
+        live = camera.id == "HF20" && options.more.hfMode == "livePhoto"
         engine.update(effective)
         if active && selection == nil { prepare() }
     }
@@ -291,6 +309,7 @@ public final class CameraStore: ObservableObject {
         guard !locked else { return }
         if movie && flash { engine.torch(false) }
         movie.toggle(); live = false
+        if recipe.camera.id == "HF20" { options.more.hfMode = movie ? "video" : "photo" }
         flash = false; collage = false; firstHalf = nil; delay = 0
         preview = nil; prepare()
     }
@@ -298,6 +317,7 @@ public final class CameraStore: ObservableObject {
         guard !locked && (video != movie || livePhoto != live) else { return }
         if movie && flash { engine.torch(false) }
         movie = video; live = livePhoto && !video
+        if recipe.camera.id == "HF20" { options.more.hfMode = video ? "video" : live ? "livePhoto" : "photo" }
         flash = false; collage = false; firstHalf = nil; delay = 0
         preview = nil; prepare()
     }
@@ -307,13 +327,14 @@ public final class CameraStore: ObservableObject {
         flash = false; zoom = 1; exposure = 0
         preview = nil; prepare()
     }
-    func setZoom(_ value: Double) {
+    func finishZoom() { defaults.set(zoom, forKey: "Gloam.zoom") }
+    func setZoom(_ value: Double, remember: Bool = true) {
         guard value.isFinite, !busy, !repeating, countdown == 0 else { return }
         let minZoom = recording ? lensScale : (supportsWide && !front ? 0.5 : 1)
         let next = min(maxZoom, max(minZoom, value))
         let nextLens = Framing.lens(at: next, wide: supportsWide, telephoto: telephoto, front: front)
         zoom = next
-        defaults.set(zoom, forKey: "Gloam.zoom")
+        if remember { finishZoom() }
         if !recording && nextLens != lensScale {
             if active { prepare() }
         } else {
@@ -340,6 +361,23 @@ public final class CameraStore: ObservableObject {
             at: Framing.focus(
                 point, crop: effective.crop, mirror: front && options.mirror, video: movie, rotation: rotation))
     }
+    func recoverPhotos(manual: Bool = false) {
+        guard !recovering else { return }
+        recovering = true
+        Task {
+            defer { recovering = false }
+            do {
+                let report = try await roll.recoverMax(manual: manual)
+                pendingMax = report.pending
+                shots = try await roll.list()
+                if report.recovered > 0 {
+                    show(localized("已恢复 \(report.recovered) 张 MAX 照片", "Recovered \(report.recovered) MAX photos"))
+                } else if pendingMax > 0 {
+                    show(localized("还有 MAX 照片未完成，可在存储中重试。", "Some MAX photos are pending. Retry in Storage."))
+                }
+            } catch { show(error.localizedDescription) }
+        }
+    }
     func reload() {
         Task {
             do { shots = try await roll.list() } catch { show(error.localizedDescription) }
@@ -353,7 +391,11 @@ public final class CameraStore: ObservableObject {
         guard ready, !busy else { return }
         if movie {
             busy = true
-            if !recording { captureRecipe = effective }
+            if !recording {
+                captureRecipe = effective
+                recordingRange = videoOptions.effectiveRange
+                saveMovieSource = options.keepOriginal
+            }
             engine.record()
         } else {
             savedFrames = 0
@@ -403,6 +445,16 @@ public final class CameraStore: ObservableObject {
     }
     private func handle(_ event: CameraEvent) {
         switch event {
+        case .selectedStop(let stop):
+            if ready && selection == nil && !locked { setStop(stop) }
+        case .videoOptions(let detected):
+            videoOptions = detected
+            if detected.effectiveRange != (options.more.dynamicRange ?? .sdr) {
+                show(
+                    localized(
+                        "当前镜头不支持所选动态范围，已切换到 " + detected.effectiveRange.title,
+                        "Using " + detected.effectiveRange.title + " with this lens."))
+            }
         case .format(let supported, let maxCapture, let fps, let shortEdge):
             canMax = maxCapture; effectiveRate = fps; effectiveEdge = shortEdge
             if live && !supported { live = false; show(label("camera.format-fallback", "Live Photo unavailable")) }
@@ -428,7 +480,11 @@ public final class CameraStore: ObservableObject {
             let style = captureRecipe ?? effective
             Task {
                 defer { try? FileManager.default.removeItem(at: url); busy = false }
-                do { try await finish(MovieLab.develop(url, recipe: style, into: roll)) } catch {
+                do {
+                    try await finish(
+                        MovieLab.develop(
+                            url, recipe: style, into: roll, keepSource: saveMovieSource, range: recordingRange))
+                } catch {
                     show(error.localizedDescription)
                 }
             }
@@ -480,7 +536,10 @@ public final class CameraStore: ObservableObject {
                     if shot.recipe.halfFramePair == true { show(label("collage.saved", "Collage Saved")) }
                     await finish(shot, location: currentCoordinate)
                     currentCoordinate = nil
-                } catch { cancelTimer(); show(error.localizedDescription) }
+                } catch {
+                    if usedMax { pendingMax = max(1, pendingMax) }
+                    cancelTimer(); show(error.localizedDescription)
+                }
             }
         }
     }

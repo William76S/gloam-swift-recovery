@@ -83,6 +83,18 @@ struct ShotDetails: View {
                         LabeledContent("RAW", value: shot.recipe.appleProRAW == true ? "Apple ProRAW" : "DNG")
                     }
                 }
+                if let clip = shot.movieDetails {
+                    Section {
+                        LabeledContent(localized("分辨率", "Resolution"), value: "\(clip.width) × \(clip.height)")
+                        LabeledContent(localized("时长", "Duration"), value: String(format: "%.1f s", clip.duration))
+                        LabeledContent(
+                            localized("帧率", "Frame Rate"), value: String(format: "%.2f fps", clip.framesPerSecond))
+                        LabeledContent(localized("源视频动态范围", "Source Dynamic Range"), value: clip.sourceRange.title)
+                        LabeledContent(
+                            localized("音频", "Audio"),
+                            value: clip.hasAudio ? localized("有", "Yes") : localized("无", "No"))
+                    }
+                }
                 if let metadata = shot.metadata {
                     Section {
                         if let device = metadata.model { LabeledContent(localized("设备", "Device"), value: device) }
@@ -111,10 +123,12 @@ struct ShotDetails: View {
                         }
                     }
                 }
-            }.navigationTitle(localized("照片信息", "Photo Info"))
-                .toolbar {
-                    ToolbarItem(placement: .confirmationAction) { Button(localized("完成", "Done")) { dismiss() } }
-                }
+            }.navigationTitle(
+                shot.kind == .movie ? localized("视频信息", "Video Info") : localized("照片信息", "Photo Info")
+            )
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) { Button(localized("完成", "Done")) { dismiss() } }
+            }
         }.preferredColorScheme(.dark).tint(Brand.orange)
     }
 }

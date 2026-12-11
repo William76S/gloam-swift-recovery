@@ -34,6 +34,13 @@ struct LocalStorageView: View {
             } header: {
                 Text(text("section.overview", "Overview"))
             }
+            if model.pendingMax > 0 {
+                Section {
+                    LabeledContent(localized("待恢复的 MAX 照片", "Pending MAX photos"), value: String(model.pendingMax))
+                    Button(localized("重试恢复", "Retry Recovery")) { model.recoverPhotos(manual: true) }
+                        .disabled(model.recovering)
+                }
+            }
             Section {
                 cleanup(true)
                 cleanup(false)
