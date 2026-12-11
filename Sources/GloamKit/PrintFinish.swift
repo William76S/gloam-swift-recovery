@@ -136,3 +136,63 @@ extension FilmRenderer {
             to: input.extent)
     }
 }
+
+extension FilmRenderer {
+    /// Keep a shot's flare and speck positions fixed when changing sliders and at full resolution.
+    func printWear(_ source: CIImage, recipe: Recipe, seed: Double) -> CIImage {
+        let area = source.extent
+        var result = source
+        let side = min(area.width, area.height)
+        if let amount = recipe.leak, amount > 0 {
+            let left = Int(abs(seed)) % 2 == 0
+            let origin = CIVector(
+                x: left ? -side * 0.04 : area.width + side * 0.04, y: area.height * (0.22 + 0.48 * abs(sin(seed))))
+            func light(_ color: CIColor, _ radius: Double) -> CIImage {
+                CIFilter(
+                    name: "CIRadialGradient",
+                    parameters: [
+                        "inputCenter": origin, "inputRadius0": 0, "inputRadius1": side * radius,
+                        "inputColor0": color, "inputColor1": CIColor.black,
+                    ])!.outputImage!.cropped(to: area)
+            }
+            let broad = light(CIColor(red: 0.88, green: 0.045, blue: 0.008), 0.59)
+            let hot = light(CIColor(red: 1, green: 0.57, blue: 0.14), 0.24)
+            let light = hot.applyingFilter("CIScreenBlendMode", parameters: ["inputBackgroundImage": broad])
+            result = blend(
+                light.applyingFilter("CIScreenBlendMode", parameters: ["inputBackgroundImage": result]),
+                over: result, amount: amount * 0.78)
+        }
+        if let amount = recipe.dust, amount > 0, let dust = dustMask {
+            let dx = round(abs(sin(seed)) * 360), dy = round(abs(cos(seed)) * 400)
+            let patch = dust.transformed(by: .init(translationX: dx, y: dy)).applyingFilter("CIAffineTile")
+            let overlay = patch.transformed(by: .init(scaleX: side / 1200, y: side / 1200)).cropped(to: area)
+            result = blend(
+                overlay.applyingFilter("CIScreenBlendMode", parameters: ["inputBackgroundImage": result]),
+                over: result, amount: amount * 0.85)
+        }
+        return result.cropped(to: area)
+    }
+    private var dustMask: CIImage? {
+        let key = "Gloam.print.specks" as NSString
+        if let image = textureCache.object(forKey: key) { return image }
+        guard
+            let ctx = CGContext(
+                data: nil, width: 1536, height: 1536, bitsPerComponent: 8, bytesPerRow: 0,
+                space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue)
+        else { return nil }
+        var state: UInt64 = 0x12fa85670
+        func sample() -> CGFloat {
+            state = state &* 6364136223846793005 &+ 1442695040888963407
+            return CGFloat(state >> 32) / 4294967296
+        }
+        for _ in 0..<520 {
+            let r = 0.5 + sample() * sample() * 2.4
+            ctx.setFillColor(gray: 0.5 + sample() * 0.5, alpha: 1)
+            ctx.fillEllipse(in: CGRect(x: sample() * 1536, y: sample() * 1536, width: r, height: r * 0.84))
+        }
+        guard let bitmap = ctx.makeImage() else { return nil }
+        let image = CIImage(cgImage: bitmap)
+        textureCache.setObject(image, forKey: key, cost: 1536 * 1536)
+        return image
+    }
+}

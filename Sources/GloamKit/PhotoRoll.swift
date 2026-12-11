@@ -9,6 +9,11 @@ public struct Shot: Codable, Identifiable, Sendable, Equatable {
     public let kind: Kind
     public let hasOriginal: Bool
     public let hasRaw: Bool
+    public var isMax: Bool?
+    public var revision: UUID?
+    public var imported: Bool?
+    public var editable: Bool { kind == .photo && (hasRaw || hasOriginal) }
+    public var canSwitchCamera: Bool { editable && (hasRaw || imported == true) && isMax != true }
     public var title: String { recipe.camera.name + "   " + recipe.film.name }
 }
 
@@ -25,10 +30,16 @@ public actor PhotoRoll {
     public nonisolated func folder(_ shot: Shot) -> URL {
         root.appendingPathComponent(shot.id.uuidString, isDirectory: true)
     }
-    public nonisolated func output(_ shot: Shot) -> URL {
-        folder(shot).appendingPathComponent(shot.kind == .movie ? "Video.mov" : "Photo.jpg")
+    private nonisolated func renderFolder(_ shot: Shot) -> URL {
+        guard let revision = shot.revision else { return folder(shot) }
+        return folder(shot).appendingPathComponent(revision.uuidString, isDirectory: true)
     }
-    public nonisolated func preview(_ shot: Shot) -> URL { folder(shot).appendingPathComponent("Preview.jpg") }
+    public nonisolated func output(_ shot: Shot) -> URL {
+        renderFolder(shot).appendingPathComponent(shot.kind == .movie ? "Video.mov" : "Photo.jpg")
+    }
+    public nonisolated func preview(_ shot: Shot) -> URL {
+        renderFolder(shot).appendingPathComponent("Preview.jpg")
+    }
     public nonisolated func original(_ shot: Shot) -> URL {
         shot.hasOriginal ? folder(shot).appendingPathComponent("Original.image") : output(shot)
     }
@@ -61,7 +72,8 @@ public actor PhotoRoll {
 
     public func save(
         photo: Data, recipe: Recipe, date: Date = Date(), keepOriginal: Bool = true,
-        firstFrame: Data? = nil, raw: Data? = nil, quality: Double = 0.94
+        firstFrame: Data? = nil, raw: Data? = nil, quality: Double = 0.94, isMax: Bool = false,
+        imported: Bool = false
     ) throws -> Shot {
         let r = FilmRenderer.shared
         var original = try r.decode(photo)
@@ -69,7 +81,8 @@ public actor PhotoRoll {
         let developed = try r.process(original, recipe: recipe, date: date)
         let result = try r.jpeg(developed, quality: quality)
         let shot = Shot(
-            id: UUID(), date: date, recipe: recipe, kind: .photo, hasOriginal: keepOriginal, hasRaw: raw != nil)
+            id: UUID(), date: date, recipe: recipe, kind: .photo, hasOriginal: keepOriginal, hasRaw: raw != nil,
+            isMax: isMax, imported: imported)
         return try store(shot, previewImage: developed) { directory in
             try result.write(to: directory.appendingPathComponent("Photo.jpg"))
             if keepOriginal {
@@ -78,6 +91,71 @@ public actor PhotoRoll {
             }
             if let raw { try raw.write(to: directory.appendingPathComponent("Original.dng")) }
         }
+    }
+
+    public nonisolated func editSource(_ shot: Shot, recipe: Recipe) -> URL {
+        if shot.hasRaw && (recipe.rawDevelopment ?? !shot.hasOriginal) { return raw(shot) }
+        return original(shot)
+    }
+
+    /// The manifest is the commit point. A failed render or cancelled update leaves the previous revision visible.
+    private func verifyCurrent(_ source: Shot) throws {
+        let data = try Data(contentsOf: folder(source).appendingPathComponent("Shot.json"))
+        guard try JSONDecoder().decode(Shot.self, from: data) == source else { throw CameraProblem.failedToSave }
+    }
+    public func removeRaw(from source: Shot) throws -> Shot {
+        try verifyCurrent(source)
+        guard source.hasRaw else { return source }
+        var recipe = source.recipe
+        recipe.rawDevelopment = false
+        let replacement = Shot(
+            id: source.id, date: source.date, recipe: recipe, kind: source.kind, hasOriginal: source.hasOriginal,
+            hasRaw: false, isMax: source.isMax, revision: source.revision, imported: source.imported)
+        let manifest = folder(source).appendingPathComponent("Shot.json")
+        let previous = try Data(contentsOf: manifest)
+        try JSONEncoder().encode(replacement).write(to: manifest, options: .atomic)
+        do { try fm.removeItem(at: raw(source)) } catch {
+            try previous.write(to: manifest, options: .atomic); throw error
+        }
+        return replacement
+    }
+
+    public func saveEdit(of source: Shot, recipe input: Recipe, quality: Double = 0.96) throws -> Shot {
+        guard source.editable else { throw CameraProblem.cannotDecode }
+        try verifyCurrent(source)
+        if input.camera.id != source.recipe.camera.id && !source.canSwitchCamera {
+            throw CameraProblem.incompatibleCamera
+        }
+        try Task.checkCancellation()
+        var recipe = input
+        let useRaw = source.hasRaw && (recipe.rawDevelopment ?? !source.hasOriginal)
+        recipe.rawDevelopment = useRaw
+        let base = editSource(source, recipe: recipe)
+        let renderer = FilmRenderer.shared
+        let frame = try renderer.developSource(base)
+        try Task.checkCancellation()
+        let rendered = try renderer.process(frame, recipe: recipe, date: source.date)
+        let result = try renderer.jpeg(rendered, quality: quality)
+        try Task.checkCancellation()
+        let shot = Shot(
+            id: source.id, date: source.date, recipe: recipe, kind: .photo, hasOriginal: source.hasOriginal,
+            hasRaw: source.hasRaw, isMax: source.isMax, revision: UUID(), imported: source.imported)
+        let next = renderFolder(shot)
+        try fm.createDirectory(at: next, withIntermediateDirectories: false)
+        do {
+            try result.write(to: output(shot))
+            let scale = min(1, 540 / max(rendered.extent.width, rendered.extent.height))
+            let small = rendered.transformed(by: .init(scaleX: scale, y: scale))
+            try renderer.jpeg(small, quality: 0.82).write(to: preview(shot))
+            try Task.checkCancellation()
+            try JSONEncoder().encode(shot).write(
+                to: folder(shot).appendingPathComponent("Shot.json"), options: .atomic)
+        } catch {
+            try? fm.removeItem(at: next)
+            throw error
+        }
+        if source.revision != nil { try? fm.removeItem(at: renderFolder(source)) }
+        return shot
     }
 
     public func save(movie: URL, thumbnail: CIImage, recipe: Recipe, date: Date = Date()) throws -> Shot {

@@ -55,6 +55,7 @@ public final class CameraStore: ObservableObject {
     }
     @Published var preview: CGImage?
     @Published var selection: Panel?
+    @Published var copiedSettings: RecipeTransfer?
     @Published var shots = [Shot]()
     @Published var toast: String?
     @Published var unavailable: String?
@@ -217,6 +218,9 @@ public final class CameraStore: ObservableObject {
     }
     func open(_ url: URL) {
         guard !locked else { return }
+        if url.scheme == "gloamcam", url.host == "shoot", url.lastPathComponent == "last" {
+            selection = nil; return
+        }
         if let camera = Catalog.cameras.first(where: { $0.id == url.lastPathComponent }), Catalog.link(url) != nil {
             switchTo(camera); selection = nil
         } else if let film = Catalog.link(url) {
@@ -332,6 +336,9 @@ public final class CameraStore: ObservableObject {
                 } catch { cancelTimer(); show(error.localizedDescription) }
             }
         }
+    }
+    func replaceShot(_ shot: Shot) {
+        if let index = shots.firstIndex(where: { $0.id == shot.id }) { shots[index] = shot } else { reload() }
     }
     func finish(_ shot: Shot, location: CLLocation? = nil) async {
         shots.removeAll { $0.id == shot.id }

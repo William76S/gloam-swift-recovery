@@ -101,6 +101,7 @@ public enum Catalog {
                 Film("T3.5205E", "5205E", "T3_Color_5205E", "5205e", 0.88, 1.05, 0.42, 0.069, 0.45),
                 Film("T3.8552E", "8552E", "T3_Color_8552", "8552e", 1.08, 1.14, 0.29, 0.064, 0.48),
                 Film("T3.400TX", "400TX", "T3_Color_400TX", "tx400", 0, 1.26, 0, 0.03, 0.64),
+                Film("T3.U400L", "U400L", "T3_Color_U400L", "u400l", 1.09, 1.02, 0.07, 0.035, 0.36),
                 Film("T3.PR400L", "PR400L", "T3_Color_PR400", "pr400l", 1.06, 0.96, 0.14, 0.052, 0.30),
             ]),
         CameraStyle(
@@ -138,6 +139,7 @@ public enum Catalog {
             [
                 Film("CCD2008.R51", "R-51", "CCD2008_Color_R51", "ccd2008-r51", 1.15, 1.08, 0.16, 0.023, 0.22),
                 Film("CCD2008.Z110", "Z110", "CCD2008_Color_Z110", "ccd2008-z110", 0.93, 1.03, 0.35, 0.022, 0.13),
+                Film("CCD2008.IP5", "IP5", "CCD2008_Color_IP5", "ccd2008-ip5", 1.12, 1.10, 0.28, 0.007, 0.12),
             ]),
         CameraStyle(
             "CCD12", "CCD12", "13-g12n",
@@ -268,22 +270,11 @@ extension Recipe {
         if camera.id != next.id {
             let old = self
             self = .initial(for: next)
+            rawDevelopment = old.rawDevelopment; negativeExposure = old.negativeExposure
             ev = old.ev; temperature = old.temperature; tint = old.tint
             saturation = old.saturation; contrast = old.contrast; highlights = old.highlights
             shadows = old.shadows; sharpness = old.sharpness; grain = old.grain
         }
         filmID = f.id
-    }
-}
-
-extension Film {
-    public var marked: Bool {
-        switch id {
-        case "T3.5219E", "T3.EK100L", "T3.5205E", "T3.8552E", "T3.PR400L", "U2.XT400", "U2.C100", "U2.G200",
-            "GRD.STD", "GRD.POS", "GRD.MONO", "GRD.HIBW", "GHALF.250D", "GHALF.500T", "FX.NCR", "FX.NN", "FX.CC",
-            "CCD2008.Z110", "CCD12.SKIN", "CCD12.BLUE":
-            return true
-        default: return false
-        }
     }
 }

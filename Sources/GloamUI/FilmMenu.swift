@@ -60,7 +60,7 @@ struct DarkCircle: ViewModifier {
 extension View {
     func circleButton(_ diameter: CGFloat = 44) -> some View { modifier(DarkCircle(diameter: diameter)) }
 }
-private struct ProfileCard: View {
+struct ProfileCard: View {
     let film: Film
     let selected: Bool
     let width: CGFloat
@@ -71,9 +71,6 @@ private struct ProfileCard: View {
                 .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                 .overlay(alignment: .bottomTrailing) { if selected { ChoiceTick().offset(x: 3) } }
             HStack(spacing: 4) {
-                if film.marked {
-                    Circle().fill(Color(red: 0.94, green: 0.27, blue: 0.25)).frame(width: 5, height: 5)
-                }
                 if film.id == "U2.CP200" { Text("🧪").font(.system(size: 11)) }
                 Text(film.name).lineLimit(1).minimumScaleFactor(0.67).font(.system(size: 12, weight: .medium))
             }.frame(width: width, height: 15)

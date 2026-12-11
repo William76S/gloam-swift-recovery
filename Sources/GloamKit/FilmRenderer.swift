@@ -97,6 +97,9 @@ public final class FilmRenderer: @unchecked Sendable {
                 ])
         }
         let developed = image
+        if let stops = r.negativeExposure, stops != 0, r.strength > 0 {
+            image = image.applyingFilter("CIExposureAdjust", parameters: ["inputEV": stops])
+        }
         if r.strength > 0 {
             let table = try stockTable(f)
             if let name = f.cube,
@@ -115,12 +118,22 @@ public final class FilmRenderer: @unchecked Sendable {
             image = apply(table, to: image)
             image = blend(image, over: developed, amount: r.strength)
         }
-        if r.shadows != 0 || r.highlights != 0 {
+        if r.shadows > 0 || r.highlights < 0 {
             image = image.applyingFilter(
                 "CIHighlightShadowAdjust",
                 parameters: [
-                    "inputHighlightAmount": 1 + r.highlights, "inputShadowAmount": r.shadows,
+                    "inputHighlightAmount": 1 + min(0, r.highlights), "inputShadowAmount": max(0, r.shadows),
                 ])
+        }
+        // The system filter only recovers highlights and lifts shadows. Apply the
+        // opposite adjustments as masked exposure changes in linear light.
+        if r.highlights > 0 || r.shadows < 0 {
+            let mask = image.applyingFilter("CIColorControls", parameters: ["inputSaturation": 0])
+                .applyingFilter("CIGammaAdjust", parameters: ["inputPower": 0.52])
+            let light = image.applyingFilter("CIExposureAdjust", parameters: ["inputEV": max(0, r.highlights)])
+            let dark = image.applyingFilter("CIExposureAdjust", parameters: ["inputEV": min(0, r.shadows) * 2])
+            image = light.applyingFilter(
+                "CIBlendWithMask", parameters: ["inputMaskImage": mask, "inputBackgroundImage": dark])
         }
         if r.saturation != 1 || r.contrast != 1 {
             image = image.applyingFilter(
@@ -140,20 +153,42 @@ public final class FilmRenderer: @unchecked Sendable {
         if let vibrance = r.vibrance, vibrance != 0 {
             image = image.applyingFilter("CIVibrance", parameters: ["inputAmount": vibrance])
         }
-        if let white = r.whitePoint, let black = r.blackPoint, white != 1 || black != 0 {
+        let white = r.whitePoint ?? 1, black = r.blackPoint ?? 0
+        if white != 1 || black != 0 {
             let slope = 1 / max(0.1, white - black)
             let v = CIVector(x: -black * slope, y: slope, z: 0, w: 0)
             image = image.applyingFilter(
                 "CIColorPolynomial",
                 parameters: ["inputRedCoefficients": v, "inputGreenCoefficients": v, "inputBlueCoefficients": v])
         }
-        image = optics(image, style: r)
-        image = grained(image, style: r, time: time)
+        if r.strength > 0 || (r.halation ?? 0) > 0 || (r.diffusion ?? 0) > 0 || r.vignette > 0 || r.blueShift != nil
+            || r.redShift != nil
+        {
+            image = optics(image, style: r)
+            image = grained(image, style: r, time: time)
+        }
+        if (r.leak ?? 0) > 0 || (r.dust ?? 0) > 0 {
+            image = printWear(image, recipe: r, seed: date?.timeIntervalSince1970 ?? 0)
+        }
         if !preview {
             if r.dateStamp, let date { image = imprint(date, style: r, on: image) }
             if r.border { image = mount(image, style: r) }
         }
         return image.cropped(to: area)
+    }
+
+    public func developSource(_ url: URL, maxSide: Int? = nil) throws -> CIImage {
+        if url.pathExtension.lowercased() == "dng" {
+            guard let raw = CIRAWFilter(imageURL: url) else { throw CameraProblem.rawUnavailable }
+            if let maxSide {
+                let native = raw.nativeSize
+                raw.scaleFactor = Float(min(1, CGFloat(maxSide) / max(1, native.width, native.height)))
+            }
+            raw.isDraftModeEnabled = false
+            guard let source = raw.outputImage, !source.extent.isEmpty else { throw CameraProblem.rawUnavailable }
+            return source
+        }
+        return try decode(Data(contentsOf: url, options: .mappedIfSafe), maxSide: maxSide)
     }
 
     public func decode(_ data: Data, maxSide: Int? = nil) throws -> CIImage {

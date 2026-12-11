@@ -1,0 +1,112 @@
+import Foundation
+
+/// Snapshot of the checked controls in the editor. It never changes the camera session.
+public struct RecipeTransfer: Sendable, Equatable {
+    public enum Group: String, CaseIterable, Identifiable, Sendable {
+        case tone, color, advanced
+        public var id: String { rawValue }
+        public var fields: [Field] {
+            switch self {
+            case .tone: return [.exposure, .highlights, .shadows, .contrast, .blackPoint, .whitePoint]
+            case .color: return [.profile, .vibrance, .temperature, .tint, .strength]
+            case .advanced: return [.border, .mist, .halation, .diffusion, .shadowGrain, .sharpness]
+            }
+        }
+    }
+
+    public enum Field: String, CaseIterable, Hashable, Sendable, Identifiable {
+        case exposure, highlights, shadows, contrast, blackPoint, whitePoint, profile
+        case strength, temperature, tint, vibrance
+        case border, mist, halation, diffusion, shadowGrain, sharpness
+        public var id: String { rawValue }
+    }
+
+    public let source: Recipe
+    public let selection: Set<Field>
+
+    public init(_ source: Recipe, selecting fields: Set<Field>) {
+        self.source = source
+        selection = fields
+    }
+
+    public func apply(to target: Recipe) throws -> Recipe {
+        guard !selection.isEmpty, source.camera.id == target.camera.id else {
+            throw CameraProblem.incompatibleCamera
+        }
+        var result = target
+        for field in selection {
+            switch field {
+            case .exposure: result.ev = source.ev
+            case .highlights: result.highlights = source.highlights
+            case .shadows: result.shadows = source.shadows
+            case .contrast: result.contrast = source.contrast
+            case .blackPoint: result.blackPoint = source.blackPoint
+            case .whitePoint: result.whitePoint = source.whitePoint
+            case .profile: result.filmID = source.filmID
+            case .strength: result.strength = source.strength
+            case .temperature: result.temperature = source.temperature
+            case .tint: result.tint = source.tint
+            case .vibrance: result.vibrance = source.vibrance
+            case .border: result.border = source.border; result.borderID = source.borderID
+            case .mist: result.mist = source.mist
+            case .halation: result.halation = source.halation
+            case .diffusion: result.diffusion = source.diffusion
+            case .shadowGrain: result.shadowGrain = source.shadowGrain
+            case .sharpness: result.sharpness = source.sharpness
+            }
+        }
+        return result
+    }
+}
+
+public enum BatchOperation: Sendable {
+    public enum Skip: Hashable {
+        case differentCamera, noRaw, maxCapture, unsupported, unchanged
+    }
+    public func skipReason(for shot: Shot) -> Skip? {
+        guard shot.kind == .photo else { return .unsupported }
+        switch self {
+        case .transfer(let transfer):
+            if shot.recipe.camera.id != transfer.source.camera.id { return .differentCamera }
+            if !shot.hasOriginal && !shot.hasRaw { return .noRaw }
+            if (try? transfer.apply(to: shot.recipe)) == shot.recipe { return .unchanged }
+        case .camera(let camera):
+            if shot.isMax == true { return .maxCapture }
+            if !shot.hasRaw { return .noRaw }
+            if camera.id == shot.recipe.camera.id { return .unchanged }
+            if camera.id == "HF20" { return .unsupported }
+        }
+        return nil
+    }
+
+    case transfer(RecipeTransfer)
+    case camera(CameraStyle)
+
+    public func proposed(for shot: Shot) -> Recipe? {
+        guard skipReason(for: shot) == nil else { return nil }
+        var style = shot.recipe
+        switch self {
+        case .transfer(let transfer):
+            guard let update = try? transfer.apply(to: style) else { return nil }
+            style = update
+        case .camera(let camera):
+            style = .initial(for: camera)
+            style.rawDevelopment = true
+        }
+        return style == shot.recipe ? nil : style
+    }
+}
+
+public extension Recipe {
+    static func editing(_ shot: Shot) -> Self {
+        if shot.hasOriginal || shot.hasRaw { return shot.recipe }
+        // A flattened photo already contains its look. Start with a literal pass through.
+        var neutral = Recipe(film: shot.recipe.film)
+        neutral.strength = 0
+        neutral.vignette = 0
+        neutral.grain = 0
+        neutral.useCCDNoise = false
+        neutral.retroVideo = false
+        return neutral
+    }
+}

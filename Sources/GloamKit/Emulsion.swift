@@ -18,6 +18,7 @@ private struct StockCurve {
         case "T3.5205E": p = (2.2, 1, -4, 3, 4, -4.5, -2, 1)
         case "T3.8552E": p = (-1, -1, -5, 2.6, 3.8, -4, -1, 1.8)
         case "T3.400TX": p = (-2, 1.5, -1, 0, 0, 0, 0, 0)
+        case "T3.U400L": p = (1.2, 2.2, -2, 2.4, 1.2, 2.5, 3.7, 1.6)
         case "T3.PR400L": p = (1, 1.9, -2.5, 1.4, 1.8, -3, 0.8, 4.7)
         case "U2.C100": p = (1.7, 2.6, -2, 1, 1.2, -0.5, 2, 1.6)
         case "U2.G200": p = (-0.5, 1, -2, 1, 4.7, -4.3, 1.1, 2.3)
@@ -35,6 +36,7 @@ private struct StockCurve {
         case "FX.NN": p = (0.7, 1.5, -3.8, 1.6, 5.7, -2.8, -1.5, 2)
         case "FX.CC": p = (-2.2, -0.5, -2.4, 4.3, 0.5, -2.5, -2.4, 0.8)
         case "CCD2008.R51": p = (-1.1, 0.8, -1, 2, 0.1, -1, 1, 1.5)
+        case "CCD2008.IP5": p = (-0.8, 1.7, -1.9, 0.6, 3.2, 0.5, 0.3, 2.2)
         case "CCD2008.Z110": p = (1.2, 1.6, -2.6, 0.6, 3.6, -1.9, 0.2, 1)
         case "CCD12.STD": p = (-0.5, 0, -0.8, 2.5, 0, 1.9, 2, 0.7)
         case "CCD12.SKIN": p = (1, 3.2, -2.6, 0.4, 1, -2, 0, 1.7)
@@ -170,7 +172,7 @@ extension FilmRenderer {
             }
         }
         let retro = tag == "HF20" && style.retroVideo == true
-        if retro || style.filmID == "CCD2008.R51" {
+        if style.strength > 0 && (retro || style.filmID == "CCD2008.R51") {
             let reduction = retro ? min(1, 540 / side) : min(1, 1760 / side)
             if reduction < 1 {
                 let reduced = image.applyingFilter(
@@ -241,7 +243,9 @@ extension FilmRenderer {
             "T3.EK100L": "T3_ShaowGrain_EK100", "T3.8552E": "T3_ShaowGrain_8552",
             "CCD2008.R51": "CCD2008_ShadowGrain_STD",
         ]
-        if let name = names[id], let shadow = filmTexture("ShadowGrain/" + name + ".jpg") {
+        if let shadow = names[id].flatMap({ filmTexture("ShadowGrain/" + $0 + ".jpg") })
+            ?? (style.shadowGrain == nil ? nil : grain)
+        {
             let mask = base.applyingFilter(
                 "CIColorControls", parameters: ["inputSaturation": 0, "inputContrast": 1.6]
             ).applyingFilter("CIColorInvert")

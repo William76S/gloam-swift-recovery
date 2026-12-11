@@ -20,6 +20,10 @@ struct LibraryView: View {
     @State private var imports: [PhotosPickerItem] = []
     @State private var message: String?
     @State private var showDelete = false
+    @State private var deleteRaw = false
+    @State private var batch: BatchRequest?
+    @State private var copySource: Shot?
+    private var rawSelected: [Shot] { chosen.filter(\.hasRaw) }
     private var visible: [Shot] {
         model.visibleShots.filter { shot in
             switch filter {
@@ -101,16 +105,50 @@ struct LibraryView: View {
             }
             .buttonStyle(.plain).foregroundStyle(Color.white)
             .navigationDestination(for: UUID.self) { id in
-                if let shot = model.shots.first(where: { $0.id == id }) { DetailView(model: model, shot: shot) }
+                if let shot = model.shots.first(where: { $0.id == id }) {
+                    DetailView(model: model, shot: shot, ordered: visible.map(\.id))
+                }
             }
             #if os(iOS)
                 .toolbar(.hidden, for: .navigationBar)
             #endif
+            .sheet(item: $batch) { request in
+                AlbumBatchView(model: model, request: request) {
+                    selected.removeAll(); multiple = false
+                }
+            }
+            .sheet(item: $copySource) { shot in CopySettingsView(model: model, recipe: shot.recipe) }
+            .confirmationDialog(
+                label("album.delete.raw", "Delete RAW Original"), isPresented: $deleteRaw, titleVisibility: .visible
+            ) {
+                Button(
+                    label("album.delete.raw", "Delete RAW Original") + " (\(rawSelected.count))", role: .destructive
+                ) {
+                    let targets = rawSelected
+                    Task {
+                        for shot in targets {
+                            do { model.replaceShot(try await model.roll.removeRaw(from: shot)) } catch {
+                                message = error.localizedDescription
+                            }
+                        }
+                        selected.removeAll(); multiple = false
+                    }
+                }
+                Button(localized("取消", "Cancel"), role: .cancel) {}
+            } message: {
+                Text(
+                    localized(
+                        "仅删除所选照片的本地 DNG 文件，保留已处理的照片。",
+                        "Only local DNG files will be removed. Rendered photos are kept."))
+            }
             .photosPicker(isPresented: $picking, selection: $imports, maxSelectionCount: 12, matching: .images)
             .onChange(of: imports) { items in if !items.isEmpty { importImages(items) } }
-            .confirmationDialog("删除选中的 \(selected.count) 项？", isPresented: $showDelete, titleVisibility: .visible) {
-                Button("删除本地文件", role: .destructive) { removeSelected() }
-                Button("取消", role: .cancel) {}
+            .confirmationDialog(
+                label("album.delete.confirmation-message", "Delete selected photos?"), isPresented: $showDelete,
+                titleVisibility: .visible
+            ) {
+                Button(localized("删除本地文件", "Delete from this app"), role: .destructive) { removeSelected() }
+                Button(localized("取消", "Cancel"), role: .cancel) {}
             }
             .alert("Gloam", isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) {
                 Button("OK") {}
@@ -177,6 +215,24 @@ struct LibraryView: View {
             Menu {
                 Button(label("album.action.select-all", "Select All")) { selected = Set(visible.map(\.id)) }
                 Button(label("album.action.deselect-all", "Deselect All")) { selected.removeAll() }
+                if chosen.count == 1, let photo = chosen.first, photo.editable {
+                    Button(label("album.action.copy-parameters", "Copy Current Settings")) { copySource = photo }
+                }
+                Button(label("album.action.paste-parameters", "Paste Current Settings")) {
+                    if let settings = model.copiedSettings {
+                        batch = BatchRequest(items: chosen, settings: settings)
+                    }
+                }.disabled(chosen.isEmpty || model.copiedSettings == nil)
+                Button(label("album.cameraSwitch.title", "Change Camera")) { batch = BatchRequest(items: chosen) }
+                    .disabled(chosen.isEmpty)
+                if !rawSelected.isEmpty {
+                    ShareLink(items: rawSelected.map(model.roll.raw)) {
+                        Text(label("album.share.raw", "Share RAW Original"))
+                    }
+                    Button(label("album.delete.raw", "Delete RAW Original"), role: .destructive) {
+                        deleteRaw = true
+                    }
+                }
                 Button(label("album.favorite", "Favorite")) { model.favorites.formUnion(selected) }
                 Button(label("album.unfavorite", "Unfavorite")) { model.favorites.subtract(selected) }
                 Button(label("settings.export-to-photos", "Export")) {
@@ -262,7 +318,8 @@ struct LibraryView: View {
                     guard let data = try await item.loadTransferable(type: Data.self) else {
                         throw CameraProblem.cannotDecode
                     }
-                    let result = try await model.roll.save(photo: data, recipe: style, keepOriginal: true)
+                    let result = try await model.roll.save(
+                        photo: data, recipe: style, keepOriginal: true, imported: true)
                     await model.finish(result)
                 } catch { message = error.localizedDescription }
             }
@@ -273,11 +330,25 @@ struct LibraryView: View {
 
 struct DetailView: View {
     @ObservedObject var model: CameraStore
-    let shot: Shot
+    @State private var current: Shot
+    let ordered: [UUID]
+    private var shot: Shot { model.shots.first { $0.id == current.id } ?? current }
+    init(model: CameraStore, shot: Shot, ordered: [UUID]) {
+        self.model = model
+        _current = State(initialValue: shot)
+        self.ordered = ordered
+    }
     @Environment(\.dismiss) private var dismiss
     @State private var deleting = false
     @State private var player: AVPlayer?
-    @State private var before = false
+    @GestureState private var before = false
+    @State private var copying = false
+    @State private var removingRaw = false
+    @State private var batch: BatchRequest?
+    @State private var offset: CGSize = .zero
+    @GestureState private var zoom: CGFloat = 1
+    @GestureState private var pan: CGSize = .zero
+    private var factor: CGFloat { min(6, max(1, scale * zoom)) }
     @State private var scale: CGFloat = 1
     @State private var editing = false
     var body: some View {
@@ -292,9 +363,24 @@ struct DetailView: View {
                     Spacer()
                     Menu {
                         Button(label("settings.export-to-photos", "Export")) { Task { await model.export(shot) } }
-                        if shot.hasRaw { ShareLink(item: model.roll.raw(shot)) { Text("DNG") } }
-                        if shot.kind == .photo {
-                            Button(label("album.action.copy-parameters", "Copy")) { model.recipe = shot.recipe }
+                        if shot.hasRaw {
+                            ShareLink(item: model.roll.raw(shot)) {
+                                Text(label("album.share.raw", "Share RAW Original"))
+                            }
+                            Button(label("album.delete.raw", "Delete RAW Original"), role: .destructive) {
+                                removingRaw = true
+                            }
+                        }
+                        if shot.editable {
+                            Button(label("album.action.copy-parameters", "Copy")) { copying = true }
+                            Button(label("album.action.paste-parameters", "Paste Current Settings")) {
+                                if let settings = model.copiedSettings {
+                                    batch = BatchRequest(items: [shot], settings: settings)
+                                }
+                            }.disabled(model.copiedSettings == nil)
+                            if shot.canSwitchCamera {
+                                Button(label("album.cameraSwitch.title", "Change Camera")) { editing = true }
+                            }
                         }
                     } label: {
                         Image(systemName: "ellipsis").circleButton()
@@ -307,25 +393,51 @@ struct DetailView: View {
             }.font(.system(size: 20, weight: .semibold)).padding(.horizontal, 16).padding(.top, 16)
             Group {
                 if shot.kind == .movie {
-                    VideoPlayer(player: player).onAppear {
+                    VideoPlayer(player: player).id(shot.id).onAppear {
                         player = AVPlayer(url: model.roll.output(shot)); player?.play()
                     }
                     .onDisappear {
                         player?.pause(); player = nil
                     }
                 } else {
-                    DiskImage(
-                        url: before && shot.hasOriginal ? model.roll.original(shot) : model.roll.output(shot),
-                        maxSize: 2500, fill: false
-                    )
-                    .scaleEffect(scale).clipped().contentShape(Rectangle())
-                    .onTapGesture(count: 2) { withAnimation { scale = scale > 1 ? 1 : 2 } }
-                    .gesture(
-                        MagnificationGesture().onChanged { scale = min(5, max(1, $0)) }.onEnded { _ in
-                            withAnimation { scale = 1 }
-                        }
-                    )
-                    .onLongPressGesture(minimumDuration: 0.28, perform: {}, onPressingChanged: { before = $0 })
+                    GeometryReader { proxy in
+                        let size = proxy.size
+                        ZStack {
+                            DiskImage(url: model.roll.output(shot), maxSize: 2750, fill: false)
+                            if shot.hasOriginal {
+                                DiskImage(url: model.roll.original(shot), maxSize: 2300, fill: false).opacity(
+                                    before ? 1 : 0)
+                            }
+                        }.scaleEffect(factor)
+                            .offset(x: offset.width + pan.width, y: offset.height + pan.height)
+                            .frame(width: size.width, height: size.height).clipped().contentShape(Rectangle())
+                            .onTapGesture(count: 2) {
+                                withAnimation {
+                                    scale = scale > 1 ? 1 : 2; offset = .zero
+                                }
+                            }
+                            .simultaneousGesture(
+                                MagnificationGesture().updating($zoom) { value, state, _ in state = value }
+                                    .onEnded { value in
+                                        scale = min(6, max(1, scale * value))
+                                        offset = limit(offset, in: size)
+                                    }
+                            )
+                            .compareWhileHeld($before)
+                            .simultaneousGesture(
+                                DragGesture(minimumDistance: 12).updating($pan) { value, state, _ in
+                                    if scale > 1 { state = value.translation }
+                                }.onEnded { value in
+                                    if scale > 1 {
+                                        let point = CGSize(
+                                            width: offset.width + value.translation.width,
+                                            height: offset.height + value.translation.height)
+                                        withAnimation(.easeOut(duration: 0.12)) { offset = limit(point, in: size) }
+                                    } else if !before {
+                                        step(value)
+                                    }
+                                })
+                    }
                 }
             }.padding(.horizontal, 8).frame(maxHeight: .infinity)
             ZStack {
@@ -352,7 +464,7 @@ struct DetailView: View {
                         editing = true
                     } label: {
                         Image(systemName: "slider.horizontal.3").frame(width: 48, height: 44)
-                    }.disabled(shot.kind == .movie)
+                    }.disabled(!shot.editable).opacity(shot.editable ? 1 : 0.16)
                 }.background(Color(white: 0.135), in: Capsule())
             }.font(.system(size: 21)).padding(.horizontal, 16).padding(.bottom, 16)
         }.background(.black).preferredColorScheme(.dark).foregroundStyle(.white).buttonStyle(.plain)
@@ -362,112 +474,52 @@ struct DetailView: View {
             #if os(iOS)
                 .toolbar(.hidden, for: .navigationBar)
             #endif
+            .sheet(isPresented: $copying) { CopySettingsView(model: model, recipe: shot.recipe) }
+            .sheet(item: $batch) { request in AlbumBatchView(model: model, request: request) {} }
+            .confirmationDialog(
+                label("album.delete.raw", "Delete RAW Original"), isPresented: $removingRaw,
+                titleVisibility: .visible
+            ) {
+                Button(label("album.delete.raw", "Delete RAW Original"), role: .destructive) {
+                    let source = shot
+                    Task {
+                        do { model.replaceShot(try await model.roll.removeRaw(from: source)) } catch {
+                            model.show(error.localizedDescription)
+                        }
+                    }
+                }
+                Button(localized("取消", "Cancel"), role: .cancel) {}
+            }
             .navigationDestination(isPresented: $editing) { PhotoEditor(model: model, shot: shot) }
-            .confirmationDialog("从本地相册删除？", isPresented: $deleting, titleVisibility: .visible) {
-                Button("删除本地文件", role: .destructive) {
+            .confirmationDialog(
+                localized("从本地相册删除？", "Delete from this app?"), isPresented: $deleting, titleVisibility: .visible
+            ) {
+                Button(localized("删除本地文件", "Delete from this app"), role: .destructive) {
                     Task {
                         do {
-                            try await model.roll.remove(shot); model.favorites.remove(shot.id); dismiss();
-                            model.shots.removeAll { $0.id == shot.id }
+                            let target = shot
+                            try await model.roll.remove(target); model.favorites.remove(target.id); dismiss()
+                            model.shots.removeAll { $0.id == target.id }
                         } catch { model.show(error.localizedDescription) }
                     }
                 }
-                Button("取消", role: .cancel) {}
+                Button(localized("取消", "Cancel"), role: .cancel) {}
             }
     }
-}
-struct PhotoEditor: View {
-    @ObservedObject var model: CameraStore
-    let shot: Shot
-    @Environment(\.dismiss) private var dismiss
-    @State private var recipe: Recipe
-    @State private var history: EditHistory
-    @State private var rendered: CGImage?
-    @State private var busy = false
-    @State private var errorText: String?
-    init(model: CameraStore, shot: Shot) {
-        self.model = model; self.shot = shot
-        var r = shot.recipe
-        if !shot.hasOriginal {
-            r = Recipe(film: r.film); r.strength = 0; r.grain = 0; r.vignette = 0
-        }
-        _recipe = State(initialValue: r)
-        _history = State(initialValue: EditHistory(r))
+    private func limit(_ point: CGSize, in size: CGSize) -> CGSize {
+        let w = size.width * (scale - 1) / 2
+        let h = size.height * (scale - 1) / 2
+        return CGSize(width: min(w, max(-w, point.width)), height: min(h, max(-h, point.height)))
     }
-    var body: some View {
-        VStack {
-            if let rendered {
-                Image(decorative: rendered, scale: 1).resizable().scaledToFit().frame(
-                    maxWidth: .infinity, maxHeight: 310)
-            } else if errorText == nil {
-                ProgressView().frame(height: 145)
-            }
-            if let errorText { Text(errorText).font(.footnote) }
-            HStack(spacing: 16) {
-                Button {
-                    history.undo(); recipe = history.current
-                } label: {
-                    Image(systemName: "arrow.uturn.backward")
-                }.disabled(!history.canUndo)
-                Button {
-                    history.redo(); recipe = history.current
-                } label: {
-                    Image(systemName: "arrow.uturn.forward")
-                }.disabled(!history.canRedo)
-                Spacer()
-                Menu {
-                    ForEach(Catalog.cameras) { cam in
-                        Menu(cam.name) {
-                            ForEach(cam.films) { film in
-                                Button(film.name) {
-                                    recipe.selectFilm(film); recipe.strength = 1; history.apply(recipe)
-                                }
-                            }
-                        }
-                    }
-                } label: {
-                    Text(recipe.camera.name + " · " + recipe.film.name)
-                }
-                Button(label("editor.reset", "Reset")) {
-                    recipe = Recipe(film: recipe.film); history.apply(recipe)
-                }
-            }.padding(.horizontal)
-            Form { Adjustments(recipe: $recipe) { history.apply(recipe) } }.formStyle(.grouped)
-        }.disabled(busy).navigationTitle(label("editor.category.adjust", "Adjust"))
-            #if os(iOS)
-                .toolbar(.visible, for: .navigationBar)
-            #endif
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(busy ? "保存中" : "另存") { save() }.disabled(busy)
-                }
-            }
-            .task(id: recipe) {
-                let style = recipe, date = shot.date, url = model.roll.original(shot)
-                do {
-                    try await Task.sleep(nanoseconds: 75_000_000)
-                    let frame = try await Task.detached(priority: .userInitiated) {
-                        let engine = FilmRenderer.shared
-                        let img = try engine.decode(Data(contentsOf: url, options: .mappedIfSafe), maxSide: 1024)
-                        return try engine.cgImage(engine.process(img, recipe: style, date: date))
-                    }.value
-                    try Task.checkCancellation()
-                    rendered = frame; errorText = nil
-                } catch is CancellationError {} catch {
-                    if !Task.isCancelled { errorText = error.localizedDescription }
-                }
-            }
-    }
-    private func save() {
-        busy = true
-        let url = model.roll.original(shot), style = recipe
-        Task {
-            defer { busy = false }
-            do {
-                let raw = try await Task.detached { try Data(contentsOf: url, options: .mappedIfSafe) }.value
-                let item = try await model.roll.save(photo: raw, recipe: style, date: shot.date, keepOriginal: true)
-                await model.finish(item); dismiss()
-            } catch { errorText = error.localizedDescription }
-        }
+    private func step(_ gesture: DragGesture.Value) {
+        let dx = gesture.translation.width
+        guard abs(dx) > 55, abs(dx) > 1.5 * abs(gesture.translation.height),
+            let index = ordered.firstIndex(of: current.id)
+        else { return }
+        let next = index + (dx < 0 ? 1 : -1)
+        guard ordered.indices.contains(next), let target = model.shots.first(where: { $0.id == ordered[next] })
+        else { return }
+        scale = 1; offset = .zero
+        current = target
     }
 }

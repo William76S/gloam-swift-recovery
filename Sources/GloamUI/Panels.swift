@@ -7,7 +7,7 @@ import SwiftUI
 #endif
 
 private var useChinese: Bool { Locale.preferredLanguages.first?.hasPrefix("zh") == true }
-private func localized(_ zh: String, _ en: String) -> String { useChinese ? zh : en }
+func localized(_ zh: String, _ en: String) -> String { useChinese ? zh : en }
 
 struct PreferencesView: View {
     @ObservedObject var model: CameraStore
@@ -118,8 +118,8 @@ struct PreferencesView: View {
                         info(
                             t("user-agreement", "Terms of Use"),
                             localized(
-                                "这是独立重建版。原版的在线服务和会员协议未随安装包提供。",
-                                "This is an independent rebuild. The original online services and membership agreement are not included."
+                                "这是独立重建版。照片保存在本机，移除应用前请先导出要保留的照片。",
+                                "This is an independent rebuild. Export your photos before removing the app."
                             ))
                     }
                 } header: {

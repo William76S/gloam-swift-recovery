@@ -9,6 +9,10 @@ struct GloamApp: App {
     var body: some Scene {
         WindowGroup {
             Viewfinder(model: camera)
+                .onReceive(NotificationCenter.default.publisher(for: Notification.Name("Gloam.OpenLastCamera"))) {
+                    _ in
+                    if !camera.locked { camera.selection = nil }
+                }
                 .onReceive(shortcuts.$destination) { destination in
                     guard let destination else { return }
                     camera.open(destination)

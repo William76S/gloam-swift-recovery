@@ -53,6 +53,10 @@ public struct Recipe: Codable, Equatable, Sendable {
     public var vibrance: Double?
     public var blackPoint: Double?
     public var whitePoint: Double?
+    public var negativeExposure: Double?
+    public var leak: Double?
+    public var dust: Double?
+    public var rawDevelopment: Bool?
     public var film: Film { Catalog.film(filmID) }
     public var camera: CameraStyle { Catalog.camera(for: film) }
     public init(film: Film = Catalog.films[0]) { filmID = film.id }
@@ -83,9 +87,13 @@ public struct EditHistory: Sendable {
 }
 
 public enum CameraProblem: LocalizedError {
+    case incompatibleCamera, rawUnavailable
     case cannotDecode, cannotRender, noPermission, noCamera, failedToSave, busy, brokenCube, missingResource
     public var errorDescription: String? {
         switch self {
+        case .incompatibleCamera:
+            return Resources.text("album.paste.camera-mismatch", "The selected photo uses a different camera.")
+        case .rawUnavailable: return "此设备无法读取这份 RAW 底片，请切回原始照片。"
         case .cannotDecode: return "无法读取这张照片。"
         case .cannotRender: return "处理失败，请尝试其他照片或降低分辨率。"
         case .noPermission: return "请在系统设置中允许访问相机，或从相册导入照片。"
