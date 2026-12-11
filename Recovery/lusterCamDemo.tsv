@@ -1,0 +1,1864 @@
+Type	Kind	Stored field or enum case names
+ActiveRequest	struct	paths, currentJPEGURL
+AfterLUTLayerProbe	struct	
+AfterLUTLayerProbe.CodingKeys	enum	
+AfterLUTParameterProbe	struct	
+AfterLUTParameterProbe.CodingKeys	enum	
+AlbumCircularProgressView	class	backgroundLayer, progressLayer
+AlbumSelectionSymbol	struct	isSelecting
+Algorithm	enum	
+AnchoredFeatureTipArrowView	class	placement
+AnchoredFeatureTipCardView	class	
+AnchoredFeatureTipOverlayView	class	anchorView, cardView, arrowView, isLayoutDisplayable
+AppMetadata	struct	appCameraCode, appCameraName, filmParam
+AppMetadata.CodingKeys	enum	appCameraCode, appCameraName, filmParam
+BaseDevelopFilterStack	class	
+BaseDevelopGammaExposureContrastFilter	class	
+BaseDevelopHighlightShadowFilterStack	class	
+BaseDevelopNaturalHighlightFilter	class	
+BaseDevelopToneCurveAmountFilter	class	
+BaseDevelopToneCurveAmountFilter.Kind	enum	
+BaseDevelopWhiteToneCurveFilter	class	
+BlackMistCIFilter	class	
+BorderTextureCacheStorage	class	
+BundleFinder	class	
+CIRAWWhiteBalanceNeutralLocationFilter	class	
+CIRAWWhiteBalanceNeutralLocationFilterFactory	class	
+Cache	class	
+Cache	class	
+CameraFlipTransitionGate	class	midpointContinuation, didCompleteInputSwitch, didContinueAnimation
+CameraIdentity	struct	filterKey, displayName, iconName
+CameraLensPanelButtonStyle	struct	
+CameraMainToolbarPressState	class	restingTransform
+CameraQuickSettingsPressButtonStyle	struct	
+CameraSessionSetupError	enum	unavailableCamera, cannotAddInput, cannotAddOutput
+CandidateKeys	class	keys
+Catalog	struct	
+Catalog.CodingKeys	enum	
+CleanupAction	enum	deleteRaw, clearAlbum
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	
+CodingKeys	enum	aspectRatio, tier, dynamicRange
+CodingKeys	enum	borderType, borderName, flipHorizontal, flipVertical, cropOffsetRatio, borderFileName, flipH, flipV, cLeftCropRatio, cRightCropRatio, cTopCropRatio, cBottomCropRatio, cTBFileName, cTopTBCropStartRatio, cBottomTBCropStartRatio, cMainLeftPercent, cMainRightPercent, cMainTopPercent, cMainBottomPercent, cCropLeftPercent, cCropRightPercent, cCropTopPercent, cCropBottomPercent, cRightTBWidthPercent, cLeftTBWidthPercent, leftBorderFileName, rightBorderFileName, leftFlipV, rightFlipV, leftSideCropPercent, rightSideCropPercent, leftSideCropRatio, rightSideCropRatio, topBorderFileName, bottomBorderFileName, topCropStartRatio, bottomCropStartRatio, portraitAspect, portraitWidth, portraitHeight
+CodingKeys	enum	brightness, code, colorMatrixTemp, cubeFileName, colorProfileCode, colorProfileCurrVersion, name, whiteBalance, whiteTint, cameraWHRatio, tempCalcBias, tintCalcBias, currWBOffset, currTintOffset
+CodingKeys	enum	cameraName, cameraWHRatio
+CodingKeys	enum	cameraPresetID, defaultColorProfileID
+CodingKeys	enum	captureDirectory, timestamp, cameraPreset, profile, film, settings, runtimeInputs, zoom, isFront, mirror, location, focalLength, nativeFocalLength, savesLocalRAW, exportsToAlbum, savesOriginal
+CodingKeys	enum	centerRegion, centerRadius, featherRadius, baseStrength, cubeName
+CodingKeys	enum	code, selectedCubeFileName, leakageRatio, currWBOffset, currTintOffset, selectedBorderType, selectedDatePrintType, selectedDatePrintYearOverride, selectedBlackMistGrade, selectedHDFGrade, selectedHalationGrade, cameraWHRatio, nativeVideoFormatPreference, selectedVideoOutputAspectRatio, selectedVideoResolution, selectedVideoFrameRate, selectedVideoDynamicRange, selectedVideoStabilizationLevel, selectedVideoISPToneMappingMode, selectedVideoRecordingWhiteBalanceMode, selectedHF20Mode, selectedHF20ColorMode, selectedVideoLUTSelection, dustIsDisplay, ccdNoiseIsDisplay
+CodingKeys	enum	colorProfile, videoEffectRecipe, schemaVersion, mediaType, appCameraCode, appCameraName, createdAt, durationSeconds, width, height, frameRate, captureDynamicRange, hasAudio, hasSourceVideo, isUsingFrontCamera, zoomCoefficient, captureOrientationRawValue, photoLibraryIdentifier
+CodingKeys	enum	date, version, captureCount
+CodingKeys	enum	deviceID, deviceType, isFront, factor
+CodingKeys	enum	file, function, line
+CodingKeys	enum	filmParam, mergeFactor, zoomCoefficient, orientation, leakageInfo, dustInfo, isUsingFrontCamera, mirrorFrontCamera, highlightRecoverySettings, borderInstanceParams, datePrintInstanceParams, photoLibraryIdentifier, location, blackMistInstanceParams, autoAdjustResult
+CodingKeys	enum	firstUseAt, successfulCaptureCount, captureDays, lastFailureAt, requests
+CodingKeys	enum	gradeCode, qualityCode
+CodingKeys	enum	grainName, scale, escale, grainPower, blurAmount, distribution
+CodingKeys	enum	identifier, displayName
+CodingKeys	enum	identifier, photoTimeSeconds
+CodingKeys	enum	latitude, longitude, horizontalAccuracy, timestamp
+CodingKeys	enum	localPurchaseIDs, accountEntitlement, accountTransactionID, revokedPurchaseIDs
+CodingKeys	enum	lowerIdx, upperIdx, ratio
+CodingKeys	enum	metadata, pipelineKitEffectsMeta
+CodingKeys	enum	minX, minY, maxX, maxY
+CodingKeys	enum	name, checked, showImg, code, cubeFileName, iso, cameraSettings, whiteBalance, whiteTint, brightness, recoverHight, autoWhiteBalance, isMergeLut, mergeLevelMap, randomTendency, hasGrain, blurAmountLevelMap, flashWhiteBalance, flashWhiteTint, flashWhiteBrightness, flashTargetLevel, colorMatrixTemp, renderPipelineKind, pipelineKitRecipe
+CodingKeys	enum	outputAspectRatio, nativeFormatPreference, supportedAspectRatios, supportedResolutions, supportedFrameRates, supportedDynamicRanges, supportedStabilizationLevels, supportedISPToneMappingModes, supportedRecordingWhiteBalanceModes, selectedResolution, selectedFrameRate, selectedDynamicRange, selectedStabilizationLevel, selectedISPToneMappingMode, selectedRecordingWhiteBalanceMode
+CodingKeys	enum	printerName, type, normalizedRect, isRotated
+CodingKeys	enum	resolution, frameRate, dynamicRange
+CodingKeys	enum	schemaVersion, appCameraCode, appCameraName, cameraPresetID, cameraPresetVersion, colorProfileID, colorProfileName, colorProfileVersion, createdAt, runtimeInputs, filmParam, zoomCoefficient, isUsingFrontCamera, mirrorFrontCamera, photoLibraryIdentifier, location, t3ColorProfileEdits
+CodingKeys	enum	schemaVersion, mediaType, appCameraCode, appCameraName, createdAt, durationSeconds, width, height, frameRate, hasAudio, pairing, latitude, longitude, photoLibraryIdentifier, colorProfile
+CodingKeys	enum	schemaVersion, mediaType, appCameraCode, appCameraName, createdAt, hasSource, colorProfile
+CodingKeys	enum	source, name, fileExtension
+CodingKeys	enum	strength, damping
+CodingKeys	enum	targetLumaLinear, quantile, evMin, evMax, smoothAlpha
+CodingKeys	enum	textureFileName, isMirrored, isRotated180, lowClipValue, topOffsetRatio, isDisplay
+CodingKeys	enum	textureFileName, scaleFactor, rotate180, mirror, opacity, isApplied, probabilityRandom, probabilityThreshold, timestamp
+CodingKeys	enum	tier, activeProductIDs, activeProductExpirationDates, lastVerifiedAt, lifetimeEvidence, annualGracePeriodExpirationDate
+CodingKeys	enum	timestamp, displayTime, category, message, metadata, source
+CodingKeys	enum	x, y, width, height
+ColorCubeCacheEntry	class	
+ColorCubeCacheStorage	class	
+ColorLUTEndpointAnalysisInput	struct	
+ColorMatrixProcessor	class	parent, cubeHelper
+ContextError	enum	rawUnavailable
+ContinuationGate	class	lock, didContinue, continueAnimation
+ControlGestureOrientationKey	struct	
+CopyCurrentParamsSource	enum	legacy, pipelineKit
+CubeDataHelper	class	parent
+DatePrintYearPickerSheet	struct	_dismiss, __draftYear, years, onConfirm
+DiffusionGradeSelector	struct	title, titleAction, showDivider, codes, selection, onLockedSelection, __selectedCode, _membershipCenter
+DigitAutoWhiteBalanceHandler	struct	
+DigitFixedWhiteBalanceHandler	struct	
+Document	struct	mediaType, appCameraCode, appCameraName, metadata, filmParam, code, name, cameraName, showImg
+Document.CodingKeys	enum	mediaType, appCameraCode, appCameraName, metadata, filmParam, code, name, cameraName, showImg
+DuoCameraModalAnimator	class	isPresenting
+DustOption	enum	none, normal
+Entry	struct	
+Entry	struct	fingerprint, metadata
+FilmAutoWhiteBalanceHandler	struct	
+FilmCameraSeries	enum	film, digital
+FilmFixedWhiteBalanceHandler	struct	
+FilmIdentity	struct	code, name, cameraName, showImg
+FilmIdentity.CodingKeys	enum	code, name, cameraName, showImg
+FilmManagementStaticButtonStyle	struct	
+FilmManagementToggleStyle	struct	
+Fingerprint	struct	modifiedAt, size, fileNumber
+FlashWhiteBalanceHandler	struct	
+FocusAccessoryPlacement	enum	right, left, top, bottom
+FrozenPaths	struct	jpegURL, captureDirectory, rawURL, metaURL
+GestureRecognizerState	class	recognizer, wasEnabled
+GlyphElement	enum	glyph, space
+GrainTextureCacheStorage	class	
+HDFFilter	class	
+HalationBetaFilter	class	
+HalationBetaResponseProcessor	class	
+HalationCIFilter	class	
+HistogramBinsResult	struct	
+InFlightDelivery	struct	delivery, claimedAt
+Input	enum	available, missingOriginal, maxUnavailable, unavailable
+Inspection	struct	bytes, type, depth, decodedDepth, decodedByteCount, decodingAttempted, validContainer, dimensionsMatch, readable, width, height
+JPEGDamageGPUError	enum	
+JPEGDamagePrograms	class	
+LegacyDarkNavigationBarAppearanceModifier	struct	
+LegacyPipelineUpgradeResultBox	class	result
+LivePhotoSaveLifetime	class	task
+LogEntry	struct	timestamp, displayTime, category, message, metadata, source
+LogEntry.Source	struct	file, function, line
+LogFileItem	struct	url, byteCount, kind
+LogFileItem.Kind	enum	daily, metricKit
+LusterHALDProtectionCore.CubeProtectedContainer	enum	
+LusterHALDProtectionCore.HALDProtectedContainer	enum	
+LusterHALDProtectionCore.HALDProtectedContainerError	enum	unsupportedVersion, unsupportedAlgorithm, invalidFlags, unknownKeyID, invalidMagic, invalidLength, invalidReservedBytes, authenticationFailed
+LusterHALDProtectionCore.HALDProtectionKeyStore	enum	
+LusterPipelineKit.AfterLUTAutoToneCurveRenderStage	struct	
+LusterPipelineKit.AfterLUTBlackWhitePointParams	struct	
+LusterPipelineKit.AfterLUTBlackWhitePointStrategyResult	struct	
+LusterPipelineKit.AfterLUTEndpointTailSupport	struct	
+LusterPipelineKit.AfterLUTEndpointToneCurveStrategy	struct	
+LusterPipelineKit.AppleLogTransferFunction	enum	
+LusterPipelineKit.AutoParameterEngine	struct	
+LusterPipelineKit.AutoParameterGenerationError	enum	
+LusterPipelineKit.AutoToneCurveNodeBuildResult	struct	
+LusterPipelineKit.AutoToneCurveNodeBuilder	struct	
+LusterPipelineKit.AutoToneCurveRenderStage	struct	
+LusterPipelineKit.AutoToneCurveStrategy	struct	
+LusterPipelineKit.AutoToneCurveStrategyResult	struct	
+LusterPipelineKit.BaseDevelopAutoShadowStrategy	struct	
+LusterPipelineKit.BaseDevelopEffect	struct	
+LusterPipelineKit.BaseDevelopError	enum	
+LusterPipelineKit.BaseDevelopLinearToneCurveEffect	struct	
+LusterPipelineKit.BaseDevelopLinearToneCurveFilter	class	
+LusterPipelineKit.BaseDevelopLinearToneCurveParams	struct	
+LusterPipelineKit.BaseDevelopParams	struct	
+LusterPipelineKit.BaseDevelopPreset	struct	
+LusterPipelineKit.BaseDevelopRenderStage	struct	
+LusterPipelineKit.BaseDevelopRuntimeBiasStrategy	struct	
+LusterPipelineKit.BaseDevelopRuntimeInput	struct	
+LusterPipelineKit.BlackMistEffect	struct	
+LusterPipelineKit.BlackMistGrade	enum	
+LusterPipelineKit.BlackMistGradePreset	enum	
+LusterPipelineKit.BlackMistParams	struct	
+LusterPipelineKit.BlackMistPreset	struct	
+LusterPipelineKit.BlackMistQuality	enum	
+LusterPipelineKit.BlackMistRenderStage	struct	
+LusterPipelineKit.BlackMistStrategy	struct	
+LusterPipelineKit.BloomGloomEffect	struct	
+LusterPipelineKit.BloomGloomFilterKind	enum	
+LusterPipelineKit.BloomGloomMaskControlPoint	struct	
+LusterPipelineKit.BloomGloomMaskCurve	enum	
+LusterPipelineKit.BloomGloomParams	struct	
+LusterPipelineKit.BloomGloomPreset	struct	
+LusterPipelineKit.BloomGloomRenderStage	struct	
+LusterPipelineKit.BloomGloomStrategy	struct	
+LusterPipelineKit.BlurRenderStage	struct	
+LusterPipelineKit.BorderAlgorithmID	enum	
+LusterPipelineKit.BorderAssetPreset	struct	
+LusterPipelineKit.BorderEdgeBandPlacement	enum	
+LusterPipelineKit.BorderEdgeInsets	struct	
+LusterPipelineKit.BorderEdgeRatioRangesPreset	struct	
+LusterPipelineKit.BorderEdgeRatios	struct	
+LusterPipelineKit.BorderEffect	struct	
+LusterPipelineKit.BorderExpansionRatioRangePreset	struct	
+LusterPipelineKit.BorderHalationCaptureFilter	class	
+LusterPipelineKit.BorderHalationPreset	enum	
+LusterPipelineKit.BorderHalationRegions	struct	
+LusterPipelineKit.BorderHalationRenderState	class	
+LusterPipelineKit.BorderInstanceStrategy	struct	
+LusterPipelineKit.BorderOptionPreset	struct	
+LusterPipelineKit.BorderParams	struct	
+LusterPipelineKit.BorderPayload	enum	
+LusterPipelineKit.BorderPreset	struct	
+LusterPipelineKit.BorderRandomSource	struct	
+LusterPipelineKit.BorderRatioRangePreset	struct	
+LusterPipelineKit.BorderRenderStage	struct	
+LusterPipelineKit.BorderRuntimeInput	struct	
+LusterPipelineKit.BorderSignedRatioRangePreset	struct	
+LusterPipelineKit.BorderStylePreset	struct	
+LusterPipelineKit.BorderWorkingOrientation	enum	
+LusterPipelineKit.BoundedPolynomialToneCurve	struct	
+LusterPipelineKit.BrightnessEffect	struct	
+LusterPipelineKit.CCD2008Preset	enum	
+LusterPipelineKit.CCDSamplingEffect	struct	
+LusterPipelineKit.CCDSamplingMaskControlPoint	struct	
+LusterPipelineKit.CCDSamplingMaskCurve	enum	
+LusterPipelineKit.CCDSamplingParams	struct	
+LusterPipelineKit.CCDSamplingPreset	struct	
+LusterPipelineKit.CCDSamplingRadialMask	struct	
+LusterPipelineKit.CCDSamplingRenderStage	struct	
+LusterPipelineKit.CCDSamplingStrategy	struct	
+LusterPipelineKit.CIColorCubeRenderer	struct	
+LusterPipelineKit.CIColorCubeRendererError	enum	
+LusterPipelineKit.CIColorCubeRendererParams	struct	
+LusterPipelineKit.CalibrationLUTEffect	struct	
+LusterPipelineKit.CalibrationLUTParams	struct	
+LusterPipelineKit.CalibrationLUTPass	struct	
+LusterPipelineKit.CalibrationLUTRole	enum	
+LusterPipelineKit.CalibrationLUTStrategy	struct	
+LusterPipelineKit.CameraCapturePreset	struct	
+LusterPipelineKit.CameraGenerationPreset	struct	
+LusterPipelineKit.CameraPreset	struct	
+LusterPipelineKit.CameraRawDefaultsPreset	struct	
+LusterPipelineKit.CameraSampleConfigPreset	struct	
+LusterPipelineKit.CameraSampleGroupPreset	struct	
+LusterPipelineKit.CameraSimpleEditVisibilityPreset	struct	
+LusterPipelineKit.CaptureRuntimeInput	struct	
+LusterPipelineKit.CaptureRuntimeResolver	struct	
+LusterPipelineKit.ChromaticAberrationEffect	struct	
+LusterPipelineKit.ChromaticAberrationParams	struct	
+LusterPipelineKit.ChromaticAberrationPreset	struct	
+LusterPipelineKit.ChromaticAberrationRenderStage	struct	
+LusterPipelineKit.ChromaticAberrationStrategy	struct	
+LusterPipelineKit.ColorCubeComposer	enum	
+LusterPipelineKit.ColorCubeComposerError	enum	
+LusterPipelineKit.ColorCubeData	struct	
+LusterPipelineKit.ColorCubeDataError	enum	
+LusterPipelineKit.ColorLUTEffect	struct	
+LusterPipelineKit.ColorLUTEndpointAnalysisContextResolution	struct	
+LusterPipelineKit.ColorLUTEndpointAnalysisContextResolution.Source	enum	
+LusterPipelineKit.ColorLUTEndpointAnalysisResult	struct	
+LusterPipelineKit.ColorLUTEndpointAnalyzer	struct	
+LusterPipelineKit.ColorLUTInputTransfer	enum	
+LusterPipelineKit.ColorLUTMaskBlendParams	struct	
+LusterPipelineKit.ColorLUTParams	struct	
+LusterPipelineKit.ColorLUTPass	struct	
+LusterPipelineKit.ColorLUTResolver	enum	
+LusterPipelineKit.ColorLUTResource	struct	
+LusterPipelineKit.ColorLUTResourceFormat	enum	
+LusterPipelineKit.ColorLUTSource	enum	
+LusterPipelineKit.ColorLUTToolPassPreset	struct	
+LusterPipelineKit.ColorMatrixLUTAxis	struct	
+LusterPipelineKit.ColorMatrixLUTDualHaldBlend	struct	
+LusterPipelineKit.ColorMatrixLUTEffect	struct	
+LusterPipelineKit.ColorMatrixLUTParams	struct	
+LusterPipelineKit.ColorMatrixLUTResolver	enum	
+LusterPipelineKit.ColorMatrixLUTStrategy	struct	
+LusterPipelineKit.ColorProfileEffectsPreset	struct	
+LusterPipelineKit.ColorProfileGenerationPreset	struct	
+LusterPipelineKit.ColorProfileLUTKind	enum	
+LusterPipelineKit.ColorProfileLUTLayers	struct	
+LusterPipelineKit.ColorProfileLUTPreset	struct	
+LusterPipelineKit.ColorProfileLUTStrategy	struct	
+LusterPipelineKit.ColorProfilePreset	struct	
+LusterPipelineKit.ColorProfileWhiteBalanceMode	enum	
+LusterPipelineKit.ColorTemperatureEffect	struct	
+LusterPipelineKit.ContrastEffect	struct	
+LusterPipelineKit.ContrastRenderStage	struct	
+LusterPipelineKit.CropDefaultsStrategy	struct	
+LusterPipelineKit.CropEffect	struct	
+LusterPipelineKit.CropParams	struct	
+LusterPipelineKit.CropRenderStage	struct	
+LusterPipelineKit.CropRuntimeInput	struct	
+LusterPipelineKit.CubeLUTFileDecoder	enum	
+LusterPipelineKit.CubeLUTFileDecoderError	enum	
+LusterPipelineKit.CubeVignetteEffect	struct	
+LusterPipelineKit.CubeVignetteError	enum	
+LusterPipelineKit.CubeVignetteParams	struct	
+LusterPipelineKit.CubeVignettePreset	struct	
+LusterPipelineKit.CubeVignetteRenderStage	struct	
+LusterPipelineKit.CubeVignetteStrategy	struct	
+LusterPipelineKit.DatePrintBlendMode	enum	
+LusterPipelineKit.DatePrintEffect	struct	
+LusterPipelineKit.DatePrintFormat	enum	
+LusterPipelineKit.DatePrintGlyphStripBuilder	enum	
+LusterPipelineKit.DatePrintHorizontalAnchor	enum	
+LusterPipelineKit.DatePrintInstanceStrategy	struct	
+LusterPipelineKit.DatePrintLayerRecipe	struct	
+LusterPipelineKit.DatePrintLayout	struct	
+LusterPipelineKit.DatePrintNormalizedRect	struct	
+LusterPipelineKit.DatePrintOptionPreset	struct	
+LusterPipelineKit.DatePrintParams	struct	
+LusterPipelineKit.DatePrintPlacement	struct	
+LusterPipelineKit.DatePrintPreset	struct	
+LusterPipelineKit.DatePrintRenderPlacement	enum	
+LusterPipelineKit.DatePrintRenderSlot	enum	
+LusterPipelineKit.DatePrintRenderStage	struct	
+LusterPipelineKit.DatePrintRuntimeInput	struct	
+LusterPipelineKit.DatePrintSizingMode	enum	
+LusterPipelineKit.DatePrintStylePreset	struct	
+LusterPipelineKit.DatePrintVerticalAnchor	enum	
+LusterPipelineKit.DatePrintWorkingOrientation	enum	
+LusterPipelineKit.DerivedColorLUTEndpointSnapshot	struct	
+LusterPipelineKit.DerivedFaceExposureSnapshot	struct	
+LusterPipelineKit.DerivedMergeLevelSnapshot	struct	
+LusterPipelineKit.DerivedMergeLevelSource	enum	
+LusterPipelineKit.DerivedToneCurveSnapshot	struct	
+LusterPipelineKit.DerivedWhiteBalanceMode	enum	
+LusterPipelineKit.DerivedWhiteBalanceSnapshot	struct	
+LusterPipelineKit.DetectedFace	struct	
+LusterPipelineKit.DeviceCalibrationRenderPlacement	enum	
+LusterPipelineKit.DeviceCalibrationRenderStage	struct	
+LusterPipelineKit.DistortionRenderStage	struct	
+LusterPipelineKit.DustPreset	struct	
+LusterPipelineKit.DustRenderStage	struct	
+LusterPipelineKit.DynamicBlurApplicationMode	enum	
+LusterPipelineKit.DynamicBlurEffect	struct	
+LusterPipelineKit.DynamicBlurFilterKind	enum	
+LusterPipelineKit.DynamicBlurLayer	struct	
+LusterPipelineKit.DynamicBlurLayerSceneEVResponse	struct	
+LusterPipelineKit.DynamicBlurLayerType	enum	
+LusterPipelineKit.DynamicBlurMask	struct	
+LusterPipelineKit.DynamicBlurMaskControlPoint	struct	
+LusterPipelineKit.DynamicBlurMaskCurve	enum	
+LusterPipelineKit.DynamicBlurMaskKind	enum	
+LusterPipelineKit.DynamicBlurParams	struct	
+LusterPipelineKit.DynamicBlurPreset	struct	
+LusterPipelineKit.DynamicBlurStrategy	struct	
+LusterPipelineKit.EdgeBandsOverlayBorderEffect	struct	
+LusterPipelineKit.EdgeBandsOverlayBorderInstanceStrategy	struct	
+LusterPipelineKit.EdgeBandsOverlayBorderParams	struct	
+LusterPipelineKit.EdgeBandsOverlayBorderStylePreset	struct	
+LusterPipelineKit.EffectLayer	struct	
+LusterPipelineKit.EffectRenderContext	struct	
+LusterPipelineKit.EffectsAdjustmentsRecipe	struct	
+LusterPipelineKit.EffectsBordersRecipe	struct	
+LusterPipelineKit.EffectsCropRecipe	struct	
+LusterPipelineKit.EffectsFiltersRecipe	struct	
+LusterPipelineKit.EffectsRecipe	struct	
+LusterPipelineKit.EffectsRecipeMetadata	struct	
+LusterPipelineKit.EffectsSpecialEffectsRecipe	struct	
+LusterPipelineKit.EmptyPipelineResourceProvider	struct	
+LusterPipelineKit.EncodedImageOutput	struct	
+LusterPipelineKit.FXColorProfileUpgradeConverter	struct	
+LusterPipelineKit.FXColorProfileUpgradeConverter.ConversionError	enum	
+LusterPipelineKit.FXColorProfileUpgradeConverter.Result	struct	
+LusterPipelineKit.FXPreset	enum	
+LusterPipelineKit.FaceExposureAnalysisPreset	struct	
+LusterPipelineKit.FaceExposureAnalyzer	struct	
+LusterPipelineKit.FaceExposureSnapshot	struct	
+LusterPipelineKit.FadeRenderStage	struct	
+LusterPipelineKit.FlashFaceExposureStrategy	struct	
+LusterPipelineKit.FrameOverlayMainAssetPreset	struct	
+LusterPipelineKit.FrameOverlayWithEdgeBandsBorderEffect	struct	
+LusterPipelineKit.FrameOverlayWithEdgeBandsBorderInstanceStrategy	struct	
+LusterPipelineKit.FrameOverlayWithEdgeBandsBorderParams	struct	
+LusterPipelineKit.FrameOverlayWithEdgeBandsBorderStylePreset	struct	
+LusterPipelineKit.FullOverlayBorderEffect	struct	
+LusterPipelineKit.FullOverlayBorderFitMode	enum	
+LusterPipelineKit.FullOverlayBorderInstanceStrategy	struct	
+LusterPipelineKit.FullOverlayBorderParams	struct	
+LusterPipelineKit.G12Preset	enum	
+LusterPipelineKit.G1Preset	enum	
+LusterPipelineKit.GHALFCollageError	enum	
+LusterPipelineKit.GHALFCollageInstance	struct	
+LusterPipelineKit.GHALFCollageInstanceError	enum	
+LusterPipelineKit.GHALFCollageMiddlePiece	struct	
+LusterPipelineKit.GHALFCollagePipeline	struct	
+LusterPipelineKit.GHALFCollagePreset	struct	
+LusterPipelineKit.GHALFCollageResult	struct	
+LusterPipelineKit.GHALFCollageSidePiece	struct	
+LusterPipelineKit.GHALFCollageVerticalPiece	struct	
+LusterPipelineKit.GHALFCollageWarning	enum	
+LusterPipelineKit.GHALFPreset	enum	
+LusterPipelineKit.GHALFSharedMapSet	enum	
+LusterPipelineKit.GRDPreset	enum	
+LusterPipelineKit.GrainControlPoint	struct	
+LusterPipelineKit.GrainCurve	enum	
+LusterPipelineKit.GrainEffect	struct	
+LusterPipelineKit.GrainParams	struct	
+LusterPipelineKit.GrainPreset	struct	
+LusterPipelineKit.GrainRenderStage	struct	
+LusterPipelineKit.GrainStrategy	struct	
+LusterPipelineKit.HDFBlurGrid	class	
+LusterPipelineKit.HDFBlurProcessor	class	
+LusterPipelineKit.HDFCompositeGrid	class	
+LusterPipelineKit.HDFCompositeProcessor	class	
+LusterPipelineKit.HDFEffect	struct	
+LusterPipelineKit.HDFError	enum	
+LusterPipelineKit.HDFGrade	enum	
+LusterPipelineKit.HDFHalfGrid	class	
+LusterPipelineKit.HDFHalfProcessor	class	
+LusterPipelineKit.HDFMetalEncoder	class	
+LusterPipelineKit.HDFParams	struct	
+LusterPipelineKit.HDFPreset	enum	
+LusterPipelineKit.HDFProcessor	class	
+LusterPipelineKit.HDFRawLinearFilter	class	
+LusterPipelineKit.HDFRenderStage	struct	
+LusterPipelineKit.HDFRootDownsampleProcessor	class	
+LusterPipelineKit.HDFSettings	class	
+LusterPipelineKit.HDFSettings.Convolution	struct	
+LusterPipelineKit.HDFStrategy	struct	
+LusterPipelineKit.HF20ColorMode	enum	
+LusterPipelineKit.HF20Configuration	struct	
+LusterPipelineKit.HF20GrainISOResponse	enum	
+LusterPipelineKit.HF20Preset	enum	
+LusterPipelineKit.HF20TextureISOResponse	enum	
+LusterPipelineKit.HLGTransferFunction	enum	
+LusterPipelineKit.HSLRenderStage	struct	
+LusterPipelineKit.HalationBetaEffect	struct	
+LusterPipelineKit.HalationBetaError	enum	
+LusterPipelineKit.HalationBetaImageProcessor	class	
+LusterPipelineKit.HalationBetaMetalEncoder	class	
+LusterPipelineKit.HalationBetaParams	struct	
+LusterPipelineKit.HalationBetaPreset	enum	
+LusterPipelineKit.HalationBetaRenderStage	struct	
+LusterPipelineKit.HalationBetaSettings	class	
+LusterPipelineKit.HalationBetaSettings.Convolution	struct	
+LusterPipelineKit.HalationBlurKind	enum	
+LusterPipelineKit.HalationCorrectionMode	enum	
+LusterPipelineKit.HalationEffect	struct	
+LusterPipelineKit.HalationError	enum	
+LusterPipelineKit.HalationGrade	enum	
+LusterPipelineKit.HalationGradePreset	enum	
+LusterPipelineKit.HalationParams	struct	
+LusterPipelineKit.HalationPreset	struct	
+LusterPipelineKit.HalationRenderStage	struct	
+LusterPipelineKit.HalationStrategy	struct	
+LusterPipelineKit.HaldLUTImageDecoder	enum	
+LusterPipelineKit.HaldLUTImageDecoderError	enum	
+LusterPipelineKit.HeroFace	struct	
+LusterPipelineKit.HeroFaceAnalyzer	struct	
+LusterPipelineKit.HighlightBlueFringeEffect	struct	
+LusterPipelineKit.HighlightBlueFringeParams	struct	
+LusterPipelineKit.HighlightBlueFringePreset	struct	
+LusterPipelineKit.HighlightBlueFringeRenderStage	struct	
+LusterPipelineKit.HighlightBlueFringeStrategy	struct	
+LusterPipelineKit.HighlightChannelGuardSnapshot	struct	
+LusterPipelineKit.HighlightHeadroomSnapshot	struct	
+LusterPipelineKit.HighlightRGBPileupSnapshot	struct	
+LusterPipelineKit.HighlightRecoveryNeedAnalyzer	struct	
+LusterPipelineKit.HighlightShadowEffect	struct	
+LusterPipelineKit.HighlightShoulderEffect	struct	
+LusterPipelineKit.HighlightShoulderParams	struct	
+LusterPipelineKit.HighlightShoulderPreset	struct	
+LusterPipelineKit.HighlightShoulderRenderStage	struct	
+LusterPipelineKit.HighlightShoulderStrategy	struct	
+LusterPipelineKit.HighlightToneFeatures	struct	
+LusterPipelineKit.HighlightV2AnalysisResult	struct	
+LusterPipelineKit.HighlightV2Analyzer	struct	
+LusterPipelineKit.HighlightV3Analyzer	struct	
+LusterPipelineKit.ImageIOSocialCompressionCodec	struct	
+LusterPipelineKit.ImageInputDecoder	enum	
+LusterPipelineKit.ImageInputDecoderError	enum	
+LusterPipelineKit.ImagePhotoRenderStageOrder	enum	
+LusterPipelineKit.ImagePresetRecipeEngine	struct	
+LusterPipelineKit.ImagePresetRecipeRequest	struct	
+LusterPipelineKit.InputCalibrationPreset	struct	
+LusterPipelineKit.InputExposureCalibrationPreset	struct	
+LusterPipelineKit.InputToneCalibrationPreset	struct	
+LusterPipelineKit.InputToneCalibrationStrategy	struct	
+LusterPipelineKit.InputToneCurveRenderStage	struct	
+LusterPipelineKit.JPEGDamageBlockProcessor	class	
+LusterPipelineKit.JPEGDamageEffect	struct	
+LusterPipelineKit.JPEGDamageParams	struct	
+LusterPipelineKit.JPEGDamageParams.FrequencyComponent	enum	
+LusterPipelineKit.JPEGDamageRenderStage	struct	
+LusterPipelineKit.JPEGDamageResolveProcessor	class	
+LusterPipelineKit.JPEGDamageStrategy	struct	
+LusterPipelineKit.JPEGQualityPreset	enum	
+LusterPipelineKit.LUTBlendFactor	struct	
+LusterPipelineKit.LUTFilterRenderStage	struct	
+LusterPipelineKit.LegacyLUTReference	struct	
+LusterPipelineKit.LegacyLUTReference.Role	enum	
+LusterPipelineKit.LegacyLUTResourceEntry	struct	
+LusterPipelineKit.LegacyLUTResourceEntry.Kind	enum	
+LusterPipelineKit.LowTemperatureCompensation	struct	
+LusterPipelineKit.LowTemperatureCompensationPreset	struct	
+LusterPipelineKit.LowTemperatureCompensationStrategy	struct	
+LusterPipelineKit.LumaMassFeatures	struct	
+LusterPipelineKit.LumaPercentileFeatures	struct	
+LusterPipelineKit.LusterPipelineBundleResourceProvider	struct	
+LusterPipelineKit.M72Preset	enum	
+LusterPipelineKit.MaskClipCanvasBorderEffect	struct	
+LusterPipelineKit.MaskClipCanvasBorderInstanceStrategy	struct	
+LusterPipelineKit.MaskClipCanvasBorderParams	struct	
+LusterPipelineKit.MaskClipCanvasBorderStylePreset	struct	
+LusterPipelineKit.MaskClipCanvasTopMarkSide	enum	
+LusterPipelineKit.MatrixLUTDualHaldBlendPreset	struct	
+LusterPipelineKit.MatrixLUTDualHaldBlendRatioStrategy	struct	
+LusterPipelineKit.MatrixLUTPreset	struct	
+LusterPipelineKit.MaxRecipeEndpointGeneration	class	
+LusterPipelineKit.MergeLevelStrategy	struct	
+LusterPipelineKit.MergeLevelStrategyResult	struct	
+LusterPipelineKit.NaturalHighlightEffect	struct	
+LusterPipelineKit.NaturalHighlightLowLinearFilter	class	
+LusterPipelineKit.NaturalHighlightResponse	enum	
+LusterPipelineKit.NormalizedRect	struct	
+LusterPipelineKit.PairedPerforationsBorderEffect	struct	
+LusterPipelineKit.PairedPerforationsBorderInstanceStrategy	struct	
+LusterPipelineKit.PairedPerforationsBorderParams	struct	
+LusterPipelineKit.PairedPerforationsBorderStylePreset	struct	
+LusterPipelineKit.ParameterAnalysisSnapshot	struct	
+LusterPipelineKit.ParameterDerivedValues	struct	
+LusterPipelineKit.ParameterGenerationRequest	struct	
+LusterPipelineKit.ParameterGenerationResult	struct	
+LusterPipelineKit.ParameterGenerationRuntimeInputs	struct	
+LusterPipelineKit.PhotoCaptureMode	enum	
+LusterPipelineKit.PhotoRenderFormatBreakConfiguration	struct	
+LusterPipelineKit.PhotoRenderPipeline	struct	
+LusterPipelineKit.PhotoRenderPipelineConfiguration	struct	
+LusterPipelineKit.PhotoRenderPipelineError	enum	
+LusterPipelineKit.PhotoRenderPipelineInput	enum	
+LusterPipelineKit.PhotoRenderPipelineInputKind	enum	
+LusterPipelineKit.PhotoRenderStageContext	struct	
+LusterPipelineKit.PhotoRenderStageID	enum	
+LusterPipelineKit.PhotoRenderStageOrder	struct	
+LusterPipelineKit.PhotoRenderStageOrderOverride	enum	
+LusterPipelineKit.PhotoRenderStageRegistry	struct	
+LusterPipelineKit.PhotoSourceIdentity	struct	
+LusterPipelineKit.PhotoSourceIdentityCache	class	
+LusterPipelineKit.PipelineColorDomain	enum	
+LusterPipelineKit.PipelineColorSpacePolicy	enum	
+LusterPipelineKit.PipelineFormatBreakColorSpace	enum	
+LusterPipelineKit.PipelineFormatBreakOverride	struct	
+LusterPipelineKit.PipelineFormatBreakPixelFormat	enum	
+LusterPipelineKit.PipelineFormatBreakPlacement	enum	
+LusterPipelineKit.PipelineFormatBreakWrapping	enum	
+LusterPipelineKit.PipelineKitCameraSwitchPolicy	struct	
+LusterPipelineKit.PipelineKitCameraSwitchPolicy.SwitchError	enum	
+LusterPipelineKit.PipelineKitColorProfileSwitchPolicy	struct	
+LusterPipelineKit.PipelineKitEditPreviewRenderPolicy	struct	
+LusterPipelineKit.PipelineKitEditPreviewRenderPolicy.Decision	struct	
+LusterPipelineKit.PipelineKitEditPreviewRenderPolicy.Phase	enum	
+LusterPipelineKit.PipelineKitEffectsMeta	struct	
+LusterPipelineKit.PipelineKitEffectsMetaMergePolicy	struct	
+LusterPipelineKit.PipelineKitSimpleEditPolicy	struct	
+LusterPipelineKit.PipelineKitSimpleEditProjection	struct	
+LusterPipelineKit.PipelineNumericOutputColorSpace	enum	
+LusterPipelineKit.PipelineRenderOptions	struct	
+LusterPipelineKit.PipelineResourceError	enum	
+LusterPipelineKit.PixelateEffect	struct	
+LusterPipelineKit.PixelateParams	struct	
+LusterPipelineKit.PixelatePreset	struct	
+LusterPipelineKit.PixelateRenderStage	struct	
+LusterPipelineKit.PixelateStrategy	struct	
+LusterPipelineKit.PostOutputAutoAdjustPreset	struct	
+LusterPipelineKit.PreLUTBaseDevelopRenderStage	struct	
+LusterPipelineKit.PreLUTBlurRenderStage	struct	
+LusterPipelineKit.PreLUTColorTemperatureRenderStage	struct	
+LusterPipelineKit.PreLUTProfileDevelopRenderStage	struct	
+LusterPipelineKit.ProfileDevelopEffect	struct	
+LusterPipelineKit.ProfileDevelopParams	struct	
+LusterPipelineKit.ProfileDevelopPreset	struct	
+LusterPipelineKit.ProfileDevelopRenderStage	struct	
+LusterPipelineKit.ProfileDevelopStrategy	struct	
+LusterPipelineKit.ProfileDevelopSwitchSupport	enum	
+LusterPipelineKit.RGBChannelEndpointSnapshot	struct	
+LusterPipelineKit.RGBChromaticAberrationEffect	struct	
+LusterPipelineKit.RGBChromaticAberrationMaskControlPoint	struct	
+LusterPipelineKit.RGBChromaticAberrationMaskCurve	enum	
+LusterPipelineKit.RGBChromaticAberrationParams	struct	
+LusterPipelineKit.RGBChromaticAberrationPreset	struct	
+LusterPipelineKit.RGBChromaticAberrationRenderStage	struct	
+LusterPipelineKit.RGBChromaticAberrationStrategy	struct	
+LusterPipelineKit.RGBHistogramSnapshot	struct	
+LusterPipelineKit.RadialDevelopEffect	struct	
+LusterPipelineKit.RadialDevelopParams	struct	
+LusterPipelineKit.RadialDevelopRenderStage	struct	
+LusterPipelineKit.RadialDevelopStrategy	struct	
+LusterPipelineKit.RawAnalysisFrame	struct	
+LusterPipelineKit.RawAnalysisFrameMaterializer	struct	
+LusterPipelineKit.RawAnalysisFrameMaterializerError	enum	
+LusterPipelineKit.RawAnalysisPreviewRenderer	struct	
+LusterPipelineKit.RawAnalysisPreviewRequest	struct	
+LusterPipelineKit.RawAnalysisPreviewSizingStrategy	struct	
+LusterPipelineKit.RawAutoAdjustPreset	struct	
+LusterPipelineKit.RawBaselineReader	struct	
+LusterPipelineKit.RawCaptureMetadata	struct	
+LusterPipelineKit.RawCaptureMetadataReader	struct	
+LusterPipelineKit.RawContentAnalysisPolicy	struct	
+LusterPipelineKit.RawDecoderVersionInfo	struct	
+LusterPipelineKit.RawDecoderVersionReader	struct	
+LusterPipelineKit.RawDevelopAutoExposureStrategy	struct	
+LusterPipelineKit.RawDevelopDecoderVersion	enum	
+LusterPipelineKit.RawDevelopDecoderVersionStrategy	struct	
+LusterPipelineKit.RawDevelopDefaultsStrategy	struct	
+LusterPipelineKit.RawDevelopEffect	struct	
+LusterPipelineKit.RawDevelopError	enum	
+LusterPipelineKit.RawDevelopInputExposureCalibrationStrategy	struct	
+LusterPipelineKit.RawDevelopOrientation	enum	
+LusterPipelineKit.RawDevelopOutputKind	enum	
+LusterPipelineKit.RawDevelopOutputProfile	struct	
+LusterPipelineKit.RawDevelopParameterDefinition	struct	
+LusterPipelineKit.RawDevelopParameterDefinitions	enum	
+LusterPipelineKit.RawDevelopParameterID	enum	
+LusterPipelineKit.RawDevelopParams	struct	
+LusterPipelineKit.RawDevelopRenderStage	struct	
+LusterPipelineKit.RawDevelopScaleFactorCompensationStrategy	struct	
+LusterPipelineKit.RawDevelopSession	class	
+LusterPipelineKit.RawDevelopShutterExposureLookupStrategy	struct	
+LusterPipelineKit.RawDevelopSourceDefaultsStrategy	struct	
+LusterPipelineKit.RawDevelopSourceExposureStrategy	struct	
+LusterPipelineKit.RawDevelopValueRange	struct	
+LusterPipelineKit.RawDevelopWhiteBalanceStrategy	struct	
+LusterPipelineKit.RawLinearFilterStack	class	
+LusterPipelineKit.RawLinearMaskBlendEffect	struct	
+LusterPipelineKit.RawLinearMaskBlendError	enum	
+LusterPipelineKit.RawLinearMaskBlendGenerationPreset	struct	
+LusterPipelineKit.RawLinearMaskBlendParams	struct	
+LusterPipelineKit.RawLinearMaskBlendPresetResolution	struct	
+LusterPipelineKit.RawLinearMaskBlendPresetStrategy	struct	
+LusterPipelineKit.RawLinearMaskBlendRenderStage	struct	
+LusterPipelineKit.RawLinearMaskGeometry	struct	
+LusterPipelineKit.RawLinearMaskNeutral	struct	
+LusterPipelineKit.RawLinearMaskOrientationPolicy	enum	
+LusterPipelineKit.RawLinearMaskParams	struct	
+LusterPipelineKit.RawLinearMaskRadialFalloff	struct	
+LusterPipelineKit.RawLinearMaskRegionParams	struct	
+LusterPipelineKit.RawLinearMaskResolvedSource	enum	
+LusterPipelineKit.RawLinearMaskResource	struct	
+LusterPipelineKit.RawLinearMaskShape	enum	
+LusterPipelineKit.RawLinearMaskSource	enum	
+LusterPipelineKit.RawLinearMaskTone	struct	
+LusterPipelineKit.RawOutputToneMapEffect	struct	
+LusterPipelineKit.RawOutputToneMapParams	struct	
+LusterPipelineKit.RawPhotoRenderStageOrder	enum	
+LusterPipelineKit.RawSourceAdapterRenderStage	struct	
+LusterPipelineKit.RawSourceCalibrationColorProfileSwitchPolicy	struct	
+LusterPipelineKit.RawSourceCalibrationColorProfileSwitchPolicy.SwitchError	enum	
+LusterPipelineKit.RawSourceCalibrationPreset	struct	
+LusterPipelineKit.RawSourceCalibrationSample	struct	
+LusterPipelineKit.RawSourceCalibrationStrategy	struct	
+LusterPipelineKit.RawSourceCalibrationStrategy.Resolution	struct	
+LusterPipelineKit.RawSourceKind	enum	
+LusterPipelineKit.RawSourceKindReader	struct	
+LusterPipelineKit.RawWhiteBalanceNeutralLocationCalibrationError	enum	
+LusterPipelineKit.RawWhiteBalanceNeutralLocationCalibrationResult	struct	
+LusterPipelineKit.RawWhiteBalanceNeutralLocationCalibrator	struct	
+LusterPipelineKit.RawWhiteBalanceSampleGeometry	enum	
+LusterPipelineKit.RawWhiteBalanceSampleGeometryError	enum	
+LusterPipelineKit.RealVignetteEffect	struct	
+LusterPipelineKit.RealVignetteParams	struct	
+LusterPipelineKit.RealVignettePreset	struct	
+LusterPipelineKit.RealVignetteRenderStage	struct	
+LusterPipelineKit.RealVignetteStrategy	struct	
+LusterPipelineKit.RenderOutputFormat	enum	
+LusterPipelineKit.ResolvedCaptureContext	struct	
+LusterPipelineKit.SRGBHistogramFeatureSnapshot	struct	
+LusterPipelineKit.SaturationRenderStage	struct	
+LusterPipelineKit.SceneEV	struct	
+LusterPipelineKit.SceneEVAnalyzer	struct	
+LusterPipelineKit.ScreenGrainEffect	struct	
+LusterPipelineKit.ScreenGrainError	enum	
+LusterPipelineKit.ScreenGrainGeometry	enum	
+LusterPipelineKit.ScreenGrainParams	struct	
+LusterPipelineKit.ScreenGrainPreset	struct	
+LusterPipelineKit.ScreenGrainRenderStage	struct	
+LusterPipelineKit.ScreenGrainRotationDirection	enum	
+LusterPipelineKit.ScreenGrainStrategy	struct	
+LusterPipelineKit.ShadowBiasAnalyzer	struct	
+LusterPipelineKit.ShadowGrainBlendMode	enum	
+LusterPipelineKit.ShadowGrainEffect	struct	
+LusterPipelineKit.ShadowGrainParams	struct	
+LusterPipelineKit.ShadowGrainPreset	struct	
+LusterPipelineKit.ShadowGrainRenderStage	struct	
+LusterPipelineKit.ShadowGrainStrategy	struct	
+LusterPipelineKit.ShadowGrayLiftAnalysisResult	struct	
+LusterPipelineKit.ShadowGrayLiftAnalyzer	struct	
+LusterPipelineKit.ShadowToneFeatures	struct	
+LusterPipelineKit.SharpenEffect	struct	
+LusterPipelineKit.SharpenMode	enum	
+LusterPipelineKit.SharpenParams	struct	
+LusterPipelineKit.SharpenPreset	struct	
+LusterPipelineKit.SharpenRenderStage	struct	
+LusterPipelineKit.SharpenStrategy	struct	
+LusterPipelineKit.SharpenTexturePolicy	enum	
+LusterPipelineKit.ShutterExposureLookupPreset	struct	
+LusterPipelineKit.SimpleEditCapabilities	struct	
+LusterPipelineKit.SimpleEditColorProfileOption	struct	
+LusterPipelineKit.SimpleEditCommand	enum	
+LusterPipelineKit.SimpleEditState	struct	
+LusterPipelineKit.SimpleEditTransferApplier	struct	
+LusterPipelineKit.SimpleEditTransferCatalog	struct	
+LusterPipelineKit.SimpleEditTransferKey	enum	
+LusterPipelineKit.SimpleEditTransferPayload	struct	
+LusterPipelineKit.SingleCubeLUTPreset	struct	
+LusterPipelineKit.SocialCompressionEngine	struct	
+LusterPipelineKit.SocialCompressionGeometryError	enum	
+LusterPipelineKit.SocialCompressionJPEGPass	struct	
+LusterPipelineKit.SocialCompressionPipeline	struct	
+LusterPipelineKit.SocialCompressionPixelMetrics	struct	
+LusterPipelineKit.SocialCompressionProfileCatalog	enum	
+LusterPipelineKit.SocialCompressionProfileDescriptor	struct	
+LusterPipelineKit.SocialCompressionProfileID	struct	
+LusterPipelineKit.SocialCompressionResizeMode	enum	
+LusterPipelineKit.SocialCompressionResizer	struct	
+LusterPipelineKit.SocialCompressionSimulationError	enum	
+LusterPipelineKit.SocialCompressionSimulationMetrics	struct	
+LusterPipelineKit.SocialCompressionSimulationResult	struct	
+LusterPipelineKit.SoftLightEffect	struct	
+LusterPipelineKit.SoftLightParams	struct	
+LusterPipelineKit.SoftLightRenderStage	struct	
+LusterPipelineKit.SpinBlur.Failure	enum	
+LusterPipelineKit.SpinBlurParams	struct	
+LusterPipelineKit.SystemPreLUTDevelopEffect	struct	
+LusterPipelineKit.SystemShadowEffect	struct	
+LusterPipelineKit.SystemVignetteEffect	struct	
+LusterPipelineKit.SystemVignetteError	enum	
+LusterPipelineKit.SystemVignetteParams	struct	
+LusterPipelineKit.SystemVignetteRenderStage	struct	
+LusterPipelineKit.SystemVignetteStrategy	struct	
+LusterPipelineKit.T3ColorProfileEditState	struct	
+LusterPipelineKit.T3ColorProfileEditState.ScalarEdit	struct	
+LusterPipelineKit.T3ColorProfileUpgradeContext	struct	
+LusterPipelineKit.T3ColorProfileUpgradeContextReader	struct	
+LusterPipelineKit.T3ColorProfileUpgradeContextReader.ReadError	enum	
+LusterPipelineKit.T3ColorProfileUpgradeConverter	struct	
+LusterPipelineKit.T3ColorProfileUpgradeConverter.ConversionError	enum	
+LusterPipelineKit.T3ColorProfileUpgradeConverter.Result	struct	
+LusterPipelineKit.T3Preset	enum	
+LusterPipelineKit.T3SharedMapSet	enum	
+LusterPipelineKit.TextureGrainBlendMode	enum	
+LusterPipelineKit.TextureGrainEffect	struct	
+LusterPipelineKit.TextureGrainError	enum	
+LusterPipelineKit.TextureGrainGeometry	enum	
+LusterPipelineKit.TextureGrainParams	struct	
+LusterPipelineKit.TextureGrainRenderStage	struct	
+LusterPipelineKit.TexturedCanvasBorderEffect	struct	
+LusterPipelineKit.TexturedCanvasBorderError	enum	
+LusterPipelineKit.TexturedCanvasBorderParams	struct	
+LusterPipelineKit.TexturedVideoColorPreset	struct	
+LusterPipelineKit.TexturedVideoConfiguration	struct	
+LusterPipelineKit.TexturedVideoFrameGeometry	struct	
+LusterPipelineKit.TexturedVideoGrainStyle	enum	
+LusterPipelineKit.TexturedVideoLUT	enum	
+LusterPipelineKit.TexturedVideoMode	enum	
+LusterPipelineKit.TexturedVideoRenderPipeline	class	
+LusterPipelineKit.TexturedVideoRenderStages	struct	
+LusterPipelineKit.TexturedVideoResourceSet	enum	
+LusterPipelineKit.TexturedVideoStillCapture	struct	
+LusterPipelineKit.TexturedVideoStillCaptureObservation	struct	
+LusterPipelineKit.TexturedVideoStillCaptureObservation.Edge	enum	
+LusterPipelineKit.TexturedVideoStillCaptureObservation.Stage	enum	
+LusterPipelineKit.TexturedVideoStillCodec	enum	
+LusterPipelineKit.TexturedVideoStillError	enum	
+LusterPipelineKit.TexturedVideoStillInputFormat	enum	
+LusterPipelineKit.TexturedVideoStillPhotoMetadata	struct	
+LusterPipelineKit.TexturedVideoStillPixels	struct	
+LusterPipelineKit.TexturedVideoStillRecipe	struct	
+LusterPipelineKit.TexturedVideoStillRenderer	class	
+LusterPipelineKit.ToneCurveControlPoint	struct	
+LusterPipelineKit.ToneCurveEffect	struct	
+LusterPipelineKit.ToneCurveError	enum	
+LusterPipelineKit.ToneCurveParams	struct	
+LusterPipelineKit.ToneCurveStage	struct	
+LusterPipelineKit.ToneHistogramAnalyzer	struct	
+LusterPipelineKit.ToneHistogramFeatureSnapshot	struct	
+LusterPipelineKit.ToneHistogramSnapshot	struct	
+LusterPipelineKit.ToneRangeControlPoint	struct	
+LusterPipelineKit.ToneRangeCurve	enum	
+LusterPipelineKit.ToneRangeEffect	struct	
+LusterPipelineKit.ToneRangeError	enum	
+LusterPipelineKit.ToneRangeParams	struct	
+LusterPipelineKit.ToneRangeRenderStage	struct	
+LusterPipelineKit.U2ColorProfileUpgradeContext	struct	
+LusterPipelineKit.U2ColorProfileUpgradeContextReader	struct	
+LusterPipelineKit.U2ColorProfileUpgradeContextReader.ReadError	enum	
+LusterPipelineKit.U2ColorProfileUpgradeConverter	struct	
+LusterPipelineKit.U2ColorProfileUpgradeConverter.ConversionError	enum	
+LusterPipelineKit.U2ColorProfileUpgradeConverter.Result	struct	
+LusterPipelineKit.U2Preset	enum	
+LusterPipelineKit.U2SharedMapSet	enum	
+LusterPipelineKit.UserToneCurveRenderStage	struct	
+LusterPipelineKit.ValueMapInterpolator	enum	
+LusterPipelineKit.VibranceEffect	struct	
+LusterPipelineKit.VibranceRenderStage	struct	
+LusterPipelineKit.VideoBaseDevelopRenderStage	class	
+LusterPipelineKit.VideoColorCubeDomain	enum	
+LusterPipelineKit.VideoDisplayDomainTransformRenderStage	class	
+LusterPipelineKit.VideoEffectRecipe	struct	
+LusterPipelineKit.VideoInputColorProfile	enum	
+LusterPipelineKit.VideoInputTransformRenderStage	class	
+LusterPipelineKit.VideoLogCubeDomainRenderStage	class	
+LusterPipelineKit.VideoNumericTextureEffect	struct	
+LusterPipelineKit.VideoOutputGeometry	struct	
+LusterPipelineKit.VideoPreparedColorCubeRenderStage	class	
+LusterPipelineKit.VideoRGBChromaticAberrationConfiguration	struct	
+LusterPipelineKit.VideoRenderPipeline	class	
+LusterPipelineKit.VideoRenderPipelineConfiguration	struct	
+LusterPipelineKit.VideoRenderPipelineError	enum	
+LusterPipelineKit.VideoSDRToneMapRenderStage	class	
+LusterPipelineKit.VideoWhiteBalanceOffset	struct	
+LusterPipelineKit.VignetteColorShiftParams	struct	
+LusterPipelineKit.VignetteEffect	struct	
+LusterPipelineKit.VignetteError	enum	
+LusterPipelineKit.VignetteParams	struct	
+LusterPipelineKit.VignettePreset	struct	
+LusterPipelineKit.VignetteRenderStage	struct	
+LusterPipelineKit.VignetteStrategy	struct	
+LusterPipelineKit.VignetteToneResponseParams	struct	
+LusterPipelineKit.WeightedBorderIndexPoolPreset	struct	
+LusterPipelineKit.WeightedColorCube	struct	
+LusterPipelineKit.WeightedColorLUTResource	struct	
+LusterPipelineKit.WhiteBalanceCalibrationBias	struct	
+LusterPipelineKit.WhiteBalanceCalibrationStrategy	struct	
+LusterPipelineKit.WhiteBalanceRuntimeInput	struct	
+MediaHeader	struct	mediaType
+MediaHeader.CodingKeys	enum	mediaType
+MergeLUTProcessor	class	parent, cubeHelper
+Mode	enum	gravityDominant, yawDominant
+MoveAfterCodingKeys	enum	
+MoveBeforeCodingKeys	enum	
+Movement	enum	dragging, aligning, idle
+OptionScribbleIcon	struct	cornerRadius
+ParameterAdapter	class	parent
+PassthroughWhiteBalanceHandler	struct	
+PayloadType	enum	
+Pending	struct	request, image, saved
+PendingRequest	struct	odrTag, fileName, cachedURL
+Phase	enum	ready, committing, completed, discarded
+PhotoOutputConfigurationError	enum	unavailablePhotoInput
+PhotoShareActivityItemLoaderError	enum	unsupportedItem, missingData
+Point	struct	x, y
+PremiumLivePreview	struct	photo, movie
+PremiumLivePreviewController	class	photoURL, movieURL, liveView, request, visible, fullPhotoReady, didAutoplay
+PremiumVideoPlayerSurface	struct	player
+PremiumVideoPreview	struct	_player, __isPlaying, __reachedEnd
+PreparationError	enum	rawUnavailable
+PreparedCaptureDirectory	struct	url, wasCreated
+ProcessingContext	struct	colorMatrixTemp, ev, isFlashEnabled, mergeFactor, isEditMode, filmParam, colorProfile
+RGBHistogramResult	struct	
+RadialDevelopError	enum	
+RawLinearMaskBlendFilter	class	
+RealVignetteTextureCacheStorage	class	
+Receipt	struct	modelSHA256
+Receipt	struct	processed, original, committed
+Receipt.CodingKeys	enum	modelSHA256
+Receipt.CodingKeys	enum	processed, original, committed
+RegisteredView	class	view, type
+Request	struct	allowsAudio, completion
+Request	struct	id, keepOriginal, captureRotationAngle, captureMirrored, sampleQueue, fileMetadata, onCapture, completion
+ResolvedDatePrintLayer	struct	
+ResourceBundleClass	class	
+ResourceBundleClass	class	
+RuntimeFeature	struct	menuItem, feature
+SampleGalleryProfileOption	struct	id, title, iconName, profileCode, group
+SetAfterLUTBlackPointCodingKeys	enum	
+SetAfterLUTWhitePointCodingKeys	enum	
+SetBlackMistGradeCodingKeys	enum	
+SetBorderTypeCodingKeys	enum	
+SetColorProfileCodingKeys	enum	
+SetContrastCodingKeys	enum	
+SetDatePrintFormatCodingKeys	enum	
+SetExposureCodingKeys	enum	
+SetHDFGradeCodingKeys	enum	
+SetHalationGradeCodingKeys	enum	
+SetNaturalHighlightCodingKeys	enum	
+SetNegativeExposureCodingKeys	enum	
+SetShadowCodingKeys	enum	
+SetShadowGrainOpacityCodingKeys	enum	
+SetSharpenAmountCodingKeys	enum	
+SetTemperatureCodingKeys	enum	
+SetTintCodingKeys	enum	
+SetVibranceCodingKeys	enum	
+Settings	struct	quality, t0, t1, gamma, seedGain, sigmaCore, sigmaDiffuse, scaleDiffuse, coreColor, coreIntensity, coreInsideSuppress, coreFalloff, diffuseColor, diffuseIntensity, diffuseInsideSuppress, diffuseFalloff, darkPriority, darkPow, headroomCap, highlightProtect, userMask, userMaskGain
+ShadowClipper	class	
+Shape	struct	
+SingleCubeProcessor	class	parent
+SliderTrackCenterAlignmentID	struct	
+Snapshot	struct	fileURL, totalSize, updatedAt
+Snapshot	struct	isEnabled, logFileURLs, totalSize, updatedAt, retentionDays
+Snapshot	struct	url, existed, data
+SourceType	enum	
+SourceType	enum	
+SpinKernelCache	class	
+SplitRatioLayout	struct	leftRatio, spacing
+State	enum	scheduled, idle, running, completed
+SystemPhotoLibraryJPEGExportBackend	struct	
+TapAnimation	struct	scroll, link, startOffset, startTime
+ToastProviderKey	struct	
+ToneCurveAnalysisOutput	struct	
+UpdateNoticeItemCard	struct	item
+VideoAudioSessionSnapshot	struct	category, mode, options, allowsHapticsAndSystemSoundsDuringRecording
+VideoFilteredMetalView	class	firstFramePresented, imageLock, pendingImage, renderContext, isDisplayInvalidationPending, commandQueue, presentationGate, pendingFrameNumber, presentationCompletion
+VideoQuickPreviewPlayerView	class	
+WhiteBalanceContext	struct	
+__C.AVCaptureVideoOrientation	enum	
+__C.AVMetadataIdentifier	struct	_rawValue
+__C.AVVideoCodecType	struct	_rawValue
+__C.ActivityType	struct	_rawValue
+__C.Attribute	enum	
+__C.CATransform3D	struct	m11, m12, m13, m14, m21, m22, m23, m24, m31, m32, m33, m34, m41, m42, m43, m44
+__C.CFError	class	
+__C.CFString	class	
+__C.CFString	class	
+__C.CGAffineTransform	struct	a, b, c, d, tx, ty
+__C.CGBitmapInfo	struct	
+__C.CGColor	class	
+__C.CGColorSpace	class	
+__C.CGColorSpace	class	
+__C.CGImage	class	
+__C.CGImageMetadata	class	
+__C.CGImageMetadata	class	
+__C.CGImagePropertyOrientation	enum	
+__C.CGImageSource	class	
+__C.CGMutableImageMetadata	class	
+__C.CGPoint	struct	
+__C.CGPoint	struct	x, y
+__C.CGRect	struct	
+__C.CGRect	struct	origin, size
+__C.CGSize	struct	
+__C.CGSize	struct	width, height
+__C.CIContextOption	struct	
+__C.CIContextOption	struct	_rawValue
+__C.CIFormat	struct	
+__C.CIImageOption	struct	
+__C.CIImageOption	struct	_rawValue
+__C.CIImageRepresentationOption	struct	
+__C.CIImageRepresentationOption	struct	_rawValue
+__C.CIRAWDecoderVersion	struct	
+__C.CIRAWDecoderVersion	struct	_rawValue
+__C.CMAcceleration	struct	x, y, z
+__C.CMFormatDescription	class	
+__C.CMSampleBuffer	class	
+__C.CMTime	struct	value, timescale, flags, epoch
+__C.CMTimeFlags	struct	rawValue
+__C.CMVideoDimensions	struct	width, height
+__C.Category	struct	_rawValue
+__C.CategoryOptions	struct	rawValue
+__C.Code	enum	
+__C.DeviceType	struct	_rawValue
+__C.FileAttributeKey	struct	_rawValue
+__C.FileProtectionType	struct	_rawValue
+__C.InterruptionReason	enum	
+__C.Key	struct	_rawValue
+__C.LaunchOptionsKey	struct	_rawValue
+__C.Level	struct	rawValue
+__C.Mode	struct	_rawValue
+__C.OpenExternalURLOptionsKey	struct	_rawValue
+__C.PHAssetResourceType	enum	
+__C.PHAuthorizationStatus	enum	
+__C.Position	enum	
+__C.Style	enum	
+__C.TimeControlStatus	enum	
+__C.UIBackgroundTaskIdentifier	struct	rawValue
+__C.UIDeviceOrientation	enum	
+__C.UIEdgeInsets	struct	top, left, bottom, right
+__C.URLResourceKey	struct	_rawValue
+__C.VNImageOption	struct	
+__C.VNImageOption	struct	_rawValue
+__C.WhiteBalanceGains	struct	redGain, greenGain, blueGain
+__C._NSRange	struct	location, length
+__C_Synthesized.AVError	struct	_nsError
+lusterCamDemo.ACESCurve	class	
+lusterCamDemo.AdaptiveToneSP3KProcessor	struct	
+lusterCamDemo.AdaptiveToneSettings	struct	sciLow, sciHigh, blackFloorMin, blackFloorMax, whiteHeadroom, toeSoftMin, toeSoftMax, shoulderSoftMin, shoulderSoftMax, midGamma, strength, lowPercentile, highPercentile
+lusterCamDemo.AdvancedACESFilter	class	inputImage, inputExposure, inputShoulderStrength, inputMidtoneDetail, inputKneeStart, inputKneeEnd, $__lazy_storage_$_kernel
+lusterCamDemo.AlbumCameraSwitchBatch	class	isActive, resume
+lusterCamDemo.AlbumCameraSwitchCandidate	struct	id, cameraPresetID
+lusterCamDemo.AlbumCameraSwitchCoordinator	class	presenter, isBusy, batch, observers, backgroundTask
+lusterCamDemo.AlbumCameraSwitchProcessor	struct	
+lusterCamDemo.AlbumCameraSwitchProcessor.PreparedPhoto	struct	artifact, captureMeta
+lusterCamDemo.AlbumCameraSwitchProcessor.ScanResult	struct	candidates, missingOriginalCount, maxUnavailableCount
+lusterCamDemo.AlbumFilterCameraMetadata	struct	cameraCode, filmCode, storedName, storedIcon
+lusterCamDemo.AlbumFilterMetadataBatch	struct	records, cacheHits, readCount
+lusterCamDemo.AlbumFilterMetadataStore	class	lock, entries, readData
+lusterCamDemo.AlbumGridState	struct	directoryIDs, displayedIndices, generation, actualIndexByID, displayIndexByID, loadingIDs, pendingRefreshIDs
+lusterCamDemo.AlbumInitialPositioningPhase	enum	preparingAppearance, geometryReady, layoutComplete, visible
+lusterCamDemo.AlbumMediaShareEntry	enum	photo, video, live
+lusterCamDemo.AlbumProcessingOverlayView	class	blurView, progressView, titleLabel, subtitleLabel, mode
+lusterCamDemo.AlbumProcessingOverlayView.Mode	enum	determinate, indeterminate
+lusterCamDemo.AlbumQuickPreviewTipCoordinator	struct	persistence, presentationMode
+lusterCamDemo.AlbumQuickPreviewTipPersistence	struct	defaults
+lusterCamDemo.AlbumQuickPreviewTipPresentationMode	enum	oncePerInstall, everyCapture
+lusterCamDemo.AlbumScrollDateLabel	class	displayedDay
+lusterCamDemo.AlbumScrollEdgeShade	class	
+lusterCamDemo.AlbumSelectionScrollController	class	gesture, collectionView, selectionGesture, decelerationTimer, velocity, lastFrameTime, activityDidChange
+lusterCamDemo.AlbumSingleTouchPanGestureRecognizer	class	trackedTouch, trackingDidChange
+lusterCamDemo.AlbumSortOrder	enum	newestAtTop, newestAtBottom
+lusterCamDemo.AlbumToolbar	struct	onFilterTapped, onCheckboxTapped, isMultiSelectMode, currentFilter, selectedCamera, disableAnimations
+lusterCamDemo.AnchoredFeatureTipPlacement	enum	above, below
+lusterCamDemo.AnchoredFeatureTipPresenter	class	overlayView, gestureHostView, outsideTapRecognizer
+lusterCamDemo.AppBuildChannel	enum	beta, appStore
+lusterCamDemo.AppBuildFeaturePolicy	struct	channel
+lusterCamDemo.AppDelegate	class	hasStartedSharePrewarm, cameraSettingsLaunchPolicy, $__lazy_storage_$_persistentContainer
+lusterCamDemo.AppHalationGrade	enum	oneEighth, oneFourth, oneHalf, one
+lusterCamDemo.AppIconOption	enum	black, dimensional, classic
+lusterCamDemo.AppIconSettingsView	struct	_viewModel, _dismiss, _scenePhase, _dynamicTypeSize
+lusterCamDemo.AppIconSettingsViewModel	class	_currentIcon, _selectedIcon, _supportsAlternateIcons, _isSaving, _showError, service
+lusterCamDemo.AppReviewOpportunity	struct	awaitingAlbumReturn
+lusterCamDemo.AppReviewRequest	struct	date, version, captureCount
+lusterCamDemo.AppReviewState	struct	firstUseAt, successfulCaptureCount, captureDays, lastFailureAt, requests
+lusterCamDemo.AppReviewStore	class	defaults, state
+lusterCamDemo.AppRouter	class	_showCameraPreview
+lusterCamDemo.AppUpdateNoticeManager	class	lastSeenVersionKey, defaults, versionProvider
+lusterCamDemo.AppUpdateNoticeView	struct	fromVersion, toVersion, updateInfo, onConfirm, __showsGRDMaxMode
+lusterCamDemo.AutoAdjustSettings	struct	strength, damping, lowerPercent, highPercent, maxScale, darkThreshold, threClipLowTo, maxClipLowTo, dynamicMaxClipLowTo, flashMaxClipLowTo, stretchRangeMin, stretchRangeMax
+lusterCamDemo.BlackMistGradeOption	struct	code, displayName, grade
+lusterCamDemo.BlackMistInstanceParams	struct	gradeCode, qualityCode
+lusterCamDemo.BlackMistProcessor	struct	
+lusterCamDemo.BlackMistProcessor.Grade	enum	oneThirtySecond, oneSixteenth, oneEighth, oneFourth, oneHalf, one
+lusterCamDemo.BlackMistProcessor.Quality	enum	high, balanced, preview
+lusterCamDemo.BlackMistSelector	struct	param, showDivider, onSelect, selectionRevision, _membershipCenter, __selectedGrade, __pendingFeaturePreview
+lusterCamDemo.BlackMistSettings	struct	grade, quality
+lusterCamDemo.BloomGloomEffectType	enum	bloom, gloom
+lusterCamDemo.BloomGloomSettings	struct	type, radius, intensity, intensityByEv, amount
+lusterCamDemo.BorderInstanceParams	struct	borderType, borderName, flipHorizontal, flipVertical, cropOffsetRatio, borderFileName, flipH, flipV, cLeftCropRatio, cRightCropRatio, cTopCropRatio, cBottomCropRatio, cTBFileName, cTopTBCropStartRatio, cBottomTBCropStartRatio, cMainLeftPercent, cMainRightPercent, cMainTopPercent, cMainBottomPercent, cCropLeftPercent, cCropRightPercent, cCropTopPercent, cCropBottomPercent, cRightTBWidthPercent, cLeftTBWidthPercent, leftBorderFileName, rightBorderFileName, leftFlipV, rightFlipV, leftSideCropPercent, rightSideCropPercent, leftSideCropRatio, rightSideCropRatio, topBorderFileName, bottomBorderFileName, topCropStartRatio, bottomCropStartRatio, portraitAspect, portraitWidth, portraitHeight
+lusterCamDemo.BorderProcessor	class	
+lusterCamDemo.BorderSelector	struct	param, showDivider, showsTitle, tracksMenuSelection, onSelect, _membershipCenter, __menuSelection, __pendingFeaturePreview
+lusterCamDemo.BorderSettings	struct	type, borderName, borderOptions
+lusterCamDemo.BorderThumbnail	struct	imageName
+lusterCamDemo.BorderTypeSettings	struct	code, showIcon, isPreGrain
+lusterCamDemo.BrightnessSlider	struct	_value, type, onEditingFinished, displayValueScale, displayPrecision
+lusterCamDemo.BrightnessSliderType	enum	complex, simple
+lusterCamDemo.CCD12DatePrintProcessor	class	
+lusterCamDemo.CCDHightSettings	struct	enableBlueKnee, blueKneeStart, blueKneeWidth, blueBias, rgKnee, kneeDesaturate, kneeNeutralProtect, enableBlueBloom, bloomThreshold, bloomRadiusSmall, bloomRadiusLarge, bloomStrength, bloomBlueTint, bloomNoise, time
+lusterCamDemo.CCDResolutionSettings	struct	enableLowResolution, targetHeight, softness, useNearestHardEdges, acrSharpenAmount
+lusterCamDemo.CCDSharpenSettings	struct	sharpenEnable, sharpenAmount, sharpenRadius, sharpenThreshold, sharpenMasking
+lusterCamDemo.CamParamsVC	class	params, onFilmParamSelected
+lusterCamDemo.CamParamsView	struct	_filmParams, showsM72MaxModeDescription, _membershipCenter, _visibility, videoCapabilities, onFilmParamSelected, __selectedFilmCode, __showsCameraManagement
+lusterCamDemo.CamUIconfig	struct	filmMenuConfig
+lusterCamDemo.CameraAuthorizationResumeState	struct	isDeferred
+lusterCamDemo.CameraCaptureConfiguration	struct	supportedModes, defaultMode, supportedVideoFrameRates, defaultVideoFrameRate, showsTimer, allowsRAW
+lusterCamDemo.CameraCaptureMode	enum	photo, livePhoto, video
+lusterCamDemo.CameraCaptureQuickControlsView	class	timerButton, apertureButton, settingsButton, capsuleBackground, timerStatusView, apertureStatusView, displayedApertureSelection
+lusterCamDemo.CameraControlSheetHostingController	class	onDismiss, backgroundTouchHostView, backgroundDismissControl
+lusterCamDemo.CameraControlTapFeedback	struct	generator
+lusterCamDemo.CameraFilterButton	struct	currentFilter, selectedCamera, action, symbolPointSize
+lusterCamDemo.CameraFilterDropdown	struct	cameras, totalCount, favoriteCount, isLoading, currentFilter, onFilterSelected, onDismiss, __isVisible
+lusterCamDemo.CameraFilterInfo	struct	cameraName, displayName, iconName, photoCount
+lusterCamDemo.CameraFilterManager	class	loadMetadata, loadDirectoryNames, identityCacheLock, statsQueue, identityByDirectoryName
+lusterCamDemo.CameraFlipInteractionGate	struct	isInProgress
+lusterCamDemo.CameraFlipLatencyTracker	class	id, direction, now, log, startedAt, previousPhaseAt, deferredMessages
+lusterCamDemo.CameraFlipLatencyTracker.Direction	enum	frontToBack, backToFront
+lusterCamDemo.CameraInputReplacementError	enum	cancelled, cannotAddInput, cannotRestoreInput
+lusterCamDemo.CameraInputSwitchRequest	class	lock, cancelled
+lusterCamDemo.CameraLensApertureCaptureControl	class	session, queue, applySelection, optionsForDevice, picker, state, device, formatObserver, isPageInteractionAllowed
+lusterCamDemo.CameraLensApertureContent	struct	presentation, onBack, onSelect, tapFeedback
+lusterCamDemo.CameraLensApertureControlState	struct	options
+lusterCamDemo.CameraLensApertureOption	enum	automatic, f148, f18, f28, f40
+lusterCamDemo.CameraLensAperturePresentation	struct	selection, actualAperture, supportedOptions, isApplying
+lusterCamDemo.CameraLensApertureView	struct	_model, onBack
+lusterCamDemo.CameraLensApertureViewModel	class	_selection, _actualAperture, _supportedOptions, _isApplying, _showsConfigurationError, device, sessionManager, onSelectionApplied, observations, selectionObserver
+lusterCamDemo.CameraLensPanel	struct	_state, _orientationState, onSelect, _reduceMotion, _selection
+lusterCamDemo.CameraLensPanelItem	struct	id, source, focalLength, multiple
+lusterCamDemo.CameraLensPanelPresentation	struct	items, selectedID, displayedFocalLength, showsFocalLength
+lusterCamDemo.CameraLensPanelState	class	_presentation, _isEnabled, pendingSelectionID
+lusterCamDemo.CameraLensSource	enum	ultraWide, wide, telephoto, front
+lusterCamDemo.CameraMainMenuFeatureController	class	stackView, viewController, registry, runtimeFeatures, buttonMap, subtitleLabelMap, cornerStatusViewMap, collageContentViewMap
+lusterCamDemo.CameraMainMenuItem	struct	id, iconName, activeIconName, iconImage, activationStyle, isActive, accessibilityLabel, shouldHighlightWhenActive, availability
+lusterCamDemo.CameraMainMenuItem.ActivationStyle	enum	toggle, momentary
+lusterCamDemo.CameraMainMenuItem.Availability	enum	unavailable, available
+lusterCamDemo.CameraMainToolbarButtonBackgroundView	class	
+lusterCamDemo.CameraMainToolbarCollageContentView	class	iconImageView, statusLabel, iconWidthConstraint, iconHeightConstraint, iconCenterYConstraint, transitionAnimator, hasAppliedState, isActivePresentation
+lusterCamDemo.CameraMainToolbarCornerStatusView	class	statusLabel, outlineRadius
+lusterCamDemo.CameraMainToolbarExposureContentView	class	iconImageView, statusLabel, stackView
+lusterCamDemo.CameraMainToolbarWhiteBalanceContentView	class	iconImageView, statusLabel, stackView
+lusterCamDemo.CameraModeTransitionCoordinator	class	isTransitioning, isTearingDownVideo
+lusterCamDemo.CameraParameterButtonContentView	class	circleView, staticIconImageView, orientationContentView, rotatingIconImageView, staticIconWidthConstraint, staticIconHeightConstraint, rotatingIconWidthConstraint, rotatingIconHeightConstraint, circleWidthConstraint, circleHeightConstraint
+lusterCamDemo.CameraPreviewCoverPresentation	class	coverView, reasons, previewView, animator, animationID, hidingReason, pendingCompletion
+lusterCamDemo.CameraPreviewCoverPresentation.Reason	enum	filmMenu, privacy
+lusterCamDemo.CameraPreviewCoverView	class	
+lusterCamDemo.CameraPreviewDeviceConfigurationPlan	struct	shouldEnableAutomaticHDR, shouldSetSRGB
+lusterCamDemo.CameraPreviewMirrorConfigurationPlan	struct	shouldEnableAutomaticMirroring
+lusterCamDemo.CameraQuickSettingItem	enum	grid, level, zoomFrame, location, timer, interval, aperture, settings
+lusterCamDemo.CameraQuickSettingsIconPressModifier	struct	_isPressed, _reduceMotionEnabled
+lusterCamDemo.CameraQuickSettingsPressedEnvironmentKey	struct	
+lusterCamDemo.CameraQuickSettingsSheetBorderShape	struct	cornerRadius, lineWidth
+lusterCamDemo.CameraQuickSettingsView	struct	_orientationState, _showGridLines, _showLevelIndicator, _apertureSelection, _settingsViewModel, _timerValue, _intervalEnabled, supportsZoomFrame, supportsIntervalCapture, supportsLensApertureControl, supportedLensApertureOptions, onIntervalChanged, tapFeedback, onGridChanged, onLevelChanged, onTimerChanged, onOpenAperture, onOpenSettings, horizontalPadding, rowSpacing, columnSpacing, maximumColumnWidth, iconDiameter, titleSpacing, timerBadgeOutlineOffsets
+lusterCamDemo.CameraRAWButtonContentView	class	materialCircleView, orientationContentView, filmIconImageView, slashView, isActive
+lusterCamDemo.CameraSessionEvent	enum	interrupted, runtimeError, interruptionEnded
+lusterCamDemo.CameraSessionLifecycleMode	enum	photo, video
+lusterCamDemo.CameraSessionManager	class	delegate, captureSession, sessionQueue, lensApertureCaptureControl, lensApertureAdjustmentAvailable, desiredRunning, lifecycleMode, photoRecoveryState, photoRecoveryRequestGate, isVideoStartBlockedByRuntimeError, isInCameraView, whiteBalanceObserver, whiteBalanceObservedDevice, whiteBalanceObservationGeneration, volumeManager, volumeButtonHostView, isLensApertureSessionEnabled, isVolumeButtonCaptureAvailable, isVolumeButtonApplicationActive
+lusterCamDemo.CameraSettings	struct	cameraName, cameraWHRatio, digitalCropCompensationK, camType, isDisableSingleClickFocus, isMax, meteringRange
+lusterCamDemo.CameraSettingsLaunchPolicy	class	hasApplied
+lusterCamDemo.CameraSettingsSheetBackground	struct	
+lusterCamDemo.CameraTrialPreviewView	struct	filmParam, onTrial
+lusterCamDemo.CameraWhiteBalanceConfiguration	struct	usesAuto, temperature, tint
+lusterCamDemo.CameraWhiteBalanceSliderState	struct	range, automaticTemperature, automaticTint
+lusterCamDemo.CapsuleSliderControl	struct	_gestureOrientation, _isDragging, _value, __dragStartValue, __dragStartLocationX, range, step, fillMode, activeColors, showsFullActiveTrack, trackColor, thumbColor, centerMarkerColor, showsCenterMarker, accessibilityLabel, accessibilityValue, minimumTouchSize, onAccessibilityStep, onEditingChanged, trackHeight, thumbSize, centerMarkerSize
+lusterCamDemo.CapsuleSliderFillMode	enum	fromCenter, leading
+lusterCamDemo.CaptureDirectoryStore	struct	rootDirectory, fileManager
+lusterCamDemo.CaptureDirectoryTimestamp.ReadError	enum	invalidTimestamp
+lusterCamDemo.CaptureExtrasFactory	class	
+lusterCamDemo.CaptureLocationPolicy	struct	cacheLifetime
+lusterCamDemo.CaptureMetaDocument	enum	legacy, pipelineKit
+lusterCamDemo.CaptureMetaDocumentError	enum	unreadableMeta, unsupportedMeta
+lusterCamDemo.CaptureParameters	struct	iso, shutterSpeed, aperture, focalLength, exposureBias, exposureMode, whiteBalanceMode, flashMode, lensModel, captureTime
+lusterCamDemo.CapturePhotoFormat	enum	jpeg, heic
+lusterCamDemo.CapturePremiumContext	struct	gates
+lusterCamDemo.CaptureProtectedImageUIView	class	displayTask, displayGeneration, pendingSampleBuffer, decodeFailureObservers, image
+lusterCamDemo.CaptureProtectedImageView	struct	image
+lusterCamDemo.CaptureStorageHelper	struct	
+lusterCamDemo.CaptureStorageHelper.CaptureExtras	struct	mergeFactor, zoomCoefficient, orientation, leakageInfo, dustInfo, isUsingFrontCamera, mirrorFrontCamera, borderInstanceParams, datePrintInstanceParams, location, blackMistInstanceParams, autoAdjustResult, tempCalcBias, tintCalcBias
+lusterCamDemo.CaptureStorageHelper.LocationInfo	struct	latitude, longitude, horizontalAccuracy, timestamp
+lusterCamDemo.CaptureStorageHelper.Meta	struct	filmParam, mergeFactor, zoomCoefficient, orientation, leakageInfo, dustInfo, isUsingFrontCamera, mirrorFrontCamera, highlightRecoverySettings, borderInstanceParams, datePrintInstanceParams, photoLibraryIdentifier, location, blackMistInstanceParams, autoAdjustResult
+lusterCamDemo.CaptureVirtualFocalLengthMetadata	struct	virtualFocalLength, nativeEquivalentFocalLength
+lusterCamDemo.CheckBoxIcon	struct	size, foregroundColor, backgroundColor
+lusterCamDemo.CollageCaptureFeature	class	id, isActive
+lusterCamDemo.CollectionViewController	class	cameraSwitchCurrentFilmParam, currentFilter, cameraStats, isLoadingStats, cameraStatsRevision, batchCameraSwitchCoordinator, showFilterDropdown, gridState, captureCache, gridRefreshWorkItem, loadingThumbnailURLs, cellSpacing, thumbCache, decodeQueue, selectedIndexPath, presentAnimator, dismissAnimator, isTransitioning, toolbarHostingController, closeButtonCenterXConstraint, closeButtonTrailingConstraint, scrollDateLabel, bottomMenuHostingController, bottomSafeAreaBackground, isMultiSelectMode, confirmedSelectedItems, panGestureRecognizer, currentPanSession, selectionScrollController, edgeScrollTimer, currentScrollDirection, deleteProgressView, deleteProgressLabel, deleteProgressIndicator, isDeleting, needsFavoritesRefresh, isScrollingFast, lastScrollOffset, shouldDisableNextToolbarAnimation, appliedSortOrder, hasPositionedInitialPhoto, initialPositioningPhase
+lusterCamDemo.CollectionViewController.ScrollDirection	enum	none, up, down
+lusterCamDemo.ColorMatrix	struct	WBArr, fixedWB, targetFlashBalance, compensationLeftFactor, compensationRightFactor
+lusterCamDemo.ColorOffsetRenderTarget	enum	rawDevelop, baseDevelop
+lusterCamDemo.ColorProfileConfig	struct	showIcon, code, name, effectSummary, cubeFileName, isDisplay, premiumSettings, sharpnessAmount, grainSettings, isMergeLut, mergeLevelMap, whitePlusBlackMinusMap, whitePlusBlackFlashEv, whitePlusBlackMinusMapAfterCube, whitePlusBlackFlashEvAfterCube, flashWhiteBalance, flashWhiteTint, flashMergeFactor, whiteBalanceBias, tintBias, isAutoWhiteBalance, colroMatrix, randomTendency, autoAdjustSettings, softLightSettings, bloomGloomSettings, halationSettings, shadowGrainSettings, rawAutoAdjustSettings, vignetteSettings, flashAmbientDimSettings, blackMistSettings, structureSettings, blurAmountLevelMap, blurMaskRadiusFac, currVersion
+lusterCamDemo.ColorProfileEffectSummaryText	struct	summary
+lusterCamDemo.ColorProfileNameLabel	struct	profile, showsPremiumIndicator
+lusterCamDemo.ColorProfilePicker	struct	title, profiles, _selectedCubeFileName, onSelect, selectionRevision, __currentSelection
+lusterCamDemo.ColorProfilePremiumSettings	struct	requiresPro, trialPreviewImageName
+lusterCamDemo.ColorProfilePresentationState	enum	trial, locked
+lusterCamDemo.ColorProfileTrialFlow	struct	shouldReturnToCameraAfterDismiss
+lusterCamDemo.ColorProfileTrialGalleryView	struct	profile, sampleGroups, cameraCode, onTrial, _dismiss, _dynamicTypeSize, __submissionState
+lusterCamDemo.ColorProfileTrialSubmissionState	struct	isSubmitting
+lusterCamDemo.ColorProfiles	struct	param, layout, onSelect, onTrialCompleted, decisionProvider, gateProvider, unavailableReasonProvider, __selectedCubeFileName, __presentationState, __trialFlow, __pendingTrialProfile, __unavailableTitle, __unavailableMessage, __showsUnavailableAlert
+lusterCamDemo.ColorProfilesLayout	enum	horizontalScroll, filmMenuGrid
+lusterCamDemo.ColorSpaceConverter	class	
+lusterCamDemo.ColorTempSlider	struct	_value, _isAuto, type, _internalAuto, _internalValue, onEditingFinished, tintBinding, tintRange, showTungstenPreset, range, step, centerVal, daylight, tungsten
+lusterCamDemo.ColorTempSlider.SliderType	enum	complex, simple, camera, tint, cameraTint
+lusterCamDemo.CopyCurrentParamsDialog	struct	items, onConfirm, onCancel, _selectedKeys
+lusterCamDemo.CopyCurrentParamsPayload	enum	legacy, pipelineKit
+lusterCamDemo.CountdownComponents	struct	containerView, previewView, captureButton, timerButton
+lusterCamDemo.CountdownMaskView	class	allowedViews, backgroundMask
+lusterCamDemo.DatePrintInstanceParams	struct	printerName, type, normalizedRect, isRotated
+lusterCamDemo.DatePrintNormalizedRect	struct	minX, minY, maxX, maxY
+lusterCamDemo.DatePrintProcessor	class	
+lusterCamDemo.DatePrintSelector	struct	param, showDivider, showsTitle, tracksMenuSelection, onYearSelect, onSelect, _membershipCenter, __menuSelection, __pendingFeaturePreview, __isYearPickerPresented
+lusterCamDemo.DatePrintSettings	struct	type, datePrinterName, dateOptions, yearOverride
+lusterCamDemo.DatePrintTypeSettings	struct	code, showIcon
+lusterCamDemo.DetectedFace	struct	rect, weight
+lusterCamDemo.DeviceLayoutProfile	enum	standard, duo
+lusterCamDemo.DeviceManager	class	defaultFrontWideEquivalentFocalLength, defaultFrontUltraWideEquivalentFocalLength, frontRawSelectionLock, cachedBayerRawFrontCameraUniqueID
+lusterCamDemo.DeviceOrientationManager	class	currentOrientation, allowUpsideDown, onOrientationDidChange, motionManager, motionQueue, hasFilter, gFiltered, alpha, mode, hEnter, hExit, dotEnter, minHoldDuration, quarterTurn, yawStepHysteresis, prevYaw, accumYaw, lastChangeTime, orientationCenters
+lusterCamDemo.DuoAlbumContainerController	class	content, state, viewport, transitionSurface, preservesPresentingContent, divisionFrames, motion, isVisible, isTransitioning, hasTransitionLayout, hasContentLayout, isHalfFolded
+lusterCamDemo.DuoAlbumLayoutState	class	isPartiallyOpen, orientation
+lusterCamDemo.DuoCameraLayoutCoordinator	class	host, profile, hingeIsOpen, hingeIsPartiallyOpen, edgeConstraints, metrics
+lusterCamDemo.DuoCameraLayoutMetrics	struct	isExpanded, horizontalInset, captureBottomInset, toolsTopOffset
+lusterCamDemo.DuoCameraModalPresentationController	class	cameraView, style, canvas, backgroundControl
+lusterCamDemo.DuoCameraModalStyle	enum	sheet, fullCanvas
+lusterCamDemo.DuoCameraModalTransition	class	cameraView, style
+lusterCamDemo.DuoCameraPortraitContainerController	class	camera, hingeIsOpen, hingeIsPartiallyOpen, originalCameraClipsToBounds, lastLayout, previewPlacement, previewSwitchingOverlays, cameraModalTransition, uiMotion, uiMotionWindow, isCameraVisible, isUIMotionRunning, photoPreviewRotation, lastPhotoPreviewState
+lusterCamDemo.DuoCameraPortraitLayout	struct	isExpanded, isHalfFolded, halfFoldedOppositeFrame, contentSize, center, rotationAngle
+lusterCamDemo.DuoCameraRootView	class	overflowPreview, overflowCover
+lusterCamDemo.DuoFilmMenuContainerController	class	content, orientation, motion, isVisible, isAnimatingTransition, pendingOrientation, hingeIsPartiallyOpen, isHalfFolded, viewport, transitionSurface, divisionFrames
+lusterCamDemo.DuoFrontCameraDirection	class	observer, device, hasPendingChange, isUpdateScheduled, needsFrontRestoration
+lusterCamDemo.DuoHalfFoldedPreviewPlacement	class	button, isPreviewOnOppositeHalf, root, cameraView, previewView, cover, originalTransform, oppositeFrame, normalClipsToBounds, isSwitchingAllowed
+lusterCamDemo.DuoPanelSlideAnimator	class	isPresenting
+lusterCamDemo.DuoPhotoPreviewRotationCoordinator	class	coordinator, observation, connection, canvas, originalAngle
+lusterCamDemo.DustInfo	struct	textureFileName, isMirrored, isRotated180, lowClipValue, topOffsetRatio, isDisplay
+lusterCamDemo.DustSettings	struct	type, lowClip, isDisplay
+lusterCamDemo.DustToggleConfig	struct	param, showDivider, isOnBinding, title, onSelect, __selectedCode
+lusterCamDemo.EditPanel	struct	temperature, tint, brightness, highlightSub, shadowSub, contrastSub, afterLUTBlackPoint, afterLUTWhitePoint, vividSub, mergeLevel, showMergeLevelSlider, filmTemperature, filmTempRange, leakageEnabled, dustEnabled, hdrEnabled, onReset, borderContext, shadowGrainOpacity, sharpenAmount, onEditingFinished, colorProfileContext, blackMistContext, hdfContext, halationContext, datePrintContext, selectionRevision, _navigation, _animation
+lusterCamDemo.EditPanel.BlackMistContext	struct	param, onSelect
+lusterCamDemo.EditPanel.BorderContext	struct	param, onSelect
+lusterCamDemo.EditPanel.ColorProfileContext	struct	title, profiles, selectedCubeFileName, onSelect
+lusterCamDemo.EditPanel.DatePrintContext	struct	param, onSelect
+lusterCamDemo.EditPanel.HDFContext	struct	selection
+lusterCamDemo.EditPanel.HalationContext	struct	param, selectedGrade
+lusterCamDemo.EditPanel.NavigationState	class	_selectedTab
+lusterCamDemo.EditPanel.PanelTab	enum	tone, color, advanced
+lusterCamDemo.EditPanelCopyParameterItem	struct	key, section, title
+lusterCamDemo.EditPanelCopyParameterItem.Key	enum	exposure, highlight, shadow, contrast, afterLUTBlackPoint, afterLUTWhitePoint, colorProfile, vivid, temperature, tint, mergeLevel, border, blackMist, halation, hdf, shadowGrain, sharpen
+lusterCamDemo.EditPanelCopyParameterItem.Section	enum	tone, color, advanced
+lusterCamDemo.EditPanelTabCell	struct	content
+lusterCamDemo.ExposureSliderOverlay	struct	_value, rotationDegrees, onClose
+lusterCamDemo.FaceAutoEvSettings	struct	faceTargetLuma, evShiftStrength
+lusterCamDemo.FaceExpAutoSettings	struct	isOnlyFlash, targetRGB, targetRGBNotFlash, strength, strengthNotFalsh, maxEvNotFalsh, centerRegion
+lusterCamDemo.FaceUtils	struct	
+lusterCamDemo.FavoritesManager	class	queue, favorites, isLoaded, fileURL, fileManager
+lusterCamDemo.FilmCameraCardLabel	struct	param, accessory
+lusterCamDemo.FilmCameraGridPage	struct	title, subtitle, explanation, filmParams, backAccessibilityIdentifier, onBack, card, _dynamicTypeSize
+lusterCamDemo.FilmConfigurationManager	class	
+lusterCamDemo.FilmDetailsView	struct	_filmParams, showsM72MaxModeDescription, videoCapabilities, onColorProfileTrialCompleted, onManageCameras, _visibility, __showSampleGallery
+lusterCamDemo.FilmDisplay	struct	_locale, param, showsM72MaxModeDescription
+lusterCamDemo.FilmFeatureActionContext	struct	viewController
+lusterCamDemo.FilmFeatureBuildContext	struct	viewController
+lusterCamDemo.FilmFeatureDescriptor	struct	id
+lusterCamDemo.FilmFeatureRegistry	class	features
+lusterCamDemo.FilmManagementCard	struct	param, _isVisible
+lusterCamDemo.FilmMenuConfig	struct	name, contentText, showIcon, tags, isInDevelopment
+lusterCamDemo.FilmMenuHorizontalOptionsScrollView	struct	spacing, selectedID, trailingID, content, __hasPositionedInitialSelection
+lusterCamDemo.FilmMenuManagementView	struct	filmParams, onSelectionResolved, _visibility, _membershipCenter, _dismiss, __showsLastCameraAlert, __pendingTrialFilm, __confirmedTrialCode
+lusterCamDemo.FilmMenuPreviewTransition	class	isConfigurationApplied, isMenuDismissed, coverPresentation, timer, hasReportedFailure, didEnd
+lusterCamDemo.FilmMenuScrollTarget	enum	detailsTop
+lusterCamDemo.FilmMenuView	struct	_filmParams, onFilmParamSelected, _membershipCenter, _visibility, __hasInitialScrolled, __pendingTrialFilm
+lusterCamDemo.FilmMenuVisibilityStore	class	_hiddenCodes, defaults
+lusterCamDemo.FilmParamItemView	struct	param, isSelected
+lusterCamDemo.FilmParamT0	struct	brightness, code, colorMatrixTemp, cubeFileName, colorProfileCode, colorProfileCurrVersion, name, whiteBalance, whiteTint, cameraWHRatio, tempCalcBias, tintCalcBias, currWBOffset, currTintOffset
+lusterCamDemo.FilmParamT0ForPersist	struct	code, selectedCubeFileName, leakageRatio, currWBOffset, currTintOffset, selectedBorderType, selectedDatePrintType, selectedDatePrintYearOverride, selectedBlackMistGrade, selectedHDFGrade, selectedHalationGrade, cameraWHRatio, nativeVideoFormatPreference, selectedVideoOutputAspectRatio, selectedVideoResolution, selectedVideoFrameRate, selectedVideoDynamicRange, selectedVideoStabilizationLevel, selectedVideoISPToneMappingMode, selectedVideoRecordingWhiteBalanceMode, selectedHF20Mode, selectedHF20ColorMode, selectedVideoLUTSelection, dustIsDisplay, ccdNoiseIsDisplay
+lusterCamDemo.FilterRow	struct	iconName, title, count, isSelected, isSystemIcon, iconColor, action
+lusterCamDemo.FilterState	enum	camera, all, favorites
+lusterCamDemo.FlashAmbientDimSettings	struct	centerRegion, centerRadius, featherRadius, baseStrength, cubeName
+lusterCamDemo.FloatingIslandShadowModifier	struct	
+lusterCamDemo.FrameRatioSelector	struct	param, showDivider, onSelect, __selectedRatioCode
+lusterCamDemo.FrameSettings	struct	defaultRatio, frameRatio, selectedRatio
+lusterCamDemo.FreeUserBehavior	enum	allowed, showUpsellOnly, trialThenSaveGate, previewOnly
+lusterCamDemo.FrontCameraSelectionPolicy	enum	
+lusterCamDemo.FrontCameraSelectionPolicy.Candidate	struct	uniqueID, deviceType
+lusterCamDemo.FullScreenFeatureNoticeView	struct	imageName, title, message, primaryButtonTitle, secondaryButtonTitle, onPrimaryAction, onSecondaryAction
+lusterCamDemo.GHALFBorderPiece	struct	image, fileName, spliceX
+lusterCamDemo.GHALFBorderProcessor	class	
+lusterCamDemo.GHALFBorderSelection	struct	left, right, leftFlipV, rightFlipV, leftSideCropRatio, rightSideCropRatio, top, bottom, topCropStart, bottomCropStart
+lusterCamDemo.GHALFVerticalBorderPiece	struct	image, fileName, spliceY
+lusterCamDemo.GloamCameraCaptureContext	struct	
+lusterCamDemo.GloamCameraCaptureIntent	struct	
+lusterCamDemo.GloamProWordmarkView	struct	
+lusterCamDemo.GrainSettings	struct	grainName, scale, escale, grainPower, blurAmount, distribution, levelMapStrength
+lusterCamDemo.GridLinesView	class	compositionRect
+lusterCamDemo.HDFSelector	struct	showDivider, showsTitle, showsHelpButton, _selection, __showsTips
+lusterCamDemo.HDFTipsView	struct	_dismiss, _membershipCenter, __showsMembership
+lusterCamDemo.HF20CapturedMedia	enum	still, recording
+lusterCamDemo.HF20ColorModeAvailability	struct	supportsAppleLog, featurePolicy
+lusterCamDemo.HF20OutputAspectRatio	enum	fourByThree, sixteenByNine, square, threeByTwo
+lusterCamDemo.HF20OutputAspectRatioSelector	struct	selection, onSelect
+lusterCamDemo.HF20PremiumCapture	class	media, image, store, exportsToAlbum, exportMedia, didPublish, didExport, exportedIdentifier
+lusterCamDemo.HF20QualityStyle	enum	modern, retro
+lusterCamDemo.HF20QualityStyleSelector	struct	settings, capabilities, onSelect
+lusterCamDemo.HF20WhiteBalanceOffset	struct	temperatureSteps, tintSteps
+lusterCamDemo.HF20WhiteBalanceOffsetMatrix	struct	_gestureOrientation, side, _offset, onEditingBegan, _displayedOffset, __started, __dragged, __consumedTranslation, _gestureActive, inset, pointsPerStep
+lusterCamDemo.HF20WhiteBalancePad	struct	_temperature, _tint, onEditingBegan
+lusterCamDemo.HF20WhiteBalancePadGesture	struct	axis, isActive, temperature, tint, temperatureRange, previousX, previousY, continuousValue
+lusterCamDemo.HF20WhiteBalancePadGesture.Axis	enum	temperature, tint
+lusterCamDemo.HF20WhiteBalancePadGesture.Change	enum	temperature, tint
+lusterCamDemo.HF20WhiteBalancePadView	class	onEditingBegan, onChange, titleLabel, pad, temperatureGradient, tintGradient, crosshair, marker, kelvinRange, displayedTemperature, displayedTint, drag, $__lazy_storage_$_pan
+lusterCamDemo.HF20WhiteBalanceSheet	struct	_temperature, _isAuto, _offset, tint, rotationDegrees, onClose, _displayedIsAuto
+lusterCamDemo.HairlineDivider	struct	color
+lusterCamDemo.HalationGradeOption	struct	code, displayName, grade
+lusterCamDemo.HalationGradeSettings	struct	grade
+lusterCamDemo.HalationParameters	struct	enabled, quality, threshold, softWidth, maskGamma, seedGain, coreColor, coreIntensity, coreRadiusScale, coreInsideSuppress, coreFalloff, diffuseColor, diffuseIntensity, diffuseRadiusScale, diffuseInsideSuppress, diffuseFalloff, darkPriority, darkPow, headroomCap, highlightProtect, userMask, userMaskGain
+lusterCamDemo.HalationParameters.Quality	enum	high, balanced, preview
+lusterCamDemo.HalationSelector	struct	param, showDivider, showsTitle, gradeSelection, onSelect, __pendingFeaturePreview
+lusterCamDemo.HalationSettings	struct	isEnabled, preset, quality
+lusterCamDemo.HalationSettings.Preset	enum	normal, normalU2, normalGhalf, overexposed, strongRed
+lusterCamDemo.HighlightRecoverySettings	struct	targetLumaLinear, quantile, evMin, evMax, smoothAlpha
+lusterCamDemo.ImageProcessor	class	ciContext, currentFilmParam, isFlashEnabled, detectedFlashFromRAW, mergeFactor, enableFormatBreakBeforeBlackMist, cachedCubeData, cachedCubeFileName, cachedMergeFactor, cachedColorMatrixTemp, lastCaptureParameters, lastExposureShift, lastWhiteBalance, lastTint, lastTempCalcBias, lastTintCalcBias, lastSceneEV, colorMatrixTemp, colorMatrixTint, lastAutoAdjustResult, lastGeneratedLeakageInfo, lastGeneratedDustInfo, lastGeneratedBorderParams, lastGeneratedBlackMistParams, lastGeneratedDatePrintParams, pendingRAWProps, pendingRAWXMP, $__lazy_storage_$_parameterAdapter, $__lazy_storage_$_colorMatrixProcessor, $__lazy_storage_$_mergeLUTProcessor, $__lazy_storage_$_singleCubeProcessor, currentZoomCoefficient, transformProcessor, previewTargetWidth
+lusterCamDemo.ImageProcessorConfigurator	class	
+lusterCamDemo.InfoRow	struct	icon, title, value, valueColor
+lusterCamDemo.IntervalCaptureRequestID	enum	photo, video
+lusterCamDemo.IntervalCaptureState	struct	isRunning, isRequestPending, activeRequestID, savedCount, lastShutterTime
+lusterCamDemo.LUTMergeFactor	struct	lowerIdx, upperIdx, ratio
+lusterCamDemo.LabelToggle	struct	label, _isOn, onToggle
+lusterCamDemo.LeakLightConfig	struct	param, title, onSelect, __selectedRatio, leakageOptions
+lusterCamDemo.LeakageInfo	struct	textureFileName, scaleFactor, rotate180, mirror, opacity, isApplied, probabilityRandom, probabilityThreshold, timestamp
+lusterCamDemo.LeakageOption	struct	id, name, ratio, iconName
+lusterCamDemo.LeakageSettings	struct	ratio
+lusterCamDemo.LegacyCopyCurrentParamsPayload	struct	sourcePhotoId, sourceFilmCode, selectedKeys, brightness, highlightSub, shadowSub, contrastSub, vividSub, whiteBalance, tint, mergeFactor, cubeFileName
+lusterCamDemo.LegacyEditSession	struct	editingMeta, originalMeta
+lusterCamDemo.LegacyPhotoGeometryInput	struct	runtimeInputs, orientationCorrection, isUsingFrontCamera, mirrorFrontCamera
+lusterCamDemo.LegacyPipelineUpgradeCaptureMetaRequest	struct	filmParam, createdAt, result, zoomCoefficient, isUsingFrontCamera, mirrorFrontCamera, photoLibraryIdentifier, location
+lusterCamDemo.LegacyPipelineUpgradeCatalogError	enum	unsupportedLegacyCamera, missingTargetFilmParam, targetIsNotPipelineKit, mismatchedRecipe, missingCameraPreset, missingColorProfile, missingKitColorProfile, missingOriginalFilmParam
+lusterCamDemo.LegacyPipelineUpgradeConfirmation	struct	title, message, actions
+lusterCamDemo.LegacyPipelineUpgradeConfirmation.Action	struct	title, style, handler
+lusterCamDemo.LegacyPipelineUpgradeCoordinator	class	dependencies, activeRequest, presenter, editButton, gestureRecognizerStates, loadingOverlay
+lusterCamDemo.LegacyPipelineUpgradeCoordinator.Dependencies	struct	snapshotReader, rawReader, draftBuilder, editorFactory, presentConfirmation, presentEditor, showToast, executeInBackground, executeOnMain, isPresenterActive, logError
+lusterCamDemo.LegacyPipelineUpgradeDraft	struct	image, captureMeta
+lusterCamDemo.LegacyPipelineUpgradeInput	struct	target, runtimeInputs, orientationCorrection, isUsingFrontCamera, mirrorFrontCamera
+lusterCamDemo.LegacyPipelineUpgradeInputBuilderError	enum	invalidZoomCoefficient
+lusterCamDemo.LegacyPipelineUpgradeProcessorRequest	struct	rawData, cameraPresetID, colorProfileID, runtimeInputs, orientationCorrection, isUsingFrontCamera, mirrorFrontCamera
+lusterCamDemo.LegacyPipelineUpgradeSnapshot	struct	rawMeta, originalFilmParam, location
+lusterCamDemo.LegacyPipelineUpgradeSnapshotReaderError	enum	missingMeta, unreadableMeta, malformedMeta, emptyMeta, unsupportedMeta
+lusterCamDemo.LegacyPipelineUpgradeTarget	struct	appFilmParam, cameraPreset, colorProfile
+lusterCamDemo.LensBarOrientationState	class	_rotationDegrees
+lusterCamDemo.LensConfig	struct	id, focalLength, multiple, type, deviceType, zoomCoefficient, displayName, cropSourceDeviceType
+lusterCamDemo.LensConfigurationManager	class	deviceManager
+lusterCamDemo.LensType	enum	ultraWide, wide, digitalCrop, telephoto
+lusterCamDemo.LevelCrosshairView	class	staticCrossLayer, dynamicCrossLayer, crossStrokeWidth, staticSizeFactor, minCrossSize, currentNormalizedOffset, currentStaticLength, isDisplayActive
+lusterCamDemo.LevelIndicatorView	class	staticLineLayer, dynamicLineLayer, lineThickness, staticLeftRange, staticRightRange, dynamicRange, levelTolerance, currentAngle, isInLevelState, isDisplayActive
+lusterCamDemo.LifetimeProEvidence	struct	localPurchaseIDs, accountEntitlement, accountTransactionID, revokedPurchaseIDs
+lusterCamDemo.LivePhotoCaptureMeta	struct	schemaVersion, mediaType, appCameraCode, appCameraName, createdAt, durationSeconds, width, height, frameRate, hasAudio, pairing, latitude, longitude, photoLibraryIdentifier, colorProfile
+lusterCamDemo.LivePhotoCaptureStorage	struct	directories
+lusterCamDemo.LivePhotoDetailsContentController	class	record, liveView, requestID, playbackSession, allowsPlaybackGesture, isFullPhotoReady, isPlaybackAllowed
+lusterCamDemo.LivePhotoError	enum	metadataTrack, incompleteRecording, invalidPair, cannotEncodePhoto
+lusterCamDemo.LivePhotoMovieMetadata	class	identifier, input, adaptor, photoTimeSeconds
+lusterCamDemo.LivePhotoPlaybackSession	struct	autoplaysOnce, generation, hasStartedPlayback
+lusterCamDemo.LivePhotoRecordingInfo	struct	identifier, photoTimeSeconds
+lusterCamDemo.LivePhotoSaveCoordinator	class	queue, storage
+lusterCamDemo.LivePhotoSaveEvent	enum	localSaved, failed, exportFailed, exported
+lusterCamDemo.LivePhotoShareActivityController	class	sources
+lusterCamDemo.LivePhotoShareActivityItemSource	class	resources, livePhoto, thumbnailURL
+lusterCamDemo.LivePhotoShareRequest	class	continuation, requestID, timeout
+lusterCamDemo.LivePhotoShareResources	class	photoURL, videoURL, bundleURL, sessionURL
+lusterCamDemo.LivePhotoShutterProgressRenderer	class	ringLayer, markersLayer, style, state, completionWork, countdownID, isCountingDown, onCountdownCompletion
+lusterCamDemo.LivePhotoShutterProgressRenderer.State	enum	ready, recording, finished
+lusterCamDemo.LivePhotoShutterProgressRenderer.Style	enum	countdownArc, dial
+lusterCamDemo.LocalCaptureMediaType	enum	photo, video, livePhoto
+lusterCamDemo.LocalMediaRecord	struct	timestamp, dir, filmParam, pipelineKind, cameraFilterIdentifier, cameraDisplayName, colorProfileIdentifier, colorProfileDisplayName, cameraIconName, legacyIsProRAW, captureMode, mediaType, videoMeta
+lusterCamDemo.LocalMediaRecord.PipelineKind	enum	legacy, pipelineKit, unknown
+lusterCamDemo.LocalMediaRepository	class	directoryStore, cacheLock, namesCache
+lusterCamDemo.LocationPool	class	manager, policy, snapshotLock, timer, lastLocation, authorizationSnapshot, inFlight, isPreviewActive
+lusterCamDemo.LusterPipelineCaptureProcessor	struct	catalog, parameterEngine, imageRecipeEngine, renderPipeline, encoder, context
+lusterCamDemo.LusterPipelineCaptureProcessor.ProcessorError	enum	missingCameraPreset, missingColorProfile, missingRecipeReference, missingGeneratedOrientation, unableToRenderUIImage
+lusterCamDemo.LusterPipelineCaptureProcessor.Result	struct	image, effectsMeta, generationResult, runtimeInputs, outputFormat, deferredPhotoData
+lusterCamDemo.M72HighResolutionCaptureAvailability	enum	unavailable, hidden, available
+lusterCamDemo.M72HighResolutionCaptureCapability	struct	availability, proRawPixelFormat, highResolutionDimensions, standardDimensions
+lusterCamDemo.M72HighResolutionCaptureFeature	class	id, persistence, availabilityProvider
+lusterCamDemo.M72HighResolutionCapturePersistence	struct	defaults
+lusterCamDemo.M72HighResolutionCaptureRequestDecision	enum	unavailable, standard, appleProRAW
+lusterCamDemo.M72HighResolutionFlashConflictAction	enum	disableHighResolution, disableFlash, none
+lusterCamDemo.M72MaxModeTipsView	struct	onAcknowledge
+lusterCamDemo.M72MaxModeTipsViewController	class	onAcknowledged
+lusterCamDemo.MaxAlbumCapturePreview	class	job, thumbnail, shutterReleased, hasFinalThumbnail
+lusterCamDemo.MaxCaptureJournal	enum	
+lusterCamDemo.MaxCaptureJournal.Failure	enum	invalidRequest, missingFilm, membershipRequired, unreadableRaw, interruptedRender, unexpectedOutput, unavailableThumbnail, authorizationDenied, uncertainPhotoImport
+lusterCamDemo.MaxCaptureJournal.Request	struct	captureDirectory, timestamp, cameraPreset, profile, film, settings, runtimeInputs, zoom, isFront, mirror, location, focalLength, nativeFocalLength, savesLocalRAW, exportsToAlbum, savesOriginal
+lusterCamDemo.MaxCaptureLocalCommit.Outcome	enum	published, alreadyPublished, deleted
+lusterCamDemo.MaxCapturePhotoLibraryExport	enum	
+lusterCamDemo.MaxCaptureQualitySettingsRow	struct	_prefersBalanced, action
+lusterCamDemo.MaxCaptureQualitySettingsView	struct	_prefersBalanced, _dismiss
+lusterCamDemo.MaxPhotoCaptureJob	struct	url, liveID, originalRequestID, origin, retryReason
+lusterCamDemo.MaxPhotoCaptureJob.Origin	enum	newCapture, retry, recovery
+lusterCamDemo.MaxPhotoCaptureState	class	stagingQueue, renderQueue, albumPreview, exposure, jobs, deferred, awaitingMembership, rendering, scanning, scanned, scanFailed, active, generation, ownsLoading, delayedStop
+lusterCamDemo.MaxPhotoCaptureState.Exposure	class	id, recipe, task, receivedPhoto, captureFinished, stagingFinished, canPresentPreview
+lusterCamDemo.MaxTrialCaptureCommit	class	raw, snapshot, result, job, host
+lusterCamDemo.MaxTrialZoomImageUIView	class	zoomView, viewportSize, displayScale, image
+lusterCamDemo.MaxTrialZoomImageView	struct	image
+lusterCamDemo.MembershipCenter	class	_state, _products, _isLoadingProducts, _hasCompletedProductLoad, _lastErrorMessage, hasCompletedEntitlementRefresh, _appStoreEnvironment, purchaseService, entitlementMergePolicy, appStoreEnvironmentResolver, transactionUpdatesTask, expirationRefreshTask, entitlementRefreshGeneration, revokedProductIDs, revokedTransactionIDs, hasStarted, entitlementSource, saveState, now, synchronizePurchases
+lusterCamDemo.MembershipConfigurationReconciliationResult	struct	filmParam, didChange
+lusterCamDemo.MembershipEntitlementMergePolicy	struct	
+lusterCamDemo.MembershipProductID	enum	annualPro, lifetimePro
+lusterCamDemo.MembershipPurchaseOperation	enum	purchase, restore
+lusterCamDemo.MembershipRestoreResult	enum	failed, restored, notFound
+lusterCamDemo.MembershipState	struct	tier, activeProductIDs, activeProductExpirationDates, lastVerifiedAt, lifetimeEvidence, annualGracePeriodExpirationDate
+lusterCamDemo.MembershipTier	enum	free, pro
+lusterCamDemo.MembershipView	struct	_dismiss, _membershipCenter, onPurchaseCompleted, automaticallyDismissAfterPurchase, __activeOperation, __alertMessage, __showAlert
+lusterCamDemo.MeteringAreaView	class	borderLayer
+lusterCamDemo.MultiSelectBottomMenu	struct	selectedCount, onDeleteTapped, onShareTapped, onMoreTapped
+lusterCamDemo.NativeVideoFormatPreference	struct	aspectRatio, tier, dynamicRange, automaticallySelectsDynamicRange
+lusterCamDemo.NativeVideoFormatSelectionError	enum	unavailable
+lusterCamDemo.NormalizedRect	struct	x, y, width, height
+lusterCamDemo.ODRResourceManager	class	cacheDirectory, activeRequests, processingQueue, pendingRequests, isProcessing, requestCallbacks
+lusterCamDemo.OpenCameraIntent	struct	
+lusterCamDemo.OptionNoneIcon	struct	cornerRadius
+lusterCamDemo.PanSession	struct	startIndex, currentIndex, selectedRange, viewportLocation
+lusterCamDemo.PendingPremiumCapture	class	image, filmParam, context, mediaPreview, save, state, discardSave, onCommitFinished
+lusterCamDemo.PermissionManager	class	locationManager, locationPermissionCompletion
+lusterCamDemo.PermissionStatus	enum	authorized, denied, notDetermined
+lusterCamDemo.PhotoAdjustmentPanel	struct	valueToast, duoLandscape, onDuoControlsChanged, bindings, disabledTools, cameraPicker, colorProfileContext, borderContext, datePrintContext, textureGradePicker, selectionRevision, _navigation, onSliderTrackingChanged, onEditingFinished, onCancel, onConfirm, _reduceMotion, _layoutDirection, _locale, _draggedValue, __isStylePickerScrolling
+lusterCamDemo.PhotoAdjustmentTool	enum	exposure, temperature, tint, highlight, shadow, contrast, blackPoint, whitePoint, vibrance, negativeExposure, sharpen, shadowGrain, halation, hdf, datePrint, border
+lusterCamDemo.PhotoCameraSessionRecoveryRequestGate	class	lock, generation
+lusterCamDemo.PhotoCameraSessionRecoveryState	struct	hasConsumedRecoveryAttempt
+lusterCamDemo.PhotoCameraSwitchConfiguration.ConfigurationError	enum	unavailable
+lusterCamDemo.PhotoCameraSwitchConfirmationPreference	class	userDefaults
+lusterCamDemo.PhotoCameraSwitchConfirmationViewController	class	message, onConfirm, onCancel, reminderButton, reminderImageView, reminderLabel, isFinishing
+lusterCamDemo.PhotoCameraSwitchCoordinator	class	gate, confirmationPreference, isBusy, cameraPicker, overlay, gestures
+lusterCamDemo.PhotoCameraSwitchDraft	struct	image, captureMeta
+lusterCamDemo.PhotoCameraSwitchPickerView	struct	filmParams, explanation, onSelect, onCancel, __isFinishing
+lusterCamDemo.PhotoCameraSwitchProcessingRequest	struct	rawData, cameraPresetID, colorProfileID, runtimeInputs, source, userFilmParam
+lusterCamDemo.PhotoCameraSwitchRequestGate	struct	active
+lusterCamDemo.PhotoCameraSwitchSource	struct	effectsMeta, runtimeInputs, cameraPresetID, createdAt, isUsingFrontCamera, mirrorFrontCamera, photoLibraryIdentifier, location, legacyOrientationCorrection, isLegacy
+lusterCamDemo.PhotoCameraSwitchTarget	struct	appFilmParam, cameraPreset, colorProfile, runtimeInputs
+lusterCamDemo.PhotoCaptureProgress	struct	exportsToAlbum, savesOriginal, savesLocalRAW, hasReceivedPhoto, isSaving, hasFailed, pending
+lusterCamDemo.PhotoCaptureProgress.Stage	enum	capture, processedPhoto, originalPhoto
+lusterCamDemo.PhotoCaptureSnapshot	struct	film, mode, timestamp, extras, focalLength, savesLocalRAW, exportsToAlbum, wantsOriginal, cameraPresetID, colorProfileID, runtimeInputs
+lusterCamDemo.PhotoCountCacheManager	class	cachedCount, lastUpdateTime, updateQueue, cacheValidDuration, isObserving
+lusterCamDemo.PhotoDetailsActionBarLayout	class	actionStack, capsuleStack, horizontalButtons, horizontalConstraints, verticalConstraints, isVertical
+lusterCamDemo.PhotoDetailsEditRouter	struct	documentReader, existingEditorFactory, presentEditor, beginLegacyUpgrade, showReadError
+lusterCamDemo.PhotoDetailsExportAction	enum	raw, metadataJSON, tiffOriginal
+lusterCamDemo.PhotoDetailsExportMenuPresentation	struct	actions
+lusterCamDemo.PhotoDetailsMediaBadgeView	class	icon, label
+lusterCamDemo.PhotoDetailsViewController	class	cameraSwitchCurrentFilmParam, source, currentFilter, currentIndex, lastSettledIndex, initialURL, openingThumbnail, processedImage, editingFilmParam, adjustmentScrollView, tempSlider, tintSlider, brightnessSlider, autoWBSwitch, debounceWorkItem, activityIndicator, pagingScrollView, pagingViewportSize, zoomScrollViews, residentPageIndices, videoContentControllers, videoShareCoordinator, liveContentController, isLivePlaybackVisible, isLivePagingAnimationInProgress, mediaBadgeView, cachedLegacyProRAW, legacyBadgeResults, pendingLegacyBadges, displayedLegacyRawURL, previewLoaded, previewCache, pageGap, imageManager, panGesture, dismissThreshold, smartPagingGesture, smartPagingStartOffset, smartPagingStartTranslation, isSmartPaging, edgeThreshold, closeButton, moreButton, exportMenuPresentation, favoriteButton, shareButton, trashButton, editButton, $__lazy_storage_$_legacyPipelineUpgradeCoordinator, $__lazy_storage_$_photoDetailsEditRouter, cameraInfoCapsuleView, cameraModelLabel, colorProfileLabel, cameraInfoStackView, actionStackView, centerActionCapsuleView, centerActionStackView, actionBarLayout, previewQueue
+lusterCamDemo.PhotoEditCategory	enum	camera, filter, adjust, texture, other
+lusterCamDemo.PhotoEditColorProfileBiasComputer	struct	imageProcessor
+lusterCamDemo.PhotoEditColorProfileBiasResolver	struct	biasComputer
+lusterCamDemo.PhotoEditColorProfileSelectionApplyResult	struct	selectedProfile, didChange
+lusterCamDemo.PhotoEditHistory	struct	past, future
+lusterCamDemo.PhotoEditHistoryButtons	struct	undo, redo, reset
+lusterCamDemo.PhotoEditInitialMetaResolution	enum	pipelineKit, legacy
+lusterCamDemo.PhotoEditPanelLayout	class	view, canvas, controls, history, active, landscape, $__lazy_storage_$_canvasBottom
+lusterCamDemo.PhotoEditPanelNavigation	class	_category, _tool, _textureTool, _otherTool, _canConfirm
+lusterCamDemo.PhotoEditPipelineKitDraftLifecycle	struct	debounceWorkItem, previewRequestGate, isPageActive
+lusterCamDemo.PhotoEditPreviewImageView	class	aspectConstraint
+lusterCamDemo.PhotoEditRAWDataCache	class	rawURL, cachedRawData, lock
+lusterCamDemo.PhotoEditValueToast	class	container, currentLabel, dismissal
+lusterCamDemo.PhotoEditViewController	class	image, beforeEditImage, jpegURL, initialPipelineKitCaptureMeta, validatesCameraSwitchSaveAccess, cameraSwitchCurrentFilmParam, cameraSwitchCoordinator, artifactWriter, processedImage, editingMeta, originalMeta, pipelineKitEditSession, editPanelNavigation, selectionRevision, $__lazy_storage_$_canvasValueToast, panelLayout, adjustmentPanelHost, pipelineKitEditRenderer, pipelineKitBeforeAfterComparisonController, pipelineKitEditCommitCoordinator, isPipelineKitSaveActive, pipelineKitDraftLifecycle, isTrackingSlider, deferredCanvasImage, isLeakageEnabled, isHDREnabled, $__lazy_storage_$_rawDataCache, $__lazy_storage_$_u2UpgradeCoordinator, $__lazy_storage_$_t3UpgradeCoordinator, imageProcessor, canvasBackground, imageView, activityIndicator, historyButtons, editHistory
+lusterCamDemo.PhotoEditorCameraPicker	struct	rawURL, recordedMode, selectedCode, onSelect, _visibility, __targets, _reduceMotion
+lusterCamDemo.PhotoEditorRuler	struct	axis, tool, _value, onBegin, onFinish, __movingValue, _direction, _toastProvider
+lusterCamDemo.PhotoEditorRulerScale	struct	tool
+lusterCamDemo.PhotoEditorRulerScroll	struct	axis, scale, mirrored, viewport, _value, _movingValue, onBegin, onFinish
+lusterCamDemo.PhotoEditorRulerScroll.Coordinator	class	ruler, editing, feedback, previousRaw
+lusterCamDemo.PhotoEditorSelectionStrip	struct	tools, selected, viewport, axis, selectionCenter, extents, selectableTools, centerOffsets, lastCenter, accessibilityIdentifier, highlightsDuringTap, isEditingValue, direction, reduceMotion, earlyActivationDistance, onScrollBegan, onSelectionReady, button
+lusterCamDemo.PhotoEditorSelectionStrip.Coordinator	class	strip, row, currentTool, reportedSelection, selectionPending, tapAnimation, movement, feedback, lastFeedbackTool
+lusterCamDemo.PhotoLibraryHelper	class	
+lusterCamDemo.PhotoLibraryJPEGExportDestination	enum	customAlbum, systemLibrary
+lusterCamDemo.PhotoLibraryJPEGExporter	class	backend
+lusterCamDemo.PhotoLibraryJPEGExporterError	enum	photoLibrarySaveFailed, emptyResources, authorizationDenied, customAlbumUnavailable, customAlbumNotEditable, assetPlaceholderUnavailable
+lusterCamDemo.PhotoLibraryJPEGResource	struct	data, originalFilename, format
+lusterCamDemo.PhotoLibraryVideoSaveError	enum	authorizationDenied, missingAssetIdentifier
+lusterCamDemo.PhotoPremiumAccess	struct	decision, canSave
+lusterCamDemo.PhotoSaveQueue	class	serialQueue, performChanges, maxRetries, retryDelay, isProcessing, pendingTasks
+lusterCamDemo.PhotoSaveTask	struct	type, changes, completion
+lusterCamDemo.PhotoSaveTaskType	enum	raw, jpeg, video
+lusterCamDemo.PhotoShareActivityItemLoader	struct	supportedFormats
+lusterCamDemo.PhotoShareActivityItemSource	class	item, file
+lusterCamDemo.PhotoShareActivityViewController	class	photoSources, reviewStore
+lusterCamDemo.PhotoShareFileReference	class	url, directory
+lusterCamDemo.PhotoShareItem	struct	sourceURL, format, suggestedFilename
+lusterCamDemo.PhotoShareItem.Format	enum	photo, raw, tiff
+lusterCamDemo.PhotoShutterButtonRenderer	class	centerFillLayer, ringLayer, stopLayer, countdownBarLayers, currentGeometry, state, isVisible, isPressed
+lusterCamDemo.PhotoShutterButtonState	enum	ready, countingDown, intervalCapture
+lusterCamDemo.PhotoSource	enum	assets, urls, lazy, filtered
+lusterCamDemo.PhotoTextureGradePicker	enum	halation, hdf
+lusterCamDemo.PhotoTransitionAnimator	class	isPresenting, duration, sourceDelegate, destinationDelegate
+lusterCamDemo.PipelineKitBeforeAfterComparisonController	class	imageView, beforeImage, currentImage, isShowingBeforeImage, feedback
+lusterCamDemo.PipelineKitCaptureMeta	struct	metadata, pipelineKitEffectsMeta
+lusterCamDemo.PipelineKitCaptureMeta.Metadata	struct	schemaVersion, appCameraCode, appCameraName, cameraPresetID, cameraPresetVersion, colorProfileID, colorProfileName, colorProfileVersion, createdAt, runtimeInputs, filmParam, zoomCoefficient, isUsingFrontCamera, mirrorFrontCamera, photoLibraryIdentifier, location, t3ColorProfileEdits
+lusterCamDemo.PipelineKitCaptureMetaSimpleEditAdapter	struct	catalog, projection, policy
+lusterCamDemo.PipelineKitCopyCurrentParamsPayload	struct	sourcePhotoId, sourceAppCameraCode, sourceCameraPresetID, transferPayload
+lusterCamDemo.PipelineKitDeferredPhotoData	class	lock, cachedData, producer
+lusterCamDemo.PipelineKitEditArtifact	struct	photoData, thumbnailJPEGData, captureMetaData, outputFormat
+lusterCamDemo.PipelineKitEditArtifactError	enum	invalidThumbnailMaxSide, unableToEncodeThumbnail
+lusterCamDemo.PipelineKitEditArtifactFileAccess	struct	fileExists, read, writeAtomically, remove
+lusterCamDemo.PipelineKitEditArtifactRollbackFailure	struct	url, error
+lusterCamDemo.PipelineKitEditArtifactWriter	struct	fileAccess
+lusterCamDemo.PipelineKitEditArtifactWriterError	enum	commitFailed
+lusterCamDemo.PipelineKitEditCommitCoordinator	class	artifactWriter, dependencies, reviewStore, isSaving
+lusterCamDemo.PipelineKitEditCommitCoordinator.RenderedResult	struct	image, photoData
+lusterCamDemo.PipelineKitEditCommitDependencies	struct	renderFinal, makeArtifact, executeInBackground, executeOnMain, isPageActive, applyCommittedResult, postLocalPhotosChanged, syncPhotoLibrary, dismiss, setSaving, showFailure, log, canCommit, showAccessDenied
+lusterCamDemo.PipelineKitEditRenderer	class	pipeline, context, encoder, recordedMode, resolvedSourceMode, renderQueue, cachedPreview
+lusterCamDemo.PipelineKitEditRenderer.PreviewResult	struct	image, decision, captureMode
+lusterCamDemo.PipelineKitEditRenderer.RendererError	enum	missingRAWData, unableToCreateImage
+lusterCamDemo.PipelineKitEditSession	struct	captureMeta, originalCaptureMeta, adapter
+lusterCamDemo.PipelineKitHEICEncoder	struct	readProperties, log
+lusterCamDemo.PipelineKitImageEncoder	struct	heicEncoder
+lusterCamDemo.PipelineKitImageEncoder.EncodingError	enum	unableToCreateCGImage, unableToCreateDestination, unableToFinalizeDestination, unableToReadSourceMetadata, unableToEncodeHEIC
+lusterCamDemo.PipelineKitPreviewRequestGate	struct	latestRequestID, isValid
+lusterCamDemo.PipelineKitRecipeCatalog	struct	cameraPresets
+lusterCamDemo.PipelineKitRecipeReference	struct	cameraPresetID, defaultColorProfileID
+lusterCamDemo.PipelineKitT3UpgradeCoordinator	class	loadBaseline, cachedRuntime, baselines
+lusterCamDemo.PipelineKitU2UpgradeCoordinator	class	loadContext, cachedContext
+lusterCamDemo.PremiumAppStoreEnvironment	enum	sandbox, production, xcode, unknown
+lusterCamDemo.PremiumCaptureCommitState	struct	phase
+lusterCamDemo.PremiumDecision	enum	allowed, showUpsellOnly, allowTrialThenSaveGate, previewOnly
+lusterCamDemo.PremiumFeaturePreview	struct	id, title, message, imageName, badgeText
+lusterCamDemo.PremiumFeaturePreviewView	struct	preview, _dismiss, __showMembership
+lusterCamDemo.PremiumGate	struct	resource, freeBehavior
+lusterCamDemo.PremiumMediaAuthorization	struct	hasAccess
+lusterCamDemo.PremiumMediaAuthorization.Failure	enum	membershipRequired
+lusterCamDemo.PremiumMediaCaptureStore	class	sessionDirectory, preparedDirectory, publishedDirectory, destination, discarded
+lusterCamDemo.PremiumMediaPreview	enum	image, video, livePhoto
+lusterCamDemo.PremiumMediaPreviewView	struct	media
+lusterCamDemo.PremiumPurchaseContinuation	class	hasAccess, dismiss, onAuthorized, onUnauthorized, isDismissing, didResume
+lusterCamDemo.PremiumResource	enum	camera, colorProfile, feature, rawSave, rawEditSave, rawExport, datePrint, blackMist, border
+lusterCamDemo.PremiumReturnHostingController	class	onDismissed, didReportDismissal
+lusterCamDemo.PremiumSaveGateView	struct	image, allowsZoom, mediaPreview, isAuthorized, onUpgrade, onDiscard
+lusterCamDemo.PremiumTrialPreviewView	struct	title, message, imageName, sampleImage, trialButtonTitle, onTrial, _dismiss, __showMembership, __loadedSampleImage, __isLoadingSampleImage, __didFailLoadingSampleImage
+lusterCamDemo.PremiumTrialSampleImage	struct	odrTag, fileName, aspectRatio
+lusterCamDemo.PreserveCameraSettingsView	struct	_preservesWhiteBalance, _preservesExposureCompensation, _preservesFocalLength, _dismiss
+lusterCamDemo.PrivacyConsentManager	class	stateStore, notificationCenter
+lusterCamDemo.PrivacyConsentStateStore	class	userDefaults, versions
+lusterCamDemo.PrivacyConsentVersions	struct	requiredAgreement
+lusterCamDemo.PrivacyConsentViewController	class	onRequiredAgreementAccepted, onRequiredAgreementDeclined, privacyPolicyURL, userAgreementURL, policyLinkRanges, titleLabel, descriptionLabel, policyLabel, primaryButton, secondaryButton
+lusterCamDemo.QuickCameraLaunchRequest	struct	cameraCode
+lusterCamDemo.QuickCameraLaunchRequestStore	class	pending, userDefaults, claimTimeout, now, currentGeneration, inFlight
+lusterCamDemo.QuickCameraLaunchRequestStore.Delivery	struct	request, generation
+lusterCamDemo.RAWMeta	struct	brightness, whiteBalance, tint, colorMatrixTemp, tempCalcBias, tintCalcBias, zoomCoefficient, mergeFactor, leakageInfo, dustInfo, filmParam, orientation, isUsingFrontCamera, mirrorFrontCamera, highlightRecoverySettings, borderInstanceParams, borderTempParamsByType, datePrintInstanceParams, blackMistInstanceParams, photoLibraryIdentifier, autoAdjustResult
+lusterCamDemo.RAWMeta.CodingKeys	enum	zoomCoefficient, mergeFactor, leakageInfo, dustInfo, filmParam, orientation, isUsingFrontCamera, mirrorFrontCamera, highlightRecoverySettings, borderInstanceParams, borderTempParamsByType, datePrintInstanceParams, blackMistInstanceParams, photoLibraryIdentifier, autoAdjustResult
+lusterCamDemo.RawAutoAdjustResult	struct	shadowBias, highlightBias, highlightBiasSub, saturationComp, highlightWhiteNodeFactor, highlightSub, shadowSub, contrastSub, vividSub, midPoint
+lusterCamDemo.RawAutoAdjustResult.CodingKeys	enum	shadowBias, highlightBias, highlightBiasSub, saturationComp, highlightWhiteNodeFactor, highlightSub, shadowSub, contrastSub, vividSub, midPoint
+lusterCamDemo.RawAutoAdjustSettings	struct	autoShadowBiasMap, autoShadowBiasOnFlash, autoShadowBiasV2, autoHightLightBiasMap, autoSHightLightBiasOnFlash, autoHightLightV2, highLightBiasVersion, autoHightLightBiasMapV2, autoHightLightBiasSubMapV2, autoSaturationCompMapV2, autoHightLightWhiteNodeFactor, autoHightLightV2SigScaleBySceneEV, autoHightLightV2MaxClipIn255, autoHightLightV2SigReduceByHigh96To100, faceExpAutoSet, RawTempMapping, RawTempMappingFlash, RawTempMappingBySceneEV, RawTintMapping, RawTintMappingFlash, RawTintMappingBySceneEV, midPoint
+lusterCamDemo.RawSaveUpsellView	struct	onUpgrade, onTrial
+lusterCamDemo.RenderPipelineKind	enum	legacy, pipelineKit
+lusterCamDemo.RotationType	enum	fullRotation, contentOnly, textOnly
+lusterCamDemo.SampleConfig	struct	sampleGroups
+lusterCamDemo.SampleGalleryScrollTarget	enum	samplesTop
+lusterCamDemo.SampleGalleryView	struct	param, _presentationMode, __selectedOptionID
+lusterCamDemo.SampleGroupConfig	struct	odrTag, sampleAspectRatios, colorProfileName, colorProfileCode, description, authorName, authorIcon, socialPlatformIcon
+lusterCamDemo.SampleGroupSection	struct	group, cameraCode, showsProfileIntro
+lusterCamDemo.SampleImageView	struct	odrTag, fileName, aspectRatio, __loadState, __loadedImage
+lusterCamDemo.SampleImageView.LoadState	enum	idle, loading, loaded, failed
+lusterCamDemo.SaveToPhotoLibraryActivity	class	itemLoader, exporter, reviewStore, completion, preparedItems
+lusterCamDemo.SceneDelegate	class	window, $__lazy_storage_$_mainCameraRoot, quickCameraLaunchRequestStore
+lusterCamDemo.ScreenFlashManager	class	flashWindow, originalBrightness, isFlashing, warmWhiteColor
+lusterCamDemo.ScreenGrainProcessor	enum	
+lusterCamDemo.ScreenGrainSettings	struct	textureName, opacity
+lusterCamDemo.SectionTitle	struct	text, action
+lusterCamDemo.SectionTitle.Action	struct	systemImage, label, perform
+lusterCamDemo.SettingsItem	enum	exportToPhotos, keepOriginalPhoto, keepLocationInfo, silentCapture, mirrorFrontCamera, gridLines, levelIndicator, digitalZoomFrame, preserveCameraSettings, maxCaptureQuality, albumSortOrder, storage
+lusterCamDemo.SettingsRow	struct	title, type, action
+lusterCamDemo.SettingsRow.RowType	enum	toggle, customToggle, navigation, button, loadingButton
+lusterCamDemo.SettingsView	struct	knownMaxModeSupport, __probedMaxModeSupport, _viewModel, _silentCaptureViewModel, _membershipCenter, __enableOriginalAfterPurchase, _mirrorFrontCamera, _showGridLines, _showLevelIndicator, _albumSortOrderRawValue, _dismiss, _requestReview, __showStorageSpace, __showAppIconSettings, __showPreserveCameraSettings, __showMaxCaptureQuality, __showMembership, __showRestoreAlert, __restoreMessage, __isRestoringPurchases
+lusterCamDemo.SettingsViewModel	class	_exportToAlbum, _keepOriginalPhoto, _keepLocationInfo, _zoomMaskModeEnabled, _showPermissionAlert, _showLocationPermissionAlert, _showRAWExportMembership
+lusterCamDemo.ShadowGrainSettings	struct	textureName, opacityMap
+lusterCamDemo.SharePreloader	class	lock, prewarmQueue, prepareTypes, state, prewarmCallbacks, prewarmTempDirectory
+lusterCamDemo.SilentCaptureAvailability	enum	available, restricted, requiresIOS18
+lusterCamDemo.SilentCapturePreference	struct	defaults
+lusterCamDemo.SilentCaptureSettingsRow	struct	_viewModel
+lusterCamDemo.SilentCaptureSettingsViewModel	class	_availability, _preferenceEnabled, preference, availabilityProvider
+lusterCamDemo.SliderExtraButton	struct	imageName, action
+lusterCamDemo.SliderExtraButtonsPosition	enum	left, right
+lusterCamDemo.SliderType	enum	normal, fromCenter
+lusterCamDemo.SliderView	struct	_value, _toastProvider, label, range, step, precision, displayValueScale, type, centerVal, feedBackByStep, feedBackAtCenter, unitSuffix, gradientColors, fullShowSilderColor, extraButtons, extraButtonsPosition, onEditingBegan, onEditingFinished, showToast, backgroundColor, trackBackgroundColor, thumbColor, valueColor, minimumTouchSize, trackAccessibilityIdentifier, _internalValue, __isEditingSlider, __lastStepIndex, __lastIsRightSide
+lusterCamDemo.SoftLightSettings	struct	opacity, blurRadius
+lusterCamDemo.StorageSpaceView	struct	_viewModel, _presentationMode, __activeAlert
+lusterCamDemo.StorageSpaceViewModel	class	_totalSize, _photoCount, _videoCount, _rawCount, _isLoading, _loadingMessage
+lusterCamDemo.StoreKitAppEnvironmentResolver	class	$defaultActor, loadEnvironment, resolutionTask, resolvedEnvironment
+lusterCamDemo.StoreKitEntitlement	struct	productID, expirationDate, lifetimeEvidence, originalTransactionID, annualGracePeriodExpirationDate
+lusterCamDemo.StoreKitEntitlementUpdate	struct	productID, isRevoked, expirationDate, isUpgraded, originalTransactionID, isLocalPurchase
+lusterCamDemo.StoreKitPurchaseError	enum	unverifiedTransaction
+lusterCamDemo.StoreKitPurchaseService	struct	productIDs
+lusterCamDemo.StoredVideoCapture	struct	directoryURL, videoURL, sourceVideoURL, posterURL, thumbnailURL, metaURL, meta
+lusterCamDemo.StructureSettings	struct	isEnabled, strength, radius, processInLinear, usePerceptualLuma, softClip
+lusterCamDemo.SystemAppIconService	struct	
+lusterCamDemo.T3BorderProcessor	class	
+lusterCamDemo.TexturedVideoCaptureModePanel	class	background, selection, buttons, mode, canSelect, onSelect
+lusterCamDemo.TexturedVideoStillCaptureMetadata	struct	schemaVersion, mediaType, appCameraCode, appCameraName, createdAt, hasSource, colorProfile
+lusterCamDemo.TexturedVideoStillCaptureService	class	worker, pending, isBusy
+lusterCamDemo.TexturedVideoStillCaptureService.CaptureError	enum	unavailable, busy, timeout
+lusterCamDemo.TexturedVideoStillCaptureStorage	struct	directories
+lusterCamDemo.TexturedVideoStillFileMetadata	struct	createdAt, timeZone, make, model, software, location
+lusterCamDemo.TexturedVideoStillSaveCoordinator	class	queue, storage, export
+lusterCamDemo.TexturedVideoStillSaveCoordinator.ExportError	enum	permissionDenied, failed
+lusterCamDemo.TimerBar	struct	options, _selectedTimer, onSelect, __internalSelectedTimer
+lusterCamDemo.TimerCountdownManager	class	delegate, components, timerCountdown, currentCountdown, isTimerCountingDown, timerLabel, countdownMaskView
+lusterCamDemo.TimerOption	struct	id, value, title, iconName
+lusterCamDemo.ToastCenter	class	toastWindow, previewToastView, hideTimer, valueToastTimer
+lusterCamDemo.ToneCurveTool	enum	
+lusterCamDemo.TransformProcessor	class	forcedOrientation, isUsingFrontCamera, shouldMirrorFrontCamera
+lusterCamDemo.U2DatePrintProcessor	class	
+lusterCamDemo.UIOrientationRotationManager	class	orientationChangeCallback, orientationProvider, registeredViews, isListening, lastOrientation, lastCaptureOrientation
+lusterCamDemo.UpdateInfo	struct	itemArr
+lusterCamDemo.UpdateItem	struct	id, title, showIcon, details
+lusterCamDemo.UserFacingMessage	struct	title, message
+lusterCamDemo.V3LinearStageToneFilter	class	inputImage, blackIn255, highlightIn255, midPointInputIn255, midPointOutputIn255, highlightSub, shadowSub, contrastSub, vividSub
+lusterCamDemo.VideoAlbumThumbnailState	struct	pending, savedImage, savedOrder, resetOrder
+lusterCamDemo.VideoAspectRatio	enum	sixteenByNine, fourByThree
+lusterCamDemo.VideoAspectRatioSelector	struct	settings, availableAspectRatios, onSelect
+lusterCamDemo.VideoAssetWriter	class	outputURL, frameRate, writer, videoInput, audioInput, adaptor, ciContext, outputSize, outputColorSpace, sessionStartTime, recordingTimeline, isFinishing, isAudioFinished, hasAppendedAudio, isAudioInputMarkedFinished, liveMetadata, livePhotoMetadata, openingThumbnail, captureRotationAngle, captureMirrored
+lusterCamDemo.VideoAssetWriterError	enum	unableToStartWriting, unableToAllocatePixelBuffer, unableToAppendVideo, writerFailed, cannotAddVideoInput, cannotAddAudioInput, missingPixelBufferPool
+lusterCamDemo.VideoAudioInterruptionObserver	class	notificationCenter, interruptionObserver, onAudioUnavailable
+lusterCamDemo.VideoAudioRoutingState	struct	generation, suppressionVersion, isActive, isSuppressed
+lusterCamDemo.VideoAudioSessionReactivationState	struct	isRequired
+lusterCamDemo.VideoCaptureAudioController	class	interruptionObserver, requiresReactivation, audioSessionSnapshot
+lusterCamDemo.VideoCaptureAudioRoutingController	class	sessionManager, sampleQueue, graph, audioController, requests, state, includesAudio, isUpdating, input
+lusterCamDemo.VideoCaptureCapabilities	struct	nativeTenBitSDROptions, options, stabilizationLevelsByOption, globalToneMappingSupportedOptions, supportedRecordingWhiteBalanceModes
+lusterCamDemo.VideoCaptureColorProfile	struct	identifier, displayName
+lusterCamDemo.VideoCaptureConfigurationCallbacks	struct	state, willActivate, transition, handleFailure, handleActivationFailure, settleSessionSuspensionAfterConfiguration, notifyVideoSettings
+lusterCamDemo.VideoCaptureConfigurationController	class	sessionManager, sampleQueue, sampleCallbackQueue, graph, audioController, whiteBalance, zoom, processor, callbacks, sampleDelegate, requestedResolution, effectiveResolution, requestedFrameRate, effectiveFrameRate, requestedDynamicRange, effectiveDynamicRange, requestedStabilizationLevel, effectiveStabilizationLevel, requestedISPToneMappingMode, effectiveISPToneMappingMode, requestedRecordingWhiteBalanceMode, effectiveRecordingWhiteBalanceMode, availableFrameRates, activeDevice, audioRouting, captureRotationAngle, currentVideoOrientation
+lusterCamDemo.VideoCaptureCoordinator	class	delegate, previewHandler, sessionManager, fileStore, sampleQueue, captureCallbackQueue, $__lazy_storage_$_sampleDelivery, stateLock, $__lazy_storage_$_zoom, graph, $__lazy_storage_$_whiteBalance, $__lazy_storage_$_recording, processor, $__lazy_storage_$_configuration, $__lazy_storage_$_recovery, $__lazy_storage_$_consumer, stateMachine, stateSnapshot, audioController
+lusterCamDemo.VideoCaptureCoordinatorError	enum	unsupportedVideoFormat, unsupportedCapturePixelFormat, cannotUseInputPriorityPreset, cannotAddVideoInput, cannotAddVideoOutput, cannotAddAudioInput, cannotAddAudioOutput, missingVideoPixelBuffer, missingVideoPipelineSettings, torchUnavailable, missingAudioWriterSettings, whiteBalanceControlUnavailable
+lusterCamDemo.VideoCaptureFeature	class	pinchStartZoomFactor, lensPanelZoomDevice, lensPanelZoomObservation, host, state, modeTransition, content, coordinator, outputMode, outputModePreference, rotation, isCapturingLive, liveRecordingStarted, liveCaptureID, isSavingLive, intervalControlsWereLocked, intervalLockedViews, intervalRequest, liveExportsToAlbum, videoExportsToAlbum, isPreparingPremiumMedia, $__lazy_storage_$_liveSaveCoordinator, isSavingStill, logButton, logFormatSelectionID, pendingVideoLocalSaveCount, $__lazy_storage_$_stillSaveCoordinator, $__lazy_storage_$_saveCoordinator, videoAlbumThumbnailState, previousVideoAlbumImage, displayedVideoAlbumData, pendingVideoOpeningThumbnail, isAwaitingVideoAlbumResult, videoAlbumHasRecordedFrame
+lusterCamDemo.VideoCaptureFormatOption	struct	resolution, frameRate, dynamicRange
+lusterCamDemo.VideoCaptureFrameProcessor	class	hasPublishedFirstPreviewFrame, renderSession, pipelineSettings
+lusterCamDemo.VideoCaptureGraphController	class	videoOutput, audioOutput, outputPixelFormat, rotationLock, portraitAngle, outputDimensionSnapshot, deferredPhotoOutputs, automaticWideColorSnapshot
+lusterCamDemo.VideoCaptureMeta	struct	schemaVersion, mediaType, appCameraCode, appCameraName, createdAt, durationSeconds, width, height, frameRate, captureDynamicRange, hasAudio, hasSourceVideo, isUsingFrontCamera, zoomCoefficient, captureOrientationRawValue, photoLibraryIdentifier, videoEffectRecipe, colorProfile
+lusterCamDemo.VideoCaptureOutputMode	enum	video, still, livePhoto
+lusterCamDemo.VideoCaptureOutputModePreference	struct	defaults
+lusterCamDemo.VideoCaptureRecoveryCallbacks	struct	state, transition, handleFailure, stopRecording, suppressRecordingAudio, refreshVideoConnection, notifyVideoSettings
+lusterCamDemo.VideoCaptureRecoveryController	class	sampleQueue, configuration, graph, audioController, processor, callbacks, isSuspendedBySessionEvent, isSessionRecoveryRequested, pendingSessionSuspensionMessage, isAwaitingRecoveryPreviewFrame, audioSessionReactivationState
+lusterCamDemo.VideoCaptureRotationCoordinator	class	coordinator, legacyCaptureAngle, legacyCallback, observations
+lusterCamDemo.VideoCaptureSampleCallbacks	struct	state, transition, handleFailure, preview, didRenderFirstPreviewFrame, didDropVideoFrames, didDropAudioSamples
+lusterCamDemo.VideoCaptureSampleConsumer	class	stillCapture, processor, recording, configuration, recovery, graph, callbacks, outputClock, clockSession, droppedVideoFrames, droppedAudioSamples
+lusterCamDemo.VideoCaptureSampleDelivery	class	lock, queue, audioCapacity, video, audio, videoDropped, audioOverflow, pendingVideo, videoScheduled, droppedVideo, pendingAudio, overflowReported, generation
+lusterCamDemo.VideoCaptureSaveCoordinator	class	storage, thumbnailGenerator, saveQueue
+lusterCamDemo.VideoCaptureSaveEvent	enum	localSaved, localSaveFailed, thumbnailGenerated, thumbnailGenerationFailed, photoLibraryExported, photoLibraryExportFailed
+lusterCamDemo.VideoCaptureSettingOption	struct	title, imageName, width, isSelected, isAvailable, action
+lusterCamDemo.VideoCaptureSettingSection	struct	title, summary, content
+lusterCamDemo.VideoCaptureSettings	struct	supportedResolutions, supportedAspectRatios, supportedFrameRates, supportedDynamicRanges, supportedStabilizationLevels, supportedISPToneMappingModes, supportedRecordingWhiteBalanceModes, nativeFormatPreference, outputAspectRatio, selectedResolution, selectedFrameRate, selectedDynamicRange, selectedStabilizationLevel, selectedISPToneMappingMode, selectedRecordingWhiteBalanceMode
+lusterCamDemo.VideoCaptureSettingsEditor	class	_settings
+lusterCamDemo.VideoCaptureSettingsView	struct	_param, videoCapabilities, _editor
+lusterCamDemo.VideoCaptureStorage	struct	directoryStore, uniqueIDProvider, stagingIDProvider, metaDataEncoder
+lusterCamDemo.VideoCaptureStorageError	enum	temporaryMovieMissing, temporarySourceMovieMissing, emptyMovie, emptySourceMovie
+lusterCamDemo.VideoCaptureViewController	class	filteredPreviewView, recordingIndicatorLabel, shutterRenderer, liveShutterRenderer, captureModePanel, captureModeLayoutHost, recordingTimer, recordingStartedAt, recordingIndicatorPositionConstraints, recordingIndicatorOrientation, zoomRockerState, zoomRockerHost, captureMaskView, hiddenLensPanel
+lusterCamDemo.VideoCaptureViewState	class	displayedRecordingState, selectedResolution, selectedFrameRate, selectedDynamicRange, selectedStabilizationLevel, selectedISPToneMappingMode, selectedRecordingWhiteBalanceMode, availableFrameRates, pendingFormatSelection, pendingStabilizationLevel, pendingISPToneMappingMode, pendingRecordingWhiteBalanceMode, isTorchOn, stopHapticPending, sessionLifecycleEpoch, runtimeRecoveryIntent
+lusterCamDemo.VideoCaptureWhiteBalanceController	class	sampleQueue, preferenceLock, storedPreviewConfiguration
+lusterCamDemo.VideoDetailsContentController	class	record, posterProvider, previewQueue, imageLoader, previewRequestID, hasLoadedPreview
+lusterCamDemo.VideoDynamicRange	enum	sdr, hlgHDR, appleLog
+lusterCamDemo.VideoDynamicRangeSelector	struct	settings, availableDynamicRanges, onSelect, __selectedDynamicRange
+lusterCamDemo.VideoFileMetadata	struct	createdAt, timeZone, make, model, software, location
+lusterCamDemo.VideoFileMetadata.Location	struct	latitude, longitude, horizontalAccuracy
+lusterCamDemo.VideoFileShareActivityItemSource	class	file
+lusterCamDemo.VideoFilteredPreviewView	class	renderer, rotationAngle, mirrored
+lusterCamDemo.VideoFormatDescriptor	struct	identifier, width, height, frameRates, supportedFrameRates, supportedDynamicRanges, supportedStabilizationLevels, supportsGlobalToneMapping
+lusterCamDemo.VideoFormatDescriptorSelection	struct	descriptor, effectiveResolution, effectiveFrameRate, effectiveDynamicRange, effectiveISPToneMappingMode
+lusterCamDemo.VideoFormatResolverError	enum	unsupportedFrameRate, unsupportedDynamicRange, unsupportedISPToneMappingMode
+lusterCamDemo.VideoFrameRate	enum	fps25, fps30, fps60
+lusterCamDemo.VideoFrameRateSelector	struct	settings, availableFrameRates, onSelect, __selectedFrameRate
+lusterCamDemo.VideoISPToneMappingMode	enum	localAdaptive, global
+lusterCamDemo.VideoISPToneMappingSelector	struct	settings, availableModes, onSelect, __selectedMode
+lusterCamDemo.VideoIntervalCaptureRequest	struct	id, mode, exportsToAlbum
+lusterCamDemo.VideoLUTResource	struct	source, name, fileExtension
+lusterCamDemo.VideoLUTResourceSource	enum	appBundle, pipelineKitBundle
+lusterCamDemo.VideoLUTSelection	enum	none, base, nc, neg
+lusterCamDemo.VideoLUTSelector	struct	settings, onSelect, __selectedLUT
+lusterCamDemo.VideoLensPreference	struct	defaults
+lusterCamDemo.VideoLensPreference.Snapshot	struct	deviceID, deviceType, isFront, factor
+lusterCamDemo.VideoLocalSaveBackgroundTask	class	identifier
+lusterCamDemo.VideoModeBar	struct	_selectedFrameRate, availableFrameRates, displayedFrameRates, onSelect
+lusterCamDemo.VideoOpeningThumbnail	class	request, lock, started, completed, data, observers
+lusterCamDemo.VideoOpeningThumbnail.Request	struct	id, order
+lusterCamDemo.VideoOutputFrameClock	struct	origin, lastIndex, recording
+lusterCamDemo.VideoPipelineSettings	struct	hf20, whiteBalanceOffset, nativeFormatPreference, outputAspectRatio, baseDevelop, lutResource, supportedLUTSelections, selectedLUTSelection
+lusterCamDemo.VideoPipelineSettingsView	struct	_param, colorAvailability, save
+lusterCamDemo.VideoPosterProvider	class	maximumSize, frameGenerator, stateQueue, pendingHandlers
+lusterCamDemo.VideoPosterProviderError	enum	imageUnavailable, jpegEncodingFailed
+lusterCamDemo.VideoPreviewPresentationGate	struct	frame, request, firstEligibleFrame
+lusterCamDemo.VideoPreviewPresentationGate.Ticket	struct	request, frame
+lusterCamDemo.VideoQuickPreviewContentController	class	videoURL, player, looper, preparationTask
+lusterCamDemo.VideoRecordingCallbacks	struct	state, isSuspended, transition, resetDroppedSamples, handleFailure, settleSessionSuspensionAfterConfiguration, didFinishRecording
+lusterCamDemo.VideoRecordingContext	struct	createdAt, cameraCode, cameraName, isUsingFrontCamera, zoomCoefficient, captureOrientationRawValue, captureRotationAngle, captureMirrored, fileMetadata, livePhotoIdentifier, openingThumbnail, videoEffectRecipe, colorProfile, exportsToAlbum
+lusterCamDemo.VideoRecordingController	class	fileStore, sampleQueue, sessionManager, configuration, graph, whiteBalance, callbacks, preparationQueue, preparingWriterURL, warmupGate, stopGate, isAudioSuppressedForRecording, isRecordingStartArmed, pendingStopCompletions, writer, sourceWriter, pendingRecordingURL, pendingSourceRecordingURL, pendingRecordingContext
+lusterCamDemo.VideoRecordingEvent	enum	fail, beginConfiguration, configurationSucceeded, requestStart, firstVideoFrame, requestStop, writerFinished, deactivate
+lusterCamDemo.VideoRecordingFinishAccumulator	class	processedResult, sourceResult, hasDeliveredResults, hasRestoredDevice
+lusterCamDemo.VideoRecordingResult	struct	temporaryURL, temporarySourceURL, createdAt, durationSeconds, effectiveFrameRate, effectiveDynamicRange, outputWidth, outputHeight, hasAudio, cameraCode, cameraName, isUsingFrontCamera, zoomCoefficient, captureOrientationRawValue, fileMetadata, livePhoto, livePhotoMetadata, openingThumbnail, videoEffectRecipe, colorProfile, exportsToAlbum
+lusterCamDemo.VideoRecordingState	enum	failed, inactive, configuring, ready, starting, recording, stopping
+lusterCamDemo.VideoRecordingStateMachine	struct	state
+lusterCamDemo.VideoRecordingStateTransitionError	struct	state, event
+lusterCamDemo.VideoRecordingStopGate	class	lock, stopped
+lusterCamDemo.VideoRecordingTimeline	struct	firstAcceptedTime, lastAcceptedTime
+lusterCamDemo.VideoRecordingWhiteBalanceMode	enum	continuousAuto, lockAtRecordingStart
+lusterCamDemo.VideoRecordingWhiteBalanceSelector	struct	settings, availableModes, onSelect, __selectedMode
+lusterCamDemo.VideoRenderPipelineSession	class	pipeline, texturedPipeline
+lusterCamDemo.VideoRenderPipelineSessionError	enum	resourceNotFound
+lusterCamDemo.VideoResolution	struct	width, height
+lusterCamDemo.VideoResolutionSelector	struct	settings, displayedResolutions, availableResolutions, onSelect
+lusterCamDemo.VideoResolutionTier	enum	uhd4K, fullHD1080, hd720
+lusterCamDemo.VideoResolutionTierSelector	struct	settings, capabilities, onSelect
+lusterCamDemo.VideoRuntimeRecoveryIntent	struct	isPending
+lusterCamDemo.VideoSampleDeliveryError	enum	audioOverflow
+lusterCamDemo.VideoSessionLifecycleEpoch	struct	value
+lusterCamDemo.VideoShareCoordinator	class	
+lusterCamDemo.VideoShareItem	struct	sourceURL, suggestedFilename
+lusterCamDemo.VideoShutterButtonCenterShape	enum	recordCircle, liveCircle, stopSquare
+lusterCamDemo.VideoShutterButtonGeometry	struct	center, ringLineWidth, ringRect, redCircleRect, stopSquareRect, stopSquareCornerRadius
+lusterCamDemo.VideoShutterButtonRenderer	class	fillLayer, ringLayer, currentGeometry, ringProgress, opacity, isVisible, centerShape
+lusterCamDemo.VideoSourceAssetWriter	class	outputURL, selectedCodec, writer, videoInput, audioInput, sessionStartTime, isFinishing, isAudioFinished, isAudioInputMarkedFinished
+lusterCamDemo.VideoSourceAssetWriterError	enum	unableToStartWriting, unableToAppendVideo, writerFailed, missingFormatDescription, noSupportedCodec, cannotAddVideoInput, cannotAddAudioInput
+lusterCamDemo.VideoStabilizationLevel	enum	off, standard, cinematic, cinematicExtended
+lusterCamDemo.VideoStabilizationSelector	struct	settings, availableStabilizationLevels, onSelect, __selectedStabilizationLevel
+lusterCamDemo.VideoTemporaryFileStore	struct	rootDirectory
+lusterCamDemo.VideoThumbnailGenerator	struct	thumbnailMaximumDimension, posterProvider
+lusterCamDemo.VideoThumbnailGeneratorError	enum	imageUnavailable, jpegEncodingFailed
+lusterCamDemo.VideoWriterWarmupGate	class	lock, generation, attemptedKey, pending, isEnabled
+lusterCamDemo.VideoWriterWarmupGate.Ticket	struct	id, generation
+lusterCamDemo.VideoZoomCenterFeedbackState	struct	armedSide, rearmDistance
+lusterCamDemo.VideoZoomController	class	schedule, onError, requestLock, revision, mode, device, originalFactor, preference, cancelObservation
+lusterCamDemo.VideoZoomController.Mode	enum	inactive, ready, recording
+lusterCamDemo.VideoZoomRockerState	class	_isEnabled, onVelocity, centerFeedback
+lusterCamDemo.VideoZoomRockerView	struct	_state, _reduceMotion, __position, __isEditing, __accessibilityPulse, __centerFeedbackState
+lusterCamDemo.ViewController	class	photoOutput, previewLayer, backCamera, frontCamera, duoFrontCameraDirection, isUsingFrontCamera, storedVideoCaptureFeature, photoShutterButtonRenderer, photoFlashButtonImage, captureButton, previewView, filmButton, flashButton, preAndBackButton, timerButton, openRAWButton, processLoading, WBSettingButton, brightnessSettingButton, maxPhotoCapture, lensInfo, albumButton, maxAlbumLoadingMask, maxAlbumLoadingView, mainToolsStack, settingsButton, captureQuickControlsView, $__lazy_storage_$_filmFeatureRegistry, mainMenuFeatureController, previewAspectRatioConstraint, previewWidthConstraint, previewTopConstraint, lastPreviewLayoutBoundsSize, lastPreviewLayoutSafeAreaInsets, lastPreviewLayoutTopAnchorY, lastPreviewLayoutContainerBottomY, isPreviewTopControlGroupsLayoutConfigured, previewTopControlGroupConstraints, isPreviewVerticalControlLayoutConfigured, captureButtonBottomInset, isCaptureModePanelVisible, duoCameraLayout, previewCaptureButtonBottomConstraint, previewMainToolsTopConstraint, previewAlbumTopConstraint, previewFilmTopConstraint, previewInsideControlBottomConstraints, previewProcessLoadingConstraints, currentFilmParam, filmMenuPreviewTransition, filmMenuVideoFrameRequest, filmMenuVideoFramePresented, isFlashOn, backCameraFlashState, isOpenRAWSave, whiteBalanceSheetHost, whiteBalanceSliderState, isWhiteBalanceSetting, isBrightnessSetting, isLensSetting, isTimerSetting, imageProcessor, currentSavingFilmParam, pendingPremiumCapture, isPremiumCapturePurchaseActive, photoPremiumAccess, photoCaptureSnapshots, membershipStateCancellable, screenFlashManager, gridLinesView, levelIndicatorView, levelCrosshairView, meteringAreaView, captureStartTime, levelMotionManager, levelMotionQueue, isLevelMonitoringActive, filteredLevelAngle, levelDisplayEnterThreshold, levelDisplayExitThreshold, isLevelDisplayActive, crosshairDisplayEnterThreshold, crosshairDisplayExitThreshold, isLevelCrosshairActive, filteredCrossOffset, currentCaptureTimestamp, currentCaptureZoomCoefficient, currentCaptureFocalLengthMetadata, pendingM72HighResolutionCaptureSettingsUniqueID, m72DeviceSupportsHighResolutionProRAW, pendingPhotoLibraryIdentifierTimestamp, pendingCaptureLocation, photoInputSwitchRequest, cameraStateRestoreRequest, isConfiguringInitialCamera, photoInputConfigurationGeneration, photoOutputConfigurationRequest, photoOutputConfigurationCompletions, m72PreparedPhotoRequest, isRestoringCameraState, isFocusLocked, toolbarOverlayContainerView, toolbarOverlayHost, toolbarOverlayType, lensBarOrientationState, persistentLensPanelState, persistentLensPanelHost, persistentLensPanelWidthConstraint, persistentLensConfigurations, persistentLensPanelContext, isApplyingPersistentLensSelection, cachedBrightnessValue, displayBrightnessValue, lensFocalLabel, lensMultipleLabel, brightnessLabel, previewCoverPresentation, albumQuickPreviewOverlayView, albumQuickPreviewImageView, albumQuickPreviewLiveController, albumQuickPreviewVideoController, albumQuickPreviewFeedback, albumQuickPreviewTipPresenter, albumQuickPreviewTipCoordinator, hasCompletedConsentSetup, cameraAuthorizationResumeState, lowBatteryIndicator, isPinching, isGestureLayoutLocked, selectedTimerValue, isIntervalCaptureEnabled, intervalCaptureState, trackedPhotoCaptures, intervalCaptureWakeup, intervalCaptureMaskView, intervalCaptureControlsLocked, lastReportedPhotoCaptureFailureID, $__lazy_storage_$_appReviewStore, appReviewOpportunity, appReviewWorkItem, $__lazy_storage_$_countdownManager, countdownManagerInitialized, storedSessionManager, cameraFlipInteractionGate, activeCameraFlipLatencyTracker
+lusterCamDemo.ViewController.ToolbarOverlayType	enum	none, brightness, whiteBalance, lens, timer, video
+lusterCamDemo.VignetteSettings	struct	strength, strengthByEv, centerRadius, featherRadius, cubeName, edgeFalloff
+lusterCamDemo.VolumeButtonCaptureLifecycleState	struct	isInstalled, isCaptureAvailable, isApplicationActive, isCameraReady
+lusterCamDemo.VolumeButtonCaptureManager	class	captureHandler, hostView, captureInteractionAny, lifecycleState
+lusterCamDemo.WhiteBalanceOffsetComp	struct	param, title, onOffsetChanged, __currentWBOffset, __currentTintOffset, __isDragging, __dragStartLocation, __dragAccumulatedOffset, __initialActivePoint, __potentialTapLocation, __isInTapMode, matrixSize, dotSize, matrixHeight, centerIndex, dragThreshold, tapThreshold
+lusterCamDemo.WhiteBalanceOffsetConfig	struct	WBStep, TintStep, currWBOffset, currTintOffset, renderTarget
+lusterCamDemo.WhiteBalanceSliderAutoPresentation	struct	autoTextColor, sliderOpacity, accessibilityValue
+lusterCamDemo.WhiteBalanceSliderOverlay	struct	_value, _isAuto, tint, offset, _displayedIsAuto, rotationDegrees, onClose
+lusterCamDemo.ZoomAnimator	class	duration, isPresenting, originImageView, highResImage
+lusterCamDemo.ZoomCoefficientManager	class	_currentCoefficient
+lusterCamDemo.ZoomableImageScrollView	class	asset, imageView, imageManager, maxRelativeScale, presetImage, zoomStateChanged
+lusterCamDemo.filmParam	struct	name, cameraName, checked, showImg, isDisplay, code, cubeFileName, colorProfileCurrVersion, renderPipelineKind, pipelineKitRecipe, captureConfiguration, videoSettings, videoPipelineSettings, extraFeatures, UIconfig, colorProfiles, iso, scaleFactor, cameraSettings, whiteBalance, whiteTint, brightness, colorMatrixTemp, recoverHight, sharpnessAmount, detailAmount, autoWhiteBalance, isMergeLut, mergeLevelMap, randomTendency, hasGrain, blurAmountLevelMap, flashWhiteBalance, flashWhiteTint, flashWhiteBrightness, flashTargetLevel, flashMergeFactor, leakageSettings, faceAutoEvSettings, colorMatrix, highlightRecoverySettings, dustSettings, ccdNoiseIsDisplay, borderSettings, applyBorderAfterCollage, datePrintSettings, whiteBalanceOffsetSetting, ccdHightSettings, ccdSharpenSettings, ccdResolutionSettings, sampleConfig, blackMistSettings, hdfGradeCode, halationGradeSettings, frameSettings, isEditMode

@@ -1,0 +1,8 @@
+Type	Kind	Stored field or enum case names
+CodingKeys	enum	
+GloamLockedCameraCapture.GloamCameraCaptureContext	struct	
+GloamLockedCameraCapture.GloamCameraCaptureIntent	struct	
+GloamLockedCameraCapture.GloamLockedCameraCapture	struct	
+GloamLockedCameraCapture.GloamLockedCameraCaptureViewFinder	struct	session, __hasRequestedAppLaunch
+ResourceBundleClass	class	
+ResourceBundleClass	class	

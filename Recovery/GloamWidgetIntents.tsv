@@ -1,0 +1,16 @@
+Type	Kind	Stored field or enum case names
+CodingKeys	enum	code, localizationKey, fallbackName, widgetImageName, availability
+GloamWidgetIntents.GloamWidgetCamera	class	
+GloamWidgetIntents.GloamWidgetCameraResolutionResult	class	
+GloamWidgetIntents.IntentHandler	class	
+GloamWidgetIntents.QuickCameraAvailability	enum	released
+GloamWidgetIntents.QuickCameraConfigurationIntent	class	
+GloamWidgetIntents.QuickCameraConfigurationIntentResponse	class	code
+GloamWidgetIntents.QuickCameraConfigurationIntentResponseCode	enum	
+GloamWidgetIntents.QuickCameraDescriptor	struct	code, localizationKey, fallbackName, widgetImageName, availability
+GloamWidgetIntents.SingleQuickCameraConfigurationIntent	class	
+GloamWidgetIntents.SingleQuickCameraConfigurationIntentResponse	class	code
+GloamWidgetIntents.SingleQuickCameraConfigurationIntentResponseCode	enum	
+ResourceBundleClass	class	
+ResourceBundleClass	class	
+__C.CGSize	struct	width, height
