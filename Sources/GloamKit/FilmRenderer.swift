@@ -8,11 +8,13 @@ public final class FilmRenderer: @unchecked Sendable {
     public static let shared = FilmRenderer()
     public let context: CIContext
     private let rgb = CGColorSpace(name: CGColorSpace.sRGB)!
-    private let lock = NSLock()
-    private var tables = [String: ColorCube]()
+    let lock = NSLock()
+    var tables = [String: ColorCube]()
     private var grainTiles = [String: CIImage]()
 
+    let textureCache = NSCache<NSString, CIImage>()
     public init(software: Bool = false) {
+        textureCache.totalCostLimit = 96 * 1024 * 1024
         var options: [CIContextOption: Any] = [.cacheIntermediates: false]
         if software { options[.useSoftwareRenderer] = true }
         context = CIContext(options: options)
@@ -28,7 +30,7 @@ public final class FilmRenderer: @unchecked Sendable {
         return result
     }
 
-    private func tile(_ film: Film) -> CIImage? {
+    func tile(_ film: Film) -> CIImage? {
         let file: String
         switch film.id.split(separator: ".").first {
         case "T3": file = film.id == "T3.400TX" ? "Grain/T3_grain_tx400.jpg" : "Grain/T3_grain2.jpg"
@@ -54,7 +56,7 @@ public final class FilmRenderer: @unchecked Sendable {
         return tile
     }
 
-    private func blend(_ upper: CIImage, over lower: CIImage, amount: Double) -> CIImage {
+    func blend(_ upper: CIImage, over lower: CIImage, amount: Double) -> CIImage {
         if amount <= 0 { return lower }
         if amount >= 1 { return upper.cropped(to: lower.extent) }
         return upper.applyingFilter(
@@ -73,7 +75,9 @@ public final class FilmRenderer: @unchecked Sendable {
             ])
     }
 
-    public func process(_ input: CIImage, recipe r: Recipe, date: Date? = nil, preview: Bool = false) throws
+    public func process(
+        _ input: CIImage, recipe r: Recipe, date: Date? = nil, preview: Bool = false, time: Double = 0
+    ) throws
         -> CIImage
     {
         let frame = r.crop.area(in: input.extent)
@@ -94,19 +98,21 @@ public final class FilmRenderer: @unchecked Sendable {
         }
         let developed = image
         if r.strength > 0 {
-            if let name = f.cube { image = blend(apply(try cube(name), to: image), over: image, amount: 0.58) }
-            image = image.applyingFilter(
-                "CIColorControls", parameters: ["inputSaturation": f.saturation, "inputContrast": f.contrast])
-            let gain = 1 - f.fade
-            let bias = f.fade * 0.45
-            image = image.applyingFilter(
-                "CIColorMatrix",
-                parameters: [
-                    "inputRVector": CIVector(x: gain + f.warmth * 0.115, y: 0, z: 0, w: 0),
-                    "inputGVector": CIVector(x: 0, y: gain, z: 0, w: 0),
-                    "inputBVector": CIVector(x: 0, y: 0, z: gain - f.warmth * 0.104, w: 0),
-                    "inputBiasVector": CIVector(x: bias, y: bias, z: bias, w: 0),
-                ])
+            let table = try stockTable(f)
+            if let name = f.cube,
+                !FileManager.default.fileExists(
+                    atPath: Resources.root.appendingPathComponent("LUTs/" + f.id + ".cube").path),
+                !FileManager.default.fileExists(
+                    atPath: Resources.root.appendingPathComponent("LUTs/" + f.id + ".png").path)
+            {
+                image = blend(apply(try cube(name), to: image), over: image, amount: 0.58)
+                if f.id == "U2.C100", r.temperature < 0 {
+                    image = blend(
+                        apply(try cube("U2C100V2_LowTempAdd"), to: image), over: image, amount: -r.temperature * 0.6
+                    )
+                }
+            }
+            image = apply(table, to: image)
             image = blend(image, over: developed, amount: r.strength)
         }
         if r.shadows != 0 || r.highlights != 0 {
@@ -131,54 +137,23 @@ public final class FilmRenderer: @unchecked Sendable {
         if r.sharpness > 0 {
             image = image.applyingFilter("CISharpenLuminance", parameters: ["inputSharpness": r.sharpness])
         }
-        if r.vignette > 0 {
+        if let vibrance = r.vibrance, vibrance != 0 {
+            image = image.applyingFilter("CIVibrance", parameters: ["inputAmount": vibrance])
+        }
+        if let white = r.whitePoint, let black = r.blackPoint, white != 1 || black != 0 {
+            let slope = 1 / max(0.1, white - black)
+            let v = CIVector(x: -black * slope, y: slope, z: 0, w: 0)
             image = image.applyingFilter(
-                "CIVignette", parameters: ["inputIntensity": r.vignette * 1.8, "inputRadius": 1.5])
+                "CIColorPolynomial",
+                parameters: ["inputRedCoefficients": v, "inputGreenCoefficients": v, "inputBlueCoefficients": v])
         }
-        if r.grain * r.strength > 0, let grain = tile(f) {
-            let scale = max(0.25, short / 1950)
-            let tiled = grain.transformed(by: .init(scaleX: scale, y: scale))
-                .applyingFilter("CIAffineTile").cropped(to: area)
-            let mixed = tiled.applyingFilter("CISoftLightBlendMode", parameters: ["inputBackgroundImage": image])
-            image = blend(mixed, over: image, amount: min(1, f.grain * r.grain * r.strength))
+        image = optics(image, style: r)
+        image = grained(image, style: r, time: time)
+        if !preview {
+            if r.dateStamp, let date { image = imprint(date, style: r, on: image) }
+            if r.border { image = mount(image, style: r) }
         }
-        if r.border {
-            let d = max(1, round(short * 0.028))
-            let inner = area.insetBy(dx: d, dy: d)
-            if inner.width > 0 && inner.height > 0 {
-                image = image.cropped(to: inner).composited(
-                    over: CIImage(color: CIColor(red: 0.97, green: 0.952, blue: 0.91)).cropped(to: area))
-            }
-        }
-        if r.dateStamp, let date, !preview { image = stamp(date, on: image, inset: r.border ? 0.057 : 0.032) }
         return image.cropped(to: area)
-    }
-
-    private func stamp(_ date: Date, on image: CIImage, inset: CGFloat) -> CIImage {
-        let fmt = DateFormatter()
-        fmt.locale = Locale(identifier: "en_US_POSIX"); fmt.dateFormat = "yy  MM  dd"
-        let h = max(12, min(image.extent.width, image.extent.height) * 0.038)
-        let size = CGSize(width: ceil(h * 7), height: ceil(h * 1.6))
-        guard
-            let canvas = CGContext(
-                data: nil, width: Int(size.width), height: Int(size.height), bitsPerComponent: 8,
-                bytesPerRow: 0, space: rgb, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
-        else { return image }
-        let text = NSAttributedString(
-            string: fmt.string(from: date),
-            attributes: [
-                NSAttributedString.Key(kCTFontAttributeName as String): CTFontCreateWithName(
-                    "Menlo-Bold" as CFString, h, nil),
-                NSAttributedString.Key(kCTForegroundColorAttributeName as String): CGColor(
-                    red: 1, green: 0.48, blue: 0.18, alpha: 0.96),
-            ])
-        let line = CTLineCreateWithAttributedString(text)
-        let pad = min(image.extent.width, image.extent.height) * inset
-        canvas.textPosition = .init(x: 0, y: h * 0.35)
-        CTLineDraw(line, canvas)
-        guard let label = canvas.makeImage() else { return image }
-        let pos = image.extent.maxX - pad - CGFloat(CTLineGetTypographicBounds(line, nil, nil, nil))
-        return CIImage(cgImage: label).transformed(by: .init(translationX: pos, y: pad)).composited(over: image)
     }
 
     public func decode(_ data: Data, maxSide: Int? = nil) throws -> CIImage {

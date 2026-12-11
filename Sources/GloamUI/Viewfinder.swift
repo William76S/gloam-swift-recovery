@@ -8,7 +8,7 @@ import PhotosUI
 #endif
 
 extension Color {
-    static let amber = Color(red: 0.98, green: 0.69, blue: 0.30)
+    static let amber = Brand.orange
     static let graphite = Color(white: 0.11)
 }
 
@@ -20,7 +20,7 @@ struct DiskImage: View {
     var body: some View {
         GeometryReader { geo in
             ZStack {
-                Color.graphite
+                if fill { Color.graphite } else { Color.black }
                 if let photo {
                     Image(decorative: photo, scale: 1).resizable()
                         .aspectRatio(contentMode: fill ? .fill : .fit)
@@ -44,23 +44,6 @@ struct DiskImage: View {
     }
 }
 
-struct RoundTool: View {
-    let symbol: String
-    let title: String
-    var active = false
-    let action: () -> Void
-    init(_ symbol: String, _ title: String, active: Bool = false, action: @escaping () -> Void) {
-        self.symbol = symbol; self.title = title; self.active = active; self.action = action
-    }
-    var body: some View {
-        Button(action: action) {
-            Image(systemName: symbol).font(.system(size: 19, weight: .medium))
-                .frame(width: 44, height: 44).contentShape(Circle())
-                .foregroundStyle(active ? Color.amber : Color.white)
-        }.buttonStyle(.plain).accessibilityLabel(title)
-    }
-}
-
 struct Thirds: Shape {
     func path(in r: CGRect) -> Path {
         Path { p in
@@ -72,6 +55,28 @@ struct Thirds: Shape {
     }
 }
 
+enum CameraDial { case exposure, whiteBalance, quick, aperture }
+
+struct CameraGeometry {
+    let width, height, scale, shutterY, toolsY: CGFloat
+    let finder: CGRect
+    init(_ size: CGSize, _ crop: Crop) {
+        width = min(size.width, max(250, size.height * 0.86))
+        height = size.height
+        scale = min(1.1, min(width / 400, height / 855))
+        let design = min(1, scale)
+        shutterY = height - 112 * design
+        toolsY = shutterY - 93 * design
+        let top = max(38, min(91, height * 0.0955))
+        let bottom = toolsY - 46 * design
+        let space = max(90, bottom - top)
+        let ratio = crop.ratio ?? 4 / 3
+        let w = min(width * 0.94, space / ratio * 1.011)
+        let h = min(space, w * ratio)
+        finder = CGRect(x: (size.width - w) / 2, y: top + (space - h) * 0.54, width: w, height: h)
+    }
+}
+
 public struct Viewfinder: View {
     @Environment(\.scenePhase) private var phase
     @ObservedObject private var model: CameraStore
@@ -79,291 +84,460 @@ public struct Viewfinder: View {
     @State private var focusHide: Task<Void, Never>?
     @State private var pinchStart: Double?
     @State private var biasStart: Double?
-    @State private var showEV = false
-
+    @State private var dial: CameraDial?
+    @State private var revealZoom = false
+    @State private var endZoom: Task<Void, Never>?
     public init(model: CameraStore) { self.model = model }
-    public var body: some View {
-        GeometryReader { proxy in
-            let landscape = proxy.size.width > proxy.size.height && proxy.size.height < 550
-            Group {
-                if landscape {
-                    HStack(spacing: 10) {
-                        finder
-                        VStack(spacing: 0) {
-                            top; controls; films; shutterBar
-                        }.frame(width: min(340, proxy.size.width * 0.42))
-                    }
-                } else {
-                    VStack(spacing: 0) {
-                        top
-                        finder
-                        controls
-                        films
-                        shutterBar
-                    }.frame(maxWidth: 720)
+    private var sheetPanel: Binding<Panel?> {
+        Binding(
+            get: { model.selection == .settings || model.selection == .adjust ? model.selection : nil },
+            set: {
+                if $0 == nil && (model.selection == .settings || model.selection == .adjust) {
+                    model.selection = nil
                 }
-            }.frame(maxWidth: .infinity, maxHeight: .infinity)
+            })
+    }
+    public var body: some View {
+        ZStack {
+            CameraBody(
+                model: model, dial: $dial, focusPoint: $focusPoint, pinchStart: $pinchStart, biasStart: $biasStart,
+                revealZoom: $revealZoom, focusHide: $focusHide, endZoom: $endZoom)
+            if model.selection == .cameras {
+                CameraPicker(model: model).background(Color.black.ignoresSafeArea()).transition(
+                    .move(edge: .bottom)
+                ).zIndex(2)
+            }
+            if model.selection == .roll {
+                LibraryView(model: model).background(Color.black.ignoresSafeArea()).transition(.move(edge: .bottom))
+                    .zIndex(3)
+            }
         }
-        .padding(.horizontal, 10).padding(.bottom, 6)
-        .background(Color.black.ignoresSafeArea())
-        .foregroundStyle(.white)
-        .preferredColorScheme(.dark).tint(.amber)
+        .background(Color.black.ignoresSafeArea()).preferredColorScheme(.dark).tint(Brand.orange)
         .onAppear { model.activate() }
-        .onChange(of: phase) { p in
-            if p == .active { model.activate() }
-            if p == .background { model.pause() }
+        .onChange(of: phase) { value in
+            if value == .active { model.activate() }
+            if value == .background { model.pause() }
+        }
+        .onChange(of: model.selection) { panel in
+            dial = nil; model.panelChanged(panel)
         }
         .onOpenURL { model.open($0) }
-        .onChange(of: model.selection) { model.panelChanged($0) }
-        .sheet(item: $model.selection) { panel in
+        #if os(iOS)
+            .fullScreenCover(item: sheetPanel, content: panelContent)
+        #else
+            .sheet(item: sheetPanel, content: panelContent)
+        #endif
+        .animation(.easeInOut(duration: 0.22), value: model.selection)
+    }
+    private func panelContent(_ panel: Panel) -> some View {
+        Group {
+            if panel == .settings { PreferencesView(model: model) } else { QuickAdjustView(model: model) }
+        }.preferredColorScheme(.dark).tint(Brand.orange)
+            #if os(macOS)
+                .frame(minWidth: 480, minHeight: 640)
+            #endif
+    }
+}
+
+private struct CameraBody: View {
+    @ObservedObject var model: CameraStore
+    @Binding var dial: CameraDial?
+    @Binding var focusPoint: CGPoint?
+    @Binding var pinchStart: Double?
+    @Binding var biasStart: Double?
+    @Binding var revealZoom: Bool
+    @Binding var focusHide: Task<Void, Never>?
+    @Binding var endZoom: Task<Void, Never>?
+    private var orange: Color { Brand.orange }
+    private var filmBody: Bool { ["T3", "U2", "G1", "GHALF", "M72"].contains(model.recipe.camera.id) }
+
+    var body: some View {
+        GeometryReader { bounds in
+            let s = bounds.size
+            let g = CameraGeometry(s, model.effective.crop)
+            let d = min(1, g.scale)
+            ZStack(alignment: .bottom) {
+                Color.black
+                finder(size: g.finder.size)
+                    .frame(width: g.finder.width, height: g.finder.height)
+                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .position(x: g.finder.midX, y: g.finder.midY)
+                if dial == .exposure || dial == .whiteBalance {
+                    inlineDial(dial == .whiteBalance).frame(width: g.width * 0.88).position(
+                        x: s.width / 2, y: g.toolsY)
+                } else {
+                    actionRow(width: g.width, scale: d).position(x: s.width / 2, y: g.toolsY)
+                }
+                shutterRow(width: g.width, scale: d).position(x: s.width / 2, y: g.shutterY)
+                if dial == .quick || dial == .aperture {
+                    Color.black.opacity(0.05).contentShape(Rectangle()).onTapGesture { dial = nil }
+                    QuickControls(model: model, dial: $dial).frame(width: min(s.width - 16, 520))
+                        .padding(.bottom, 8).transition(.move(edge: .bottom))
+                }
+            }.frame(width: s.width, height: s.height).clipped()
+        }.ignoresSafeArea(.container).background(.black)
+            .buttonStyle(.plain).foregroundStyle(.white)
+            .animation(.easeInOut(duration: 0.19), value: dial)
+    }
+    private func finder(size: CGSize) -> some View {
+        ZStack {
+            Color(white: 0.095)
             Group {
-                switch panel {
-                case .cameras: CameraPicker(model: model)
-                case .settings: PreferencesView(model: model)
-                case .roll: LibraryView(model: model)
-                case .adjust: QuickAdjustView(model: model)
-                }
-            }.preferredColorScheme(.dark).tint(.amber)
-                #if os(macOS)
-                    .frame(minWidth: 570, minHeight: 620)
-                #endif
-        }
-    }
-
-    private var top: some View {
-        HStack(spacing: 3) {
-            RoundTool(model.flash ? "bolt.fill" : "bolt.slash", "闪光灯", active: model.flash) { model.flash.toggle() }
-                .disabled(!model.canFlash || model.movie || model.options.saveRaw)
-            Menu {
-                ForEach([0, 3, 5, 10, -1], id: \.self) { sec in
-                    Button(sec == -1 ? "每 3 秒一张" : sec == 0 ? "关闭倒计时" : "\(sec) 秒") {
-                        model.delay = sec
-                        if sec == -1 { model.collage = false; model.firstHalf = nil }
-                    }
-                }
-            } label: {
-                HStack(spacing: 2) {
-                    Image(systemName: "timer")
-                    if model.delay != 0 { Text(model.delay < 0 ? "∞" : "\(model.delay)") }
-                }.font(.system(size: 16, weight: .medium)).frame(minWidth: 36, minHeight: 44)
-                    .foregroundStyle(model.delay == 0 ? Color.white : Color.amber)
-            }.disabled(model.movie)
-            Spacer()
-            Button {
-                model.selection = .cameras
-            } label: {
-                HStack(spacing: 6) {
-                    Text(model.recipe.camera.name).font(.system(size: 17, weight: .bold, design: .rounded))
-                    Image(systemName: "chevron.down").font(.caption2.bold())
-                }.padding(.horizontal, 14).frame(height: 36).background(Color.graphite, in: Capsule())
-            }.buttonStyle(.plain).accessibilityLabel("切换相机模拟")
-            Spacer()
-            RoundTool("slider.horizontal.3", "调色") { model.selection = .adjust }
-            RoundTool("gearshape", "相机设置") { model.selection = .settings }
-        }.padding(.vertical, 4).disabled(model.locked)
-    }
-
-    private var finder: some View {
-        GeometryReader { frame in
-            let size = frame.size
-            ZStack {
-                Color(white: 0.045)
-                if let image = model.preview {
-                    let factor = min(size.width / CGFloat(image.width), size.height / CGFloat(image.height))
-                    let w = CGFloat(image.width) * factor, h = CGFloat(image.height) * factor
-                    Image(decorative: image, scale: 1).resizable().frame(width: w, height: h)
-                        .overlay {
-                            if model.options.grid { Thirds().stroke(.white.opacity(0.32), lineWidth: 0.55) }
-                        }
-                        .overlay {
-                            if let p = focusPoint {
-                                Rectangle().stroke(Color.amber, lineWidth: 1.6).frame(width: 62, height: 62)
-                                    .position(p)
-                            }
-                        }
-                        .contentShape(Rectangle())
-                        .gesture(
-                            SpatialTapGesture().onEnded { tap in
-                                guard w > 0, h > 0 else { return }
-                                focusPoint = tap.location
-                                model.focus(CGPoint(x: tap.location.x / w, y: tap.location.y / h))
-                                focusHide?.cancel()
-                                focusHide = Task {
-                                    try? await Task.sleep(nanoseconds: 1_300_000_000);
-                                    if !Task.isCancelled { focusPoint = nil }
-                                }
-                            }
-                        )
-                        .simultaneousGesture(
-                            MagnificationGesture().onChanged { value in
-                                if pinchStart == nil { pinchStart = model.zoom }
-                                model.setZoom((pinchStart ?? 1) * value)
-                            }.onEnded { _ in pinchStart = nil }
-                        )
-                        .simultaneousGesture(
-                            DragGesture(minimumDistance: 18).onChanged { e in
-                                if biasStart == nil { biasStart = model.exposure }
-                                model.setBias((biasStart ?? 0) - e.translation.height / 110)
-                                showEV = true
-                            }.onEnded { _ in
-                                biasStart = nil; showEV = false
-                            })
+                if let frame = model.preview {
+                    Image(decorative: frame, scale: 1).resizable().scaledToFill()
                 } else if model.unavailable == nil {
-                    ProgressView()
+                    Artwork(name: "appCover").frame(width: 190, height: 190)
                 }
-                if let why = model.unavailable {
-                    VStack(spacing: 12) {
-                        Image(systemName: "camera.fill").font(.largeTitle)
-                        Text(why).multilineTextAlignment(.center).font(.callout)
-                        Button("重新连接") { model.prepare() }
-                        #if os(iOS)
-                            Button("系统设置") {
-                                if let url = URL(string: UIApplication.openSettingsURLString) {
-                                    UIApplication.shared.open(url)
-                                }
-                            }
-                        #endif
-                        Button("打开相册") { model.selection = .roll }
-                    }.padding().background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 18))
-                }
-                if model.countdown > 0 {
-                    Text("\(model.countdown)").font(.system(size: 94, weight: .thin)).shadow(radius: 8)
-                }
-                VStack {
-                    if model.recording, let start = model.recordingStarted {
-                        HStack {
-                            Circle().fill(.red).frame(width: 8, height: 8);
-                            Text(start, style: .timer).monospacedDigit()
+            }.frame(width: size.width, height: size.height).clipped()
+                .contentShape(Rectangle())
+                .gesture(
+                    SpatialTapGesture().onEnded { tap in
+                        guard size.width > 0, size.height > 0 else { return }
+                        if dial != nil { dial = nil; return }
+                        focusPoint = tap.location
+                        model.focus(CGPoint(x: tap.location.x / size.width, y: tap.location.y / size.height))
+                        focusHide?.cancel()
+                        focusHide = Task {
+                            try? await Task.sleep(nanoseconds: 1_200_000_000);
+                            if !Task.isCancelled { focusPoint = nil }
                         }
-                        .fixedSize().padding(8).background(.black.opacity(0.6), in: Capsule())
                     }
-                    if let toast = model.toast {
-                        Text(toast).font(.callout).multilineTextAlignment(.center).padding(10).background(
-                            .black.opacity(0.8), in: Capsule())
-                    }
-                    if showEV {
-                        Text(String(format: "EV %+.1f", model.exposure)).monospacedDigit().foregroundStyle(
-                            Color.amber)
+                )
+                .simultaneousGesture(
+                    MagnificationGesture().onChanged { m in
+                        if pinchStart == nil { pinchStart = model.zoom }
+                        zoom((pinchStart ?? 1) * m)
+                    }.onEnded { _ in pinchStart = nil }
+                )
+                .simultaneousGesture(
+                    DragGesture(minimumDistance: 19).onChanged { e in
+                        if abs(e.translation.height) > abs(e.translation.width) {
+                            if biasStart == nil { biasStart = model.exposure }
+                            model.setBias((biasStart ?? 0) - e.translation.height / 110)
+                        }
+                    }.onEnded { e in
+                        if abs(e.translation.width) > 88 && abs(e.translation.height) < 55 && !model.locked {
+                            if e.translation.width < 0 {
+                                model.selection = .cameras
+                            } else {
+                                model.selection = .roll
+                            }
+                        }
+                        biasStart = nil
+                    })
+            if model.options.grid { Thirds().stroke(.white.opacity(0.36), lineWidth: 0.5).allowsHitTesting(false) }
+            if model.options.more.level { LevelGuide().allowsHitTesting(false) }
+            if let focusPoint {
+                Rectangle().stroke(orange, lineWidth: 1.4).frame(width: 62, height: 62).position(focusPoint)
+                    .allowsHitTesting(false)
+            }
+            if model.options.more.zoomFrame && revealZoom && model.zoom > 1 {
+                Rectangle().stroke(.white.opacity(0.75), lineWidth: 1).frame(
+                    width: size.width / model.zoom, height: size.height / model.zoom
+                ).allowsHitTesting(false)
+            }
+            if let problem = model.unavailable { failure(problem) }
+            VStack(spacing: 8) {
+                HStack {
+                    if model.recording, let t = model.recordingStarted {
+                        HStack(spacing: 6) {
+                            Circle().fill(.red).frame(width: 8, height: 8)
+                            Text(t, style: .timer).monospacedDigit().fixedSize()
+                        }.padding(9).background(.black.opacity(0.6), in: Capsule())
+                    } else if model.recipe.camera.id == "M72" {
+                        Button {
+                            model.options.highQuality.toggle()
+                        } label: {
+                            Text("MAX").font(.caption.bold()).foregroundStyle(
+                                model.options.highQuality ? orange : .white
+                            )
+                            .padding(10).background(.black.opacity(0.48), in: Capsule())
+                        }
                     }
                     Spacer()
-                    if model.firstHalf != nil {
-                        Button("重拍第一格") { model.firstHalf = nil }.padding(8).background(
-                            .black.opacity(0.7), in: Capsule())
-                    }
-                    if model.busy { ProgressView().padding(12).background(.black.opacity(0.65), in: Circle()) }
-                }.padding(12)
-            }.frame(width: max(0, size.width), height: max(0, size.height)).clipped()
-        }.clipShape(RoundedRectangle(cornerRadius: 8))
-    }
-
-    private var controls: some View {
-        HStack {
-            Button(model.movie ? "视频" : "照片") { model.changeMode() }
-                .font(.system(size: 14, weight: .semibold)).foregroundStyle(Color.amber).frame(width: 60)
-            Spacer()
-            HStack(spacing: 5) {
-                ForEach([1.0, 2.0, 3.0], id: \.self) { z in
-                    Button {
-                        model.setZoom(z)
-                    } label: {
-                        Text("\(Int(z))×").font(.system(size: 12, weight: .medium, design: .rounded))
-                            .frame(width: 36, height: 32).background(
-                                (abs(model.zoom - z) < 0.08 ? Color.amber.opacity(0.23) : Color.clear),
-                                in: Capsule())
-                    }
+                    capsule.disabled(model.locked)
                 }
-            }.background(Color.graphite, in: Capsule())
-            Spacer()
-            if model.recipe.camera.id == "GHALF" && !model.movie {
-                RoundTool("rectangle.split.2x1", "半格拼图", active: model.collage) {
-                    model.collage.toggle(); model.firstHalf = nil; model.delay = 0
+                if let text = model.toast {
+                    Text(text).font(.footnote).multilineTextAlignment(.center).padding(10).background(
+                        .black.opacity(0.64), in: Capsule())
                 }
-            }
-            Menu {
-                ForEach(Crop.allCases, id: \.self) { c in Button(c.rawValue) { model.recipe.crop = c } }
-            } label: {
-                Text(model.movie ? "16:9" : model.recipe.crop.rawValue).font(.caption.bold()).frame(
-                    width: 56, height: 42)
-            }
-            .disabled(model.movie)
-        }.frame(height: 48).buttonStyle(.plain).disabled(model.locked)
-    }
-
-    private var films: some View {
-        ScrollViewReader { reader in
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 10) {
-                    ForEach(model.recipe.camera.films) { f in
-                        Button {
-                            model.choose(f)
-                        } label: {
-                            VStack(spacing: 4) {
-                                FilmBadge(film: f).frame(width: 63, height: 40).clipShape(
-                                    RoundedRectangle(cornerRadius: 7)
+                Spacer()
+                if model.firstHalf != nil {
+                    Button("Retake first frame") { model.firstHalf = nil }.padding(8).background(
+                        .black.opacity(0.5), in: Capsule())
+                }
+                if model.busy { ProgressView().padding(9).background(.black.opacity(0.54), in: Circle()) }
+                ZStack {
+                    focalPanel(maxWidth: size.width)
+                    HStack {
+                        if !model.movie {
+                            Button {
+                                if model.canRAW && !model.collage {
+                                    model.options.saveRaw.toggle(); if model.options.saveRaw { model.flash = false }
+                                } else {
+                                    model.show(label("camera.format-fallback", "RAW unavailable on this lens"))
+                                }
+                            } label: {
+                                let enabled = model.options.saveRaw && model.canRAW && !model.collage
+                                Text("RAW").font(.system(size: 12, weight: .bold)).tracking(-0.7)
+                                    .overlay {
+                                        if !enabled {
+                                            Rectangle().fill(.white).frame(width: 34, height: 1.55).shadow(
+                                                color: .black, radius: 1
+                                            ).rotationEffect(.degrees(44))
+                                        }
+                                    }
+                                    .foregroundStyle(enabled ? orange : .white).frame(width: 37, height: 37)
+                                    .background(.black.opacity(0.44), in: Circle()).overlay(
+                                        Circle().stroke(.white.opacity(0.10), lineWidth: 0.7))
+                            }.disabled(model.locked)
+                        }
+                        Spacer()
+                        if model.recipe.camera.id == "GHALF" && !model.movie {
+                            Button {
+                                model.collage.toggle(); model.firstHalf = nil; model.delay = 0
+                            } label: {
+                                Image(systemName: "rectangle.split.2x1").foregroundStyle(
+                                    model.collage ? orange : .white
                                 )
-                                .overlay(
-                                    RoundedRectangle(cornerRadius: 7).stroke(
-                                        f.id == model.recipe.filmID ? Color.amber : Color.clear, lineWidth: 1.5))
-                                Text(f.name).font(.system(size: 10, weight: .medium)).lineLimit(1)
-                                    .foregroundStyle(
-                                        f.id == model.recipe.filmID ? Color.amber : .white.opacity(0.72))
-                            }
-                        }.buttonStyle(.plain).id(f.id)
+                                .frame(width: 37, height: 37).background(.black.opacity(0.44), in: Circle())
+                            }.disabled(model.locked)
+                        }
                     }
-                }.padding(2)
-            }.frame(height: 66).disabled(model.locked)
-                .onChange(of: model.recipe.filmID) { id in withAnimation { reader.scrollTo(id, anchor: .center) } }
-                .onAppear { reader.scrollTo(model.recipe.filmID, anchor: .center) }
+                }.padding(.bottom, 8)
+            }.padding(10)
+            if model.countdown > 0 {
+                Text("\(model.countdown)").font(.system(size: 92, weight: .thin)).shadow(radius: 8)
+                    .allowsHitTesting(false)
+            }
+            if biasStart != nil {
+                Text(String(format: "%+.1f", model.exposure)).font(.title3.monospacedDigit()).padding(8).background(
+                    .black.opacity(0.6), in: Capsule()
+                ).allowsHitTesting(false)
+            }
         }
     }
-    private var shutterBar: some View {
+    private func failure(_ message: String) -> some View {
+        VStack(spacing: 12) {
+            Image(systemName: "camera.fill").font(.title2)
+            Text(message).multilineTextAlignment(.center).font(.callout)
+            Button("Retry") { model.prepare() }.foregroundStyle(orange)
+            #if os(iOS)
+                Button(label("settings.title", "Settings")) {
+                    if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
+                }
+            #endif
+        }.padding(18).background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 18)).padding(18)
+    }
+    private var capsule: some View {
+        HStack(spacing: 0) {
+            Button {
+                model.delay = model.delay == 0 ? 3 : model.delay == 3 ? 10 : 0
+            } label: {
+                TimerSymbol(delay: model.delay, size: 18).frame(width: 40, height: 38)
+            }.accessibilityLabel(label("camera.quick-setting.timer", "Timer"))
+            Button {
+                dial = .aperture
+            } label: {
+                Image(systemName: "camera.aperture").foregroundStyle(model.aperture == nil ? .white : orange).frame(
+                    width: 40, height: 38)
+            }.accessibilityLabel(label("camera.aperture.title", "Lens Aperture"))
+            Button {
+                dial = .quick
+            } label: {
+                VStack(spacing: 3) {
+                    ForEach(0..<2, id: \.self) { _ in
+                        HStack(spacing: 1.75) {
+                            ForEach(0..<3, id: \.self) { _ in Circle().fill(.white).frame(width: 4.35, height: 4.35)
+                            }
+                        }
+                    }
+                }.frame(width: 40, height: 38).contentShape(Rectangle())
+            }.accessibilityLabel(label("settings.title", "Settings"))
+        }.font(.system(size: 18, weight: .medium)).padding(.horizontal, 4)
+            .background(.black.opacity(0.43), in: Capsule()).overlay(
+                Capsule().strokeBorder(.white.opacity(0.09), lineWidth: 0.7))
+    }
+    private func zoom(_ z: Double) {
+        guard !model.recording || (z < 1) == (model.zoom < 1) else { return }
+        model.setZoom(z)
+        revealZoom = true; endZoom?.cancel()
+        endZoom = Task {
+            try? await Task.sleep(nanoseconds: 900_000_000); if !Task.isCancelled { revealZoom = false }
+        }
+    }
+    private func focalPanel(maxWidth: CGFloat) -> some View {
+        let points = [13, 24, 35, 50, 100].filter { value in
+            if value == 13 { return model.supportsWide && !model.front }
+            return value == 24 || Double(value) / 24 <= model.maxZoom + 0.17
+        }
+        let selected = points.min { abs(Double($0) - 24 * model.zoom) < abs(Double($1) - 24 * model.zoom) }
+        let w = max(26, min(37, (maxWidth - 126) / CGFloat(max(1, points.count))))
+        return HStack(spacing: 0) {
+            ForEach(points, id: \.self) { mm in
+                Button {
+                    zoom(mm == 13 ? 0.5 : mm == 100 ? 4.0 : Double(mm) / 24)
+                } label: {
+                    VStack(spacing: 0) {
+                        Text("\(mm)").font(.system(size: 14, weight: .medium)).monospacedDigit()
+                        if [13, 24, 100].contains(mm) {
+                            Text(mm == 13 ? ".5x" : mm == 24 ? "1x" : "4x").font(.system(size: 9, weight: .medium))
+                        }
+                    }.frame(width: w, height: 36).foregroundStyle(selected == mm ? orange : .white)
+                        .background(selected == mm ? Color.black.opacity(0.58) : .clear, in: Capsule())
+                }.accessibilityLabel("\(mm) mm")
+            }
+        }.padding(.horizontal, 3).padding(.vertical, 1).background(.black.opacity(0.40), in: Capsule())
+            .overlay(Capsule().strokeBorder(.white.opacity(0.10), lineWidth: 0.6))
+    }
+    private func actionRow(width: CGFloat, scale: CGFloat) -> some View {
+        let count: CGFloat = filmBody ? 3 : 4
+        let slot = (width - 40) / count
+        let diameter = 48 * max(0.87, scale)
+        return HStack(spacing: 0) {
+            if !filmBody {
+                Button {
+                    dial = .whiteBalance
+                } label: {
+                    VStack(spacing: 1) {
+                        Artwork(name: "WhiteBalanceThermometer").frame(width: 18, height: 19)
+                        Text(
+                            abs(model.recipe.temperature) < 0.01
+                                ? label("camera.aperture.auto", "Auto")
+                                : String(format: "%.0f", 5500 + model.recipe.temperature * 2300)
+                        ).font(.system(size: 10, weight: .semibold))
+                    }.circleButton(diameter)
+                }.frame(width: slot)
+            }
+            Button {
+                dial = .exposure
+            } label: {
+                VStack(spacing: 1) {
+                    Image(systemName: "sun.max.fill").font(.system(size: 18))
+                    Text(String(format: "%.1f", model.exposure)).font(.system(size: 10, weight: .semibold))
+                }.circleButton(diameter)
+            }.frame(width: slot)
+            Button {
+                if model.canFlash && !model.movie {
+                    model.flash.toggle(); if model.flash { model.options.saveRaw = false }
+                } else {
+                    model.show(label("camera.format-fallback", "Unavailable on this lens"))
+                }
+            } label: {
+                Image(systemName: "bolt.fill").font(.system(size: 22)).foregroundStyle(
+                    model.flash ? orange : .white
+                ).circleButton(diameter)
+            }.frame(width: slot).disabled(model.locked)
+            Button {
+                model.flip()
+            } label: {
+                Image(systemName: "camera.rotate.fill").font(.system(size: 21)).circleButton(diameter)
+            }.frame(width: slot).disabled(model.locked)
+        }
+    }
+    private func inlineDial(_ wb: Bool) -> some View {
+        HStack(spacing: 22) {
+            VStack(alignment: .leading, spacing: 5) {
+                HStack {
+                    Text(
+                        wb
+                            ? label("settings.preserve.white-balance", "White Balance")
+                            : label("camera.exposure.label", "Exposure"))
+                    Text(
+                        wb
+                            ? String(format: "%.0f K", 5500 + model.recipe.temperature * 2300)
+                            : String(format: "%.1f", model.exposure)
+                    ).foregroundStyle(.blue).bold()
+                }.font(.system(size: 15))
+                ExposureRail(
+                    value: wb
+                        ? $model.recipe.temperature : Binding(get: { model.exposure }, set: { model.setBias($0) }),
+                    limit: wb ? 1 : 2)
+            }
+            Button {
+                dial = nil
+            } label: {
+                Image(systemName: "checkmark").font(.title3).circleButton(49)
+            }
+        }
+    }
+    private func shutterRow(width: CGFloat, scale: CGFloat) -> some View {
         HStack {
             Button {
                 model.selection = .roll
             } label: {
                 Group {
                     if let shot = model.shots.first {
-                        DiskImage(url: model.roll.preview(shot))
+                        DiskImage(url: model.roll.preview(shot)).clipShape(RoundedRectangle(cornerRadius: 10))
                     } else {
-                        Image(systemName: "photo.on.rectangle").font(.title2)
+                        Image(systemName: "photo.fill").font(.system(size: 17))
                     }
-                }.frame(width: 52, height: 52).background(Color.graphite).clipShape(
-                    RoundedRectangle(cornerRadius: 10))
-            }.disabled(model.locked).accessibilityLabel("相册")
+                }.frame(width: 70 * scale, height: 70 * scale).contentShape(Rectangle())
+            }.accessibilityLabel("Photos").disabled(model.locked)
             Spacer()
             Button {
                 model.shutter()
             } label: {
                 ZStack {
-                    Circle().stroke(.white, lineWidth: 3).frame(width: 74, height: 74)
+                    Circle().strokeBorder(.white, lineWidth: 1.65).frame(width: 80 * scale, height: 80 * scale)
                     if model.recording || model.repeating || model.countdown > 0 {
                         RoundedRectangle(cornerRadius: 6).fill(.red).frame(width: 30, height: 30)
                     } else {
-                        Circle().fill(model.movie ? Color.red : Color.white).frame(width: 62, height: 62)
+                        Circle().fill(model.movie ? Color.red : .white).frame(
+                            width: 73.5 * scale, height: 73.5 * scale)
                     }
-                }.frame(width: 84, height: 84)
-            }.disabled(!model.ready || (model.busy && !model.repeating)).accessibilityLabel(
-                model.recording ? "停止录制" : model.movie ? "开始录制" : "拍照")
+                }
+            }.disabled(!model.ready || (model.busy && !model.repeating))
+                .accessibilityLabel(model.recording ? "Stop" : model.movie ? "Record" : "Capture")
             Spacer()
-            RoundTool("arrow.triangle.2.circlepath.camera", "切换前后镜头") { model.flip() }
-                .frame(width: 52, height: 52).background(Color.graphite, in: Circle()).disabled(model.locked)
-        }.padding(.horizontal, 30).padding(.vertical, 6).buttonStyle(.plain)
+            Button {
+                model.selection = .cameras
+            } label: {
+                Artwork(name: model.recipe.camera.artwork).frame(width: 70 * scale, height: 70 * scale)
+                    .contentShape(Rectangle())
+            }.disabled(model.locked).accessibilityLabel(
+                label("camera.film.current", "Current camera") + " " + model.recipe.camera.name)
+        }.frame(width: width - 50 * scale).contextMenu {
+            Button(model.movie ? "Photo" : "Video") { if !model.locked { model.changeMode() } }
+            Button("Adjust") { if !model.locked { model.selection = .adjust } }
+        }
     }
 }
 
-struct FilmBadge: View {
-    let film: Film
+struct TimerSymbol: View {
+    var delay: Int
+    var size: CGFloat
     var body: some View {
-        if let url = Resources.image(film.artwork) {
-            DiskImage(url: url, maxSize: 220)
-        } else {
-            LinearGradient(
-                colors: [
-                    Color(hue: (film.warmth + 1.0) * 0.33, saturation: film.saturation * 0.48, brightness: 0.90),
-                    Color(hue: 0.63, saturation: 0.56, brightness: 0.24),
-                ], startPoint: .topLeading, endPoint: .bottomTrailing
-            )
-            .overlay(Image(systemName: "film").foregroundStyle(.white.opacity(0.72)))
-        }
+        Image(systemName: "timer").font(.system(size: size, weight: .semibold))
+            .overlay(alignment: .bottomTrailing) {
+                if delay != 0 {
+                    Text(delay < 0 ? "∞" : "\(delay)").font(.system(size: size * 0.55, weight: .bold)).offset(
+                        x: 3, y: 3
+                    )
+                    .shadow(color: .black, radius: 2)
+                }
+            }.foregroundStyle(delay == 0 ? Color.white : Brand.orange)
+    }
+}
+struct ExposureRail: View {
+    @Binding var value: Double
+    let limit: Double
+    var body: some View {
+        GeometryReader { g in
+            let run = max(1, g.size.width - 16)
+            Capsule().fill(Color(white: 0.15)).frame(height: 21)
+                .overlay(alignment: .leading) {
+                    Capsule().fill(.white).frame(width: 16, height: 25).offset(
+                        x: run * (value + limit) / (limit * 2))
+                }
+                .frame(height: 27).contentShape(Rectangle())
+                .gesture(
+                    DragGesture(minimumDistance: 0).onChanged { e in
+                        let position = min(1, max(0, (e.location.x - 8) / run))
+                        let amount = position * limit * 2 - limit
+                        value = (amount * 20).rounded() / 20
+                    }
+                ).onTapGesture(count: 2) { value = 0 }
+        }.frame(height: 27)
     }
 }

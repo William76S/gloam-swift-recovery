@@ -4,6 +4,7 @@ import Foundation
 
 public struct CaptureOptions: Equatable, Sendable {
     public var front = false
+    public var ultrawide = false
     public var mirror = true
     public var video = false
     public var sound = false
@@ -13,6 +14,7 @@ public struct CaptureOptions: Equatable, Sendable {
     public init() {}
 }
 public enum CameraEvent {
+    case capabilities(wide: Bool, maximum: Double, choices: [Float], actual: Float, silent: Bool)
     case started(raw: Bool, flash: Bool)
     case frame(CGImage)
     case photo(Data, raw: Data?)
@@ -92,6 +94,26 @@ public final class CameraSessionManager: NSObject, @unchecked Sendable {
     }
     private func emitReady(_ options: CaptureOptions) {
         #if os(iOS)
+            var values: [Float] = []
+            var silent = false
+            if #available(iOS 18.0, *) { silent = !options.video && photos.isShutterSoundSuppressionSupported }
+            #if compiler(>=6.4)
+                if #available(iOS 27.0, *), let device, device.deviceType == .builtInWideAngleCamera {
+                    values = device.activeFormat.recommendedLensApertureStops.map {
+                        Float(truncating: $0 as NSNumber)
+                    }
+                }
+            #endif
+            let wide =
+                !options.front
+                && AVCaptureDevice.default(.builtInUltraWideCamera, for: .video, position: .back) != nil
+            emit(
+                .capabilities(
+                    wide: wide,
+                    maximum: options.ultrawide ? 6 : min(8, Double(device?.maxAvailableVideoZoomFactor ?? 1)),
+                    choices: values, actual: device?.lensAperture ?? 0, silent: silent))
+        #endif
+        #if os(iOS)
             emit(
                 .started(
                     raw: !options.video && !photos.availableRawPhotoPixelFormatTypes.isEmpty,
@@ -104,7 +126,8 @@ public final class CameraSessionManager: NSObject, @unchecked Sendable {
     private func configure(_ o: CaptureOptions) throws {
         #if os(iOS)
             let source = AVCaptureDevice.default(
-                .builtInWideAngleCamera, for: .video, position: o.front ? .front : .back)
+                (o.ultrawide && !o.front) ? .builtInUltraWideCamera : .builtInWideAngleCamera, for: .video,
+                position: o.front ? .front : .back)
         #else
             let source = AVCaptureDevice.default(for: .video)
         #endif
@@ -117,7 +140,10 @@ public final class CameraSessionManager: NSObject, @unchecked Sendable {
         guard session.canAddInput(input) else { throw CameraProblem.noCamera }
         session.addInput(input)
         device = source
-        let preset: AVCaptureSession.Preset = o.video ? .hd1920x1080 : .photo
+        let preset: AVCaptureSession.Preset =
+            o.video
+            ? (o.highQuality && session.canSetSessionPreset(.hd4K3840x2160) ? .hd4K3840x2160 : .hd1920x1080)
+            : .photo
         session.sessionPreset = session.canSetSessionPreset(preset) ? preset : .high
         if o.video && o.sound && AVCaptureDevice.authorizationStatus(for: .audio) == .authorized,
             let mic = AVCaptureDevice.default(for: .audio), let audio = try? AVCaptureDeviceInput(device: mic),
@@ -176,7 +202,23 @@ public final class CameraSessionManager: NSObject, @unchecked Sendable {
     public func setZoom(_ value: CGFloat) {
         #if os(iOS)
             setDevice { d in
-                d.videoZoomFactor = max(d.minAvailableVideoZoomFactor, min(d.maxAvailableVideoZoomFactor, value))
+                let adjusted = d.deviceType == .builtInUltraWideCamera ? value * 2 : value
+                d.videoZoomFactor = max(d.minAvailableVideoZoomFactor, min(d.maxAvailableVideoZoomFactor, adjusted))
+            }
+        #endif
+    }
+    public func aperture(_ value: Float?) {
+        #if os(iOS) && compiler(>=6.4)
+            if #available(iOS 27.0, *) {
+                setDevice { d in
+                    let f = value ?? AVCaptureDevice.autoLensAperture
+                    let t = AVCaptureDevice.autoExposureDuration
+                    let iso = AVCaptureDevice.autoISO
+                    guard d.isExposureModeSupported(.custom),
+                        d.activeFormat.supportsExposureModeCustom(lensAperture: f, duration: t, iso: iso)
+                    else { return }
+                    d.setExposureModeCustom(lensAperture: f, duration: t, iso: iso, completionHandler: nil)
+                }
             }
         #endif
     }
@@ -188,7 +230,7 @@ public final class CameraSessionManager: NSObject, @unchecked Sendable {
             }
         #endif
     }
-    public func shutter(raw: Bool, flash: Bool, highQuality: Bool) {
+    public func shutter(raw: Bool, flash: Bool, highQuality: Bool, silent: Bool = false) {
         control.async { [self] in
             guard session.isRunning, selected?.video == false, pending == nil,
                 photos.connection(with: .video) != nil
@@ -205,6 +247,9 @@ public final class CameraSessionManager: NSObject, @unchecked Sendable {
                 }
                 if flash, !raw, device?.hasFlash == true, photos.supportedFlashModes.contains(.on) {
                     settings.flashMode = .on
+                }
+                if #available(iOS 18.0, *), silent, photos.isShutterSoundSuppressionSupported {
+                    settings.isShutterSoundSuppressionEnabled = true
                 }
                 settings.photoQualityPrioritization = raw ? .speed : (highQuality ? .quality : .balanced)
                 let format = device?.activeFormat.supportedMaxPhotoDimensions ?? []
@@ -257,7 +302,7 @@ extension CameraSessionManager: AVCaptureVideoDataOutputSampleBufferDelegate {
             let scale = min(1, 1080 / max(source.extent.width, source.extent.height))
             let input = source.transformed(by: .init(scaleX: scale, y: scale))
             let r = FilmRenderer.shared
-            let preview = (try? r.process(input, recipe: recipe, preview: true)) ?? input
+            let preview = (try? r.process(input, recipe: recipe, preview: true, time: t)) ?? input
             if let image = try? r.cgImage(preview) { emit(.frame(image)) }
         }
     }

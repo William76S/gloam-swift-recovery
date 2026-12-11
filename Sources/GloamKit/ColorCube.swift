@@ -6,6 +6,7 @@ public struct ColorCube: Sendable {
     public let dimension: Int
     public let rgba: Data
 
+    init(dimension: Int, rgba: Data) { self.dimension = dimension; self.rgba = rgba }
     public init(file: URL) throws {
         let raw = try Data(contentsOf: file, options: .mappedIfSafe)
         guard raw.count <= 40_000_000, let str = String(data: raw, encoding: .utf8) else {

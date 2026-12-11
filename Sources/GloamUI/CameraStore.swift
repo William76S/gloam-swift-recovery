@@ -1,12 +1,13 @@
 import SwiftUI
 import AVFoundation
 import Photos
+import CoreLocation
 #if SWIFT_PACKAGE
     import GloamKit
 #endif
 
 struct Preferences: Codable {
-    var grid = true
+    var grid = false
     var mirror = true
     var keepOriginal = true
     var exportToPhotos = false
@@ -15,7 +16,22 @@ struct Preferences: Codable {
     var sound = false
     var newestFirst = true
     var hiddenCameras = Set<String>()
+    var extras: CameraPreferences?
+    var more: CameraPreferences {
+        get { extras ?? CameraPreferences() }
+        set { extras = newValue }
+    }
     var lastFilms = [String: String]()
+}
+
+struct CameraPreferences: Codable {
+    var silent = false
+    var level = false
+    var zoomFrame = false
+    var location = false
+    var preserveZoom = true
+    var preserveExposure = true
+    var preserveWB = true
 }
 
 enum Panel: String, Identifiable {
@@ -33,6 +49,7 @@ public final class CameraStore: ObservableObject {
     }
     @Published var options: Preferences {
         didSet {
+            if oldValue.more.location != options.more.location { geo.refresh(options.more.location && active) }
             if let data = try? JSONEncoder().encode(options) { defaults.set(data, forKey: "Gloam.options.v1") }
         }
     }
@@ -57,7 +74,18 @@ public final class CameraStore: ObservableObject {
     @Published var collage = false
     @Published var firstHalf: Data?
     @Published var recordingStarted: Date?
+    @Published var favorites: Set<UUID> = [] {
+        didSet { defaults.set(favorites.map(\.uuidString), forKey: "Gloam.favorites.v1") }
+    }
+    @Published var aperture: Float?
+    @Published var currentStop: Float = 0
+    @Published var stops = [Float]()
+    @Published var canSilent = false
+    @Published var supportsWide = false
+    @Published var maxZoom: Double = 6
     let roll = PhotoRoll()
+    private let geo = GeoStamp()
+    private var currentCoordinate: CLLocation?
     private let defaults: UserDefaults
     private var timer: Task<Void, Never>?
     private var messageTimer: Task<Void, Never>?
@@ -69,10 +97,10 @@ public final class CameraStore: ObservableObject {
     }
     var effective: Recipe {
         var r = recipe
-        if movie { r.dateStamp = false; r.crop = .full }
+        if movie { r.dateStamp = false }
         return r
     }
-    var available: [CameraStyle] { Catalog.cameras.filter { !options.hiddenCameras.contains($0.id) } }
+    var available: [CameraStyle] { CameraStyle.menuOrder.filter { !options.hiddenCameras.contains($0.id) } }
     var locked: Bool { busy || recording || countdown > 0 || repeating }
     var visibleShots: [Shot] { options.newestFirst ? shots : Array(shots.reversed()) }
 
@@ -80,14 +108,27 @@ public final class CameraStore: ObservableObject {
         self.defaults = defaults
         let json = JSONDecoder()
         let saved = defaults.data(forKey: "Gloam.recipe.v1").flatMap { try? json.decode(Recipe.self, from: $0) }
-        var r = saved ?? Recipe()
+        var r = saved ?? Recipe.initial(for: Catalog.style("T3"))
         r.filmID = r.film.id
+        if r.crop == .full && !defaults.bool(forKey: "Gloam.restoredGeometry") {
+            r.crop = Recipe.initial(for: r.camera).crop
+        }
+        if !defaults.bool(forKey: "Gloam.restoredGeometry") {
+            defaults.set(true, forKey: "Gloam.restoredGeometry")
+            if let data = try? JSONEncoder().encode(r) { defaults.set(data, forKey: "Gloam.recipe.v1") }
+        }
         recipe = r
         var settings =
             defaults.data(forKey: "Gloam.options.v1").flatMap { try? json.decode(Preferences.self, from: $0) }
             ?? Preferences()
         settings.hiddenCameras.remove(r.camera.id)
         options = settings
+        favorites = Set(
+            (defaults.stringArray(forKey: "Gloam.favorites.v1") ?? []).compactMap(UUID.init(uuidString:)))
+        if settings.more.preserveZoom { zoom = max(0.5, defaults.object(forKey: "Gloam.zoom") as? Double ?? 1) }
+        if settings.more.preserveExposure { exposure = defaults.double(forKey: "Gloam.exposure") }
+        if !settings.more.preserveWB { recipe.tint = 0; recipe.temperature = 0 }
+        movie = r.camera.id == "HF20"
     }
     func show(_ text: String) {
         messageTimer?.cancel()
@@ -100,14 +141,15 @@ public final class CameraStore: ObservableObject {
     func activate() {
         guard !active else { return }
         active = true
+        if options.more.location { geo.refresh(true) }
         reload()
-        if selection != .roll { prepare() }
+        if selection != .roll && selection != .cameras { prepare() }
     }
     func pause() {
-        active = false; cancelTimer(); startup?.cancel(); engine.stop(); ready = false
+        active = false; geo.refresh(false); cancelTimer(); startup?.cancel(); engine.stop(); ready = false
     }
     func panelChanged(_ panel: Panel?) {
-        if panel == .roll {
+        if panel == .roll || panel == .cameras {
             startup?.cancel(); engine.stop(); ready = false
         } else if panel == nil && active && !recording {
             prepare()
@@ -123,6 +165,12 @@ public final class CameraStore: ObservableObject {
             guard granted else { self.unavailable = CameraProblem.noPermission.localizedDescription; return }
             var opt = CaptureOptions()
             opt.video = self.movie
+            #if os(iOS)
+                opt.ultrawide =
+                    self.zoom < 1 && !self.front
+                    && AVCaptureDevice.default(.builtInUltraWideCamera, for: .video, position: .back) != nil
+            #endif
+            opt.highQuality = self.movie && self.recipe.retroVideo == false
             opt.front = self.front
             opt.mirror = self.options.mirror
             if opt.video && self.options.sound {
@@ -134,23 +182,46 @@ public final class CameraStore: ObservableObject {
             self.engine.start(opt)
         }
     }
+    func favorite(_ shot: Shot) {
+        if !favorites.insert(shot.id).inserted { favorites.remove(shot.id) }
+    }
     func choose(_ film: Film) {
         guard !locked else { return }
-        let id = Catalog.camera(for: film).id
-        if film.id != recipe.filmID { firstHalf = nil }
-        options.lastFilms[id] = film.id
-        options.hiddenCameras.remove(id)
+        let style = Catalog.camera(for: film)
+        if style.id != recipe.camera.id { switchTo(style) }
+        if recipe.filmID != film.id { firstHalf = nil }
+        options.lastFilms[style.id] = film.id
         recipe.filmID = film.id
-        if id != "GHALF" { collage = false }
     }
     func switchTo(_ camera: CameraStyle) {
-        if let f = camera.films.first(where: { $0.id == options.lastFilms[camera.id] }) ?? camera.films.first {
-            choose(f)
+        guard !locked else { return }
+        options.hiddenCameras.remove(camera.id)
+        guard camera.id != recipe.camera.id else { return }
+        if let saved = try? JSONEncoder().encode(recipe) {
+            defaults.set(saved, forKey: "Gloam.perCamera." + recipe.camera.id)
         }
-        selection = nil
+        let cached = defaults.data(forKey: "Gloam.perCamera." + camera.id).flatMap {
+            try? JSONDecoder().decode(Recipe.self, from: $0)
+        }
+        var next = Recipe.initial(for: camera)
+        if let cached, cached.camera.id == camera.id {
+            next = cached
+        } else if let previous = camera.films.first(where: { $0.id == options.lastFilms[camera.id] }) {
+            next.filmID = previous.id
+        }
+        recipe = next
+        flash = false; collage = false; firstHalf = nil; delay = 0
+        movie = camera.id == "HF20"
+        engine.update(effective)
+        if active && selection == nil { prepare() }
     }
     func open(_ url: URL) {
-        if let film = Catalog.link(url), !locked { selection = nil; choose(film) }
+        guard !locked else { return }
+        if let camera = Catalog.cameras.first(where: { $0.id == url.lastPathComponent }), Catalog.link(url) != nil {
+            switchTo(camera); selection = nil
+        } else if let film = Catalog.link(url) {
+            choose(film); selection = nil
+        }
     }
     func changeMode() {
         guard !locked else { return }
@@ -165,12 +236,20 @@ public final class CameraStore: ObservableObject {
         preview = nil; prepare()
     }
     func setZoom(_ value: Double) {
-        zoom = min(6, max(1, value))
-        engine.setZoom(zoom)
+        let oldWide = zoom < 1
+        zoom = min(maxZoom, max(supportsWide && !front ? 0.5 : 1, value))
+        defaults.set(zoom, forKey: "Gloam.zoom")
+        if oldWide != (zoom < 1), !recording && !busy { prepare() } else { engine.setZoom(zoom) }
+
     }
     func setBias(_ value: Double) {
         exposure = min(2, max(-2, value))
         engine.bias(Float(exposure))
+        defaults.set(exposure, forKey: "Gloam.exposure")
+    }
+    func setStop(_ value: Float?) {
+        guard let value else { aperture = nil; engine.aperture(nil); return }
+        if stops.contains(value) { aperture = value; engine.aperture(value) }
     }
     func focus(_ point: CGPoint) {
         engine.focus(at: CGPoint(x: point.y, y: front && options.mirror ? point.x : 1 - point.x))
@@ -205,17 +284,24 @@ public final class CameraStore: ObservableObject {
             guard let self, !Task.isCancelled, self.active, self.ready else { return }
             self.countdown = 0; self.busy = true
             self.captureRecipe = self.effective
+            self.currentCoordinate = self.options.more.location ? self.geo.snapshot : nil
+            if self.options.more.location { self.geo.refresh(true) }
             self.engine.shutter(
                 raw: self.canRAW && self.options.saveRaw && !self.collage, flash: self.flash,
-                highQuality: self.options.highQuality)
+                highQuality: self.options.highQuality, silent: self.options.more.silent)
         }
     }
     private func handle(_ event: CameraEvent) {
         switch event {
+        case .capabilities(let wide, let maximum, let choices, let actual, let silent):
+            supportsWide = wide; maxZoom = maximum; stops = choices; currentStop = actual; canSilent = silent
+            if let aperture, !choices.contains(aperture) { self.aperture = nil }
+            if !wide && zoom < 1 { zoom = 1 }
+            zoom = min(zoom, maximum)
         case .started(let raw, let flash):
             ready = true; canRAW = raw; canFlash = flash; unavailable = nil
-            engine.setZoom(zoom); engine.bias(Float(exposure))
-        case .frame(let image): if active && selection != .roll { preview = image }
+            engine.setZoom(zoom); engine.bias(Float(exposure)); if !stops.isEmpty { engine.aperture(aperture) }
+        case .frame(let image): if active && selection != .roll && selection != .cameras { preview = image }
         case .unavailable(let why): unavailable = why; ready = false; busy = false; cancelTimer()
         case .problem(let why): busy = false; cancelTimer(); show(why)
         case .recording(let value):
@@ -241,23 +327,27 @@ public final class CameraStore: ObservableObject {
                         photo: data, recipe: style, keepOriginal: options.keepOriginal,
                         firstFrame: firstHalf, raw: raw, quality: options.highQuality ? 0.99 : 0.94)
                     firstHalf = nil
-                    await finish(shot)
+                    await finish(shot, location: currentCoordinate)
+                    currentCoordinate = nil
                 } catch { cancelTimer(); show(error.localizedDescription) }
             }
         }
     }
-    func finish(_ shot: Shot) async {
+    func finish(_ shot: Shot, location: CLLocation? = nil) async {
         shots.removeAll { $0.id == shot.id }
         shots.insert(shot, at: 0)
-        if options.exportToPhotos { await export(shot) }
+        if options.exportToPhotos { await export(shot, location: location) }
     }
-    func export(_ shot: Shot) async {
+    func export(_ shot: Shot, location: CLLocation? = nil) async {
         let status = await PHPhotoLibrary.requestAuthorization(for: .addOnly)
         guard status == .authorized || status == .limited else { show("未获相册写入权限，文件仍在本地相册。"); return }
         let url = roll.output(shot)
         do {
             try await PHPhotoLibrary.shared().performChanges {
-                PHAssetCreationRequest.forAsset().addResource(
+                let request = PHAssetCreationRequest.forAsset()
+                request.location = location
+                request.creationDate = shot.date
+                request.addResource(
                     with: shot.kind == .movie ? .video : .photo, fileURL: url, options: nil)
             }
             show("已导出到系统相册")

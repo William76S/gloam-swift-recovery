@@ -1,0 +1,254 @@
+import CoreImage
+import Foundation
+
+/// Tone and colour parameters reconstructed from the film descriptions.
+/// Names and artwork are recovered; these response curves are estimates.
+private struct StockCurve {
+    let toe, mid, shoulder, coolShadows, amberLights, foliage, sky, skin: Float
+    init(_ values: (Float, Float, Float, Float, Float, Float, Float, Float)) {
+        (toe, mid, shoulder, coolShadows, amberLights, foliage, sky, skin) = values
+    }
+    static func curve(_ id: String) -> StockCurve {
+        // Offsets are per cent of normalized sRGB. Chroma terms are selective.
+        let p: (Float, Float, Float, Float, Float, Float, Float, Float)
+        switch id {
+        case "T3.5207E": p = (1, 2.5, -2.4, 1.4, 2.2, -1, 0.8, 1.6)
+        case "T3.5219E": p = (-2, -0.5, -2.6, 4.8, 2.7, -2, 4, 1.1)
+        case "T3.EK100L": p = (-1, 1, -1.3, 2.0, 1, -3, 3.5, 2.2)
+        case "T3.5205E": p = (2.2, 1, -4, 3, 4, -4.5, -2, 1)
+        case "T3.8552E": p = (-1, -1, -5, 2.6, 3.8, -4, -1, 1.8)
+        case "T3.400TX": p = (-2, 1.5, -1, 0, 0, 0, 0, 0)
+        case "T3.PR400L": p = (1, 1.9, -2.5, 1.4, 1.8, -3, 0.8, 4.7)
+        case "U2.C100": p = (1.7, 2.6, -2, 1, 1.2, -0.5, 2, 1.6)
+        case "U2.G200": p = (-0.5, 1, -2, 1, 4.7, -4.3, 1.1, 2.3)
+        case "U2.U400": p = (0, 1.3, -2.4, 1.6, 1, 0.8, 3.2, 2)
+        case "U2.XT400": p = (0.7, 0.5, -3, 0, 0, 0, 0, 0)
+        case "U2.CP200": p = (1.1, 1.3, -3, 2.4, 4, -4, 1.6, 1.8)
+        case "GRD.STD": p = (0, 0, 0, 0, 0, 0, 0, 0)
+        case "GRD.NEG": p = (1.8, 1.4, -2.1, 1.2, 1, -1.1, 1, 2.1)
+        case "GRD.POS": p = (-1, -0.2, -1.3, 1, -0.5, 1, 5, 3)
+        case "GRD.POSR2": p = (-1.2, 0.6, -1.1, 2, -0.4, 0.5, 6, 1.5)
+        case "GRD.MONO": p = (0.6, 1.6, -2, 0, 0, 0, 0, 0)
+        case "GRD.HIBW": p = (-5, -2.3, 1, 0, 0, 0, 0, 0)
+        case "FX.NC": p = (0.8, 0.5, -2.8, 3, 1.6, -3.1, -1.9, 1.5)
+        case "FX.NCR": p = (-1, 0, -2, 3.4, 2.6, -5, -2, 2.1)
+        case "FX.NN": p = (0.7, 1.5, -3.8, 1.6, 5.7, -2.8, -1.5, 2)
+        case "FX.CC": p = (-2.2, -0.5, -2.4, 4.3, 0.5, -2.5, -2.4, 0.8)
+        case "CCD2008.R51": p = (-1.1, 0.8, -1, 2, 0.1, -1, 1, 1.5)
+        case "CCD2008.Z110": p = (1.2, 1.6, -2.6, 0.6, 3.6, -1.9, 0.2, 1)
+        case "CCD12.STD": p = (-0.5, 0, -0.8, 2.5, 0, 1.9, 2, 0.7)
+        case "CCD12.SKIN": p = (1, 3.2, -2.6, 0.4, 1, -2, 0, 1.7)
+        case "CCD12.BLUE": p = (-1.5, -0.5, -1.2, 3, 0, 1.8, 5.5, 1.8)
+        case "GHALF.50D": p = (1.5, 2.1, -3, 1.3, 3.1, -1.5, 0.2, 0.8)
+        case "GHALF.250D": p = (0.8, 0.6, -2.8, 1.2, 2.3, -1.1, 1.1, 1.2)
+        case "GHALF.500T": p = (-0.8, -0.7, -2.5, 5.5, 1, -1.4, 3.8, 0.6)
+        case "M72.250D": p = (0.3, 1, -2, 1.5, 1.4, -0.5, 1.2, 1.3)
+        case "G1.250D": p = (0.4, 0.8, -1, 0.8, 1.2, 0.2, 0.9, 0.8)
+        case "HF20.STD": p = (-0.4, 1, 0, 0, 0, 0, 1.2, 0)
+        case "HF20.CINEMA": p = (0.4, 1.5, -3.1, 3.7, 3.8, -3, 1.4, 1.3)
+        case "HF20.CINEMA2": p = (1.6, 1.8, -3.8, 2.3, 0.6, -1.5, 1.1, 1)
+        default: p = (0, 0, 0, 0, 0, 0, 0, 0)
+        }
+        return StockCurve(p)
+    }
+    private func limiter(_ value: Float) -> Float { max(0, min(1, value)) }
+    func map(_ color: SIMD3<Float>, film: Film) -> SIMD3<Float> {
+        let r = color.x, g = color.y, b = color.z
+        let gray = r * 0.243 + g * 0.675 + b * 0.082
+        let low = (1 - gray) * (1 - gray)
+        let high = gray * gray
+        let middle = 4 * gray * (1 - gray)
+        let y = (gray - 0.45) * Float(film.contrast) + 0.45 + (toe * low + mid * middle + shoulder * high) * 0.01
+        let sat = Float(film.saturation) * (1 - 0.18 * high)
+        var output = SIMD3<Float>(repeating: y) + (color - SIMD3(repeating: gray)) * sat
+        if film.saturation > 0 {
+            let cool = 0.01 * coolShadows * low, heat = 0.01 * amberLights * high
+            output += SIMD3(-cool, 0.20 * cool, cool) + SIMD3(heat, heat * 0.38, -heat)
+            let warm = Float(film.warmth) * 0.062 * gray
+            output += SIMD3(warm, 0, -warm)
+            let leaves = limiter((g - max(r, b)) * 3) * foliage * 0.01
+            let blue = limiter((b - max(r, g)) * 3) * sky * 0.01
+            let face = limiter((r - b) * 4) * limiter(1.1 - abs((r + b) * 0.5 - g) * 5) * middle * skin * 0.01
+            output += SIMD3(face - leaves * 0.6 - blue * 0.6, leaves + face * 0.25, blue + leaves * 0.4)
+        }
+        output = output * (1 - Float(film.fade)) + SIMD3(repeating: Float(film.fade) * 0.5)
+        return SIMD3(limiter(output.x), limiter(output.y), limiter(output.z))
+    }
+}
+
+extension ColorCube {
+    init(stock: Film) {
+        let curve = StockCurve.curve(stock.id)
+        let d = 25
+        var samples = [SIMD4<Float>]()
+        samples.reserveCapacity(d * d * d)
+        for b in 0..<d {
+            for g in 0..<d {
+                for r in 0..<d {
+                    let rgb = SIMD3<Float>(Float(r), Float(g), Float(b)) / Float(d - 1)
+                    samples.append(SIMD4(curve.map(rgb, film: stock), 1))
+                }
+            }
+        }
+        self.init(dimension: d, rgba: samples.withUnsafeBytes { Data($0) })
+    }
+}
+
+extension FilmRenderer {
+    func stockTable(_ film: Film) throws -> ColorCube {
+        let id = "profile:" + film.id
+        lock.lock()
+        if let table = tables[id] { lock.unlock(); return table }
+        lock.unlock()
+        // An exported standard LUT with a matching identifier supersedes the estimated response.
+        let root = Resources.root.appendingPathComponent("LUTs")
+        let url = root.appendingPathComponent(film.id + ".cube")
+        let hald = root.appendingPathComponent(film.id + ".png")
+        let table: ColorCube
+        if FileManager.default.fileExists(atPath: url.path) {
+            table = try ColorCube(file: url)
+        } else if FileManager.default.fileExists(atPath: hald.path), let image = CIImage(contentsOf: hald) {
+            table = try ColorCube(hald: cgImage(image))
+        } else {
+            table = ColorCube(stock: film)
+        }
+        lock.lock(); tables[id] = table; lock.unlock()
+        return table
+    }
+
+    func filmTexture(_ path: String) -> CIImage? {
+        if let image = textureCache.object(forKey: path as NSString) { return image }
+        let url = Resources.root.appendingPathComponent("Textures/" + path)
+        guard let image = CIImage(contentsOf: url, options: [.applyOrientationProperty: true]) else { return nil }
+        textureCache.setObject(
+            image, forKey: path as NSString, cost: Int(image.extent.width * image.extent.height) * 4)
+        return image
+    }
+    func stretch(_ image: CIImage, to rect: CGRect) -> CIImage {
+        let origin = image.transformed(by: .init(translationX: -image.extent.minX, y: -image.extent.minY))
+        return origin.transformed(
+            by: .init(scaleX: rect.width / image.extent.width, y: rect.height / image.extent.height)
+        )
+        .transformed(by: .init(translationX: rect.minX, y: rect.minY)).cropped(to: rect)
+    }
+
+    func optics(_ source: CIImage, style: Recipe) -> CIImage {
+        var image = source
+        let area = image.extent
+        let side = min(area.width, area.height)
+        let tag = style.camera.id
+        if style.halation ?? 0 > 0 || style.diffusion ?? 0 > 0 {
+            let halo = style.halation ?? 0
+            let glow = style.diffusion ?? 0
+            let luma = CIVector(x: 0.2126, y: 0.7152, z: 0.0722, w: 0)
+            let key = source.applyingFilter(
+                "CIColorMatrix", parameters: ["inputRVector": luma, "inputGVector": luma, "inputBVector": luma]
+            )
+            .applyingFilter(
+                "CIColorPolynomial",
+                parameters: [
+                    "inputRedCoefficients": CIVector(x: 0, y: 0, z: 0, w: 1),
+                    "inputGreenCoefficients": CIVector(x: 0, y: 0, z: 0, w: 1),
+                    "inputBlueCoefficients": CIVector(x: 0, y: 0, z: 0, w: 1),
+                ])
+            func blur(_ radius: CGFloat, _ tint: CIColor) -> CIImage {
+                let highlight = key.applyingFilter(
+                    "CIFalseColor", parameters: ["inputColor0": CIColor.black, "inputColor1": tint])
+                return highlight.clampedToExtent().applyingFilter(
+                    "CIGaussianBlur", parameters: ["inputRadius": max(1, radius)]
+                ).cropped(to: area)
+            }
+            if halo > 0 {
+                let red = blur(side * 0.009, CIColor(red: 1, green: 0.25, blue: 0.09))
+                let ring = red.applyingFilter("CIScreenBlendMode", parameters: ["inputBackgroundImage": image])
+                image = blend(ring, over: image, amount: 0.55 * sqrt(halo))
+            }
+            if glow > 0 {
+                let veil = blur(side * 0.018, .white).applyingFilter(
+                    "CIScreenBlendMode", parameters: ["inputBackgroundImage": image])
+                image = blend(veil, over: image, amount: min(0.8, 0.32 * sqrt(glow)))
+            }
+        }
+        let retro = tag == "HF20" && style.retroVideo == true
+        if retro || style.filmID == "CCD2008.R51" {
+            let reduction = retro ? min(1, 540 / side) : min(1, 1760 / side)
+            if reduction < 1 {
+                let reduced = image.applyingFilter(
+                    "CILanczosScaleTransform", parameters: ["inputScale": reduction, "inputAspectRatio": 1])
+                image = stretch(reduced, to: area)
+            }
+            let offset = side * (retro ? 0.0017 : 0.00085)
+            let zero = CIVector(x: 0, y: 0, z: 0, w: 0)
+            let red = image.clampedToExtent().transformed(by: .init(translationX: offset, y: 0))
+                .applyingFilter("CIColorMatrix", parameters: ["inputGVector": zero, "inputBVector": zero])
+            let cyan = image.applyingFilter("CIColorMatrix", parameters: ["inputRVector": zero])
+            let fringe = red.applyingFilter("CIScreenBlendMode", parameters: ["inputBackgroundImage": cyan])
+                .cropped(to: area)
+            image = blend(fringe, over: image, amount: retro ? 0.66 : 0.35)
+        }
+        if style.vignette > 0 {
+            let map = [
+                "T3": "05_T3_Vignette.png", "CCD12": "03_G12_Vignette.png", "CCD2008": "02_CCD2008_Vignette.jpg",
+                "GRD": "01_GR4_Vignette.png", "FX": "04_FX_Vignette.png",
+            ]
+            if let file = map[tag], let mask = filmTexture("CameraVignette/" + file) {
+                let rotated = area.width < area.height ? mask.oriented(.right) : mask
+                let light = stretch(rotated, to: area)
+                let darkened = light.applyingFilter(
+                    "CIMultiplyBlendMode", parameters: ["inputBackgroundImage": image])
+                image = blend(darkened, over: image, amount: style.vignette * 0.92)
+            } else {
+                image = image.applyingFilter(
+                    "CIVignette", parameters: ["inputIntensity": 1.8 * style.vignette, "inputRadius": 1.5])
+            }
+        }
+        if style.redShift != nil || style.blueShift != nil {
+            let red = CGFloat(style.redShift ?? 0) * 0.022, blue = CGFloat(style.blueShift ?? 0) * 0.022
+            image = image.applyingFilter(
+                "CIColorMatrix",
+                parameters: [
+                    "inputRVector": CIVector(x: 1 + red, y: 0, z: 0, w: 0),
+                    "inputBVector": CIVector(x: 0, y: 0, z: 1 + blue, w: 0),
+                ])
+        }
+        return image.cropped(to: area)
+    }
+
+    func grained(_ image: CIImage, style: Recipe, time: Double) -> CIImage {
+        let id = style.film.id
+        let camera = style.camera.id
+        if (camera == "CCD2008" && style.useCCDNoise == false) || (camera == "HF20" && style.retroVideo == false) {
+            return image
+        }
+        let amount = style.grain * style.strength * style.film.grain
+        guard amount > 0 else { return image }
+        let bounds = image.extent
+        let factor = max(0.25, min(bounds.width, bounds.height) / 1920)
+        var base = image
+        let animated = camera == "HF20" && style.retroVideo == true
+        let variant = 1 + (Int(abs(time.isFinite ? time : 0) * 25) % 6)
+        let grain = animated ? filmTexture("HF20/hf20_grain_0\(variant).jpg") : tile(style.film)
+        func add(_ source: CIImage, _ texture: CIImage, _ amount: Double) -> CIImage {
+            let tiled = texture.transformed(by: .init(scaleX: factor, y: factor)).applyingFilter("CIAffineTile")
+                .cropped(to: bounds)
+            return blend(
+                tiled.applyingFilter("CISoftLightBlendMode", parameters: ["inputBackgroundImage": source]),
+                over: source, amount: amount)
+        }
+        if let grain { base = add(base, grain, amount) }
+        let names = [
+            "T3.5207E": "T3_ShaowGrain_5207", "T3.5205E": "ShaowGrain5205", "T3.400TX": "ShaowGrainTX400",
+            "T3.EK100L": "T3_ShaowGrain_EK100", "T3.8552E": "T3_ShaowGrain_8552",
+            "CCD2008.R51": "CCD2008_ShadowGrain_STD",
+        ]
+        if let name = names[id], let shadow = filmTexture("ShadowGrain/" + name + ".jpg") {
+            let mask = base.applyingFilter(
+                "CIColorControls", parameters: ["inputSaturation": 0, "inputContrast": 1.6]
+            ).applyingFilter("CIColorInvert")
+            let dense = add(base, shadow, min(1, amount * (style.shadowGrain ?? 0.7)))
+            base = dense.applyingFilter(
+                "CIBlendWithMask", parameters: ["inputMaskImage": mask, "inputBackgroundImage": base])
+        }
+        return base.cropped(to: bounds)
+    }
+}

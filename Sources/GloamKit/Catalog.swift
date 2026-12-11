@@ -31,7 +31,19 @@ public enum Resources {
 
 public struct Film: Identifiable, Hashable, Sendable {
     public let id: String
-    public let name: String
+    private let shortName: String
+    public var name: String {
+        if id.hasPrefix("HF20.") { return Resources.text("hf20.color.\(summaryKey).name", shortName) }
+        let lookup = [
+            "U2.G200": "gold200", "FX.NC": "classic-negative", "FX.NCR": "classic-negative-r",
+            "FX.NN": "nostalgic-negative", "FX.CC": "classic-positive", "CCD12.STD": "classic",
+            "CCD12.SKIN": "natural", "CCD12.BLUE": "landscape", "GRD.STD": "classic", "GRD.NEG": "negative",
+            "GRD.POS": "positive", "GRD.POSR2": "gr2-positive", "GRD.MONO": "monochrome",
+            "GRD.HIBW": "high-contrast-bw", "T3.400TX": "tx400",
+        ]
+        guard let key = lookup[id] else { return shortName }
+        return Resources.text("color-profile.\(key).name", shortName)
+    }
     public let artwork: String
     public let summaryKey: String
     public let saturation: Double
@@ -40,7 +52,10 @@ public struct Film: Identifiable, Hashable, Sendable {
     public let fade: Double
     public let grain: Double
     public let cube: String?
-    public var summary: String { Resources.text("color-profile.\(summaryKey).summary", "") }
+    public var summary: String {
+        if id.hasPrefix("HF20.") { return Resources.text("hf20.color.\(summaryKey).summary", "") }
+        return Resources.text("color-profile.\(summaryKey).summary", "")
+    }
 
     // Reconstructed starting values. These are editable approximations, not measured curves.
     init(
@@ -49,7 +64,7 @@ public struct Film: Identifiable, Hashable, Sendable {
         _ grain: Double, cube: String? = nil
     ) {
         self.id = id
-        self.name = name
+        self.shortName = name
         artwork = art
         summaryKey = key
         saturation = sat
@@ -67,7 +82,9 @@ public struct CameraStyle: Identifiable, Hashable, Sendable {
     public let descriptionKey: String
     public let films: [Film]
     public var artwork: String { id + "_Cam_Icon" }
-    public var summary: String { Resources.text("camera." + descriptionKey + ".description", "") }
+    public var summary: String {
+        Resources.text("camera." + descriptionKey + (id == "M72" ? ".max-description" : ".description"), "")
+    }
     init(_ id: String, _ name: String, _ key: String, _ films: [Film]) {
         self.id = id; self.name = name; descriptionKey = key; self.films = films
     }
@@ -78,9 +95,9 @@ public enum Catalog {
         CameraStyle(
             "T3", "T3", "08-t3n",
             [
-                Film("T3.5207E", "5207E", "filmicon_5207", "5207e", 0.94, 1.01, 0.22, 0.035, 0.29),
+                Film("T3.5207E", "5207E", "T3_Color_5207E", "5207e", 0.94, 1.01, 0.22, 0.035, 0.29),
                 Film("T3.5219E", "5219E", "T3_Color_K5219", "5219e", 1.07, 1.10, -0.42, 0.03, 0.42),
-                Film("T3.EK100L", "EK100L", "filmicon_ektar100", "ek100l", 1.20, 1.09, 0.12, 0.01, 0.22),
+                Film("T3.EK100L", "EK100L", "T3_Color_EK100L", "ek100l", 1.20, 1.09, 0.12, 0.01, 0.22),
                 Film("T3.5205E", "5205E", "T3_Color_5205E", "5205e", 0.88, 1.05, 0.42, 0.069, 0.45),
                 Film("T3.8552E", "8552E", "T3_Color_8552", "8552e", 1.08, 1.14, 0.29, 0.064, 0.48),
                 Film("T3.400TX", "400TX", "T3_Color_400TX", "tx400", 0, 1.26, 0, 0.03, 0.64),
@@ -168,5 +185,105 @@ public enum Catalog {
         guard url.scheme == "gloamcam", url.host == "shoot" else { return nil }
         let value = url.lastPathComponent
         return films.first { $0.id == value } ?? cameras.first { $0.id == value }?.films.first
+    }
+}
+
+extension CameraStyle {
+    public static var menuOrder: [CameraStyle] {
+        ["CCD2008", "M72", "G1", "U2", "GHALF", "GRD", "FX", "CCD12", "HF20", "T3"].map(Catalog.style)
+    }
+    public var menuFilms: [Film] {
+        let names: [String]
+        switch id {
+        case "GRD": names = ["STD", "NEG", "POS", "POSR2", "MONO", "HIBW"]
+        case "U2": names = ["XT400", "C100", "U400", "G200", "CP200"]
+        case "GHALF": names = ["250D", "50D", "500T"]
+        case "G1", "M72": return []
+        default: return films
+        }
+        return names.compactMap { code in films.first { $0.id == id + "." + code } }
+    }
+    public var tags: [String] {
+        let keys: [String]
+        switch id {
+        case "CCD2008": keys = ["ccd", "portrait"]
+        case "CCD12": keys = ["digital", "portrait"]
+        case "HF20": keys = ["ccd", "video", "portrait"]
+        case "M72": keys = ["sunny", "portrait", "landscape"]
+        case "GRD", "FX": keys = ["portrait", "documentary"]
+        default: keys = ["sunny", "flash"]
+        }
+        return keys.map { Resources.text("film-menu.tag." + $0, $0.capitalized) }
+    }
+    public var frames: [String] {
+        switch id {
+        case "T3", "G1": return ["135_Border_A", "135_Border_B", "135_Border_D"]
+        case "GHALF": return ["135_Border_A", "GHALF_Border_A"]
+        case "M72":
+            return ["M72_Border_A", "M72_Border_A_RDP", "M72_Border_A_P400", "M72_Border_B", "M72_Border_B_EDGE"]
+        default: return []
+        }
+    }
+    public var imprints: [String] {
+        switch id {
+        case "T3", "U2": return ["A", "B", "C"]
+        case "CCD12": return ["A", "B"]
+        default: return []
+        }
+    }
+    public var aspectOptions: [Crop] {
+        switch id {
+        case "FX", "GRD": return [.sensor, .classic, .square, .wide, .cinema]
+        case "HF20": return [.sensor, .wide, .square, .classic]
+        default: return []
+        }
+    }
+    public var preferredFilm: Film {
+        switch id {
+        case "U2": return Catalog.film("U2.U400")
+        case "HF20": return Catalog.film("HF20.CINEMA")
+        default: return films[0]
+        }
+    }
+}
+
+extension Recipe {
+    public static func initial(for camera: CameraStyle) -> Self {
+        var r = Recipe(film: camera.preferredFilm)
+        switch camera.id {
+        case "T3", "U2", "G1": r.crop = .classic
+        case "M72": r.crop = .print
+        default: r.crop = .sensor
+        }
+        if camera.id == "T3" || camera.id == "G1" { r.border = true; r.borderID = "135_Border_B" }
+        if let d = camera.imprints.last { r.dateStamp = true; r.dateID = camera.id == "CCD12" ? "A" : d }
+        if ["FX", "CCD12"].contains(camera.id) { r.halation = 0.125 }
+        if camera.id == "CCD2008" { r.useCCDNoise = true }
+        if camera.id == "GRD" { r.diffusion = 0.25 }
+        if camera.id == "HF20" { r.retroVideo = true }
+        return r
+    }
+    public mutating func selectFilm(_ f: Film) {
+        let next = Catalog.camera(for: f)
+        if camera.id != next.id {
+            let old = self
+            self = .initial(for: next)
+            ev = old.ev; temperature = old.temperature; tint = old.tint
+            saturation = old.saturation; contrast = old.contrast; highlights = old.highlights
+            shadows = old.shadows; sharpness = old.sharpness; grain = old.grain
+        }
+        filmID = f.id
+    }
+}
+
+extension Film {
+    public var marked: Bool {
+        switch id {
+        case "T3.5219E", "T3.EK100L", "T3.5205E", "T3.8552E", "T3.PR400L", "U2.XT400", "U2.C100", "U2.G200",
+            "GRD.STD", "GRD.POS", "GRD.MONO", "GRD.HIBW", "GHALF.250D", "GHALF.500T", "FX.NCR", "FX.NN", "FX.CC",
+            "CCD2008.Z110", "CCD12.SKIN", "CCD12.BLUE":
+            return true
+        default: return false
+        }
     }
 }

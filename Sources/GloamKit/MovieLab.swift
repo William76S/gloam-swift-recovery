@@ -14,18 +14,26 @@ public enum MovieLab {
         defer { try? FileManager.default.removeItem(at: temporary) }
         let filter: Recipe = {
             var r = recipe
-            r.crop = .full
+            r.border = false
             r.dateStamp = false
             return r
         }()
         let renderer = FilmRenderer.shared
         exporter.outputURL = temporary
         exporter.outputFileType = .mov
-        exporter.videoComposition = AVVideoComposition(asset: asset) { request in
+        let filtering = AVVideoComposition(asset: asset) { request in
             do {
-                let image = try renderer.process(request.sourceImage, recipe: filter, preview: true)
+                let image = try renderer.process(
+                    request.sourceImage, recipe: filter, preview: true, time: request.compositionTime.seconds)
                 request.finish(with: image, context: renderer.context)
             } catch { request.finish(with: error) }
+        }
+        if let sized = filtering.mutableCopy() as? AVMutableVideoComposition, filter.crop.ratio != nil {
+            let target = filter.crop.area(in: CGRect(origin: .zero, size: filtering.renderSize))
+            sized.renderSize = CGSize(width: floor(target.width / 2) * 2, height: floor(target.height / 2) * 2)
+            exporter.videoComposition = sized
+        } else {
+            exporter.videoComposition = filtering
         }
         try Task.checkCancellation()
         await withCheckedContinuation { (c: CheckedContinuation<Void, Never>) in

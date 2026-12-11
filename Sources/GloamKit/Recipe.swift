@@ -1,9 +1,12 @@
 import Foundation
 
 public enum Crop: String, Codable, CaseIterable, Sendable {
-    case full = "FULL", classic = "3:2", square = "1:1", print = "5:4", wide = "16:9"
+    case sensor = "4:3", cinema = "21:9", full = "FULL", classic = "3:2", square = "1:1", print = "5:4", wide =
+        "16:9"
     public var ratio: CGFloat? {
         switch self {
+        case .sensor: return 4.0 / 3
+        case .cinema: return 21.0 / 9
         case .full: return nil
         case .classic: return 1.5
         case .square: return 1
@@ -37,6 +40,19 @@ public struct Recipe: Codable, Equatable, Sendable {
     public var mist = 0.0
     public var border = false
     public var dateStamp = false
+    public var borderID: String?
+    public var dateID: String?
+    public var dateYear: Int?
+    public var halation: Double?
+    public var diffusion: Double?
+    public var useCCDNoise: Bool?
+    public var retroVideo: Bool?
+    public var redShift: Int?
+    public var blueShift: Int?
+    public var shadowGrain: Double?
+    public var vibrance: Double?
+    public var blackPoint: Double?
+    public var whitePoint: Double?
     public var film: Film { Catalog.film(filmID) }
     public var camera: CameraStyle { Catalog.camera(for: film) }
     public init(film: Film = Catalog.films[0]) { filmID = film.id }
