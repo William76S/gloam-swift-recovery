@@ -372,6 +372,11 @@ struct DetailView: View {
                                 removingRaw = true
                             }
                         }
+                        if model.previewDetails && shot.kind == .photo {
+                            ShareLink(item: model.roll.folder(shot).appendingPathComponent("Shot.json")) {
+                                Text(label("album.share.json-debug", "Share JSON Info"))
+                            }
+                        }
                         if shot.editable {
                             Button(label("album.action.copy-parameters", "Copy")) { copying = true }
                             Button(label("album.action.paste-parameters", "Paste Current Settings")) {

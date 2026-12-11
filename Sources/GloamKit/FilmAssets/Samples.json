@@ -1,0 +1,308 @@
+{
+  "CCD12.BLUE": {
+    "names": [
+      "05_CCD12_BLUE_01",
+      "05_CCD12_BLUE_02",
+      "05_CCD12_BLUE_03",
+      "05_CCD12_BLUE_04",
+      "05_CCD12_BLUE_05",
+      "05_CCD12_BLUE_06"
+    ],
+    "tag": "05_CCD12_BLUE_Samples"
+  },
+  "CCD12.SKIN": {
+    "names": [
+      "05_CCD12_SKIN_01",
+      "05_CCD12_SKIN_02",
+      "05_CCD12_SKIN_03",
+      "05_CCD12_SKIN_04",
+      "05_CCD12_SKIN_05",
+      "05_CCD12_SKIN_06"
+    ],
+    "tag": "05_CCD12_SKIN_Samples"
+  },
+  "CCD12.STD": {
+    "names": [
+      "05_CCD12_STD_01",
+      "05_CCD12_STD_02",
+      "05_CCD12_STD_03",
+      "05_CCD12_STD_04"
+    ],
+    "tag": "05_CCD12_STD_Samples"
+  },
+  "CCD2008.IP5": {
+    "names": [
+      "07_CCD2008_IP5_01",
+      "07_CCD2008_IP5_02",
+      "07_CCD2008_IP5_03"
+    ],
+    "tag": "07_CCD2008_IP5_Samples"
+  },
+  "CCD2008.R51": {
+    "names": [
+      "07_CCD2008_STD_01",
+      "07_CCD2008_STD_02",
+      "07_CCD2008_STD_03",
+      "07_CCD2008_STD_04",
+      "07_CCD2008_STD_05"
+    ],
+    "tag": "07_CCD2008_STD_Samples"
+  },
+  "CCD2008.Z110": {
+    "names": [
+      "07_CCD2008_Z110_01",
+      "07_CCD2008_Z110_02",
+      "07_CCD2008_Z110_03",
+      "07_CCD2008_Z110_04",
+      "07_CCD2008_Z110_05"
+    ],
+    "tag": "07_CCD2008_Z110_Samples"
+  },
+  "FX.CC": {
+    "names": [
+      "04_FX_CC_01",
+      "04_FX_CC_02",
+      "04_FX_CC_03",
+      "04_FX_CC_04"
+    ],
+    "tag": "04_FX_CC_Samples"
+  },
+  "FX.NC": {
+    "names": [
+      "04_FX_Neg_01",
+      "04_FX_Neg_02",
+      "04_FX_Neg_03",
+      "04_FX_Neg_04",
+      "04_FX_Neg_05"
+    ],
+    "tag": "04_FX_Neg_Samples"
+  },
+  "FX.NCR": {
+    "names": [
+      "04_FX_NCR_01",
+      "04_FX_NCR_02",
+      "04_FX_NCR_03",
+      "04_FX_NCR_04"
+    ],
+    "tag": "04_FX_NCR_Samples"
+  },
+  "FX.NN": {
+    "names": [
+      "04_FX_NN_01",
+      "04_FX_NN_02",
+      "04_FX_NN_03",
+      "04_FX_NN_04"
+    ],
+    "tag": "04_FX_NN_Samples"
+  },
+  "GHALF.250D": {
+    "names": [
+      "06_GHALF_250D_01",
+      "06_GHALF_250D_02",
+      "06_GHALF_250D_03",
+      "06_GHALF_250D_04",
+      "06_GHALF_250D_05",
+      "06_GHALF_250D_06"
+    ],
+    "tag": "06_GHALF_250D_Samples"
+  },
+  "GHALF.500T": {
+    "names": [
+      "06_GHALF_500T_01",
+      "06_GHALF_500T_02",
+      "06_GHALF_500T_03",
+      "06_GHALF_500T_04",
+      "06_GHALF_500T_05",
+      "06_GHALF_500T_06"
+    ],
+    "tag": "06_GHALF_500T_Samples"
+  },
+  "GHALF.50D": {
+    "names": [
+      "06_GHALF_50D_01",
+      "06_GHALF_50D_02",
+      "06_GHALF_50D_03",
+      "06_GHALF_50D_04",
+      "06_GHALF_50D_05",
+      "06_GHALF_50D_06",
+      "06_GHALF_50D_07",
+      "06_GHALF_50D_08"
+    ],
+    "tag": "06_GHALF_50D_Samples"
+  },
+  "GRD.MONO": {
+    "names": [
+      "05_GRD_NOMO_01",
+      "05_GRD_NOMO_02",
+      "05_GRD_NOMO_03",
+      "05_GRD_NOMO_04",
+      "05_GRD_NOMO_05",
+      "05_GRD_NOMO_06"
+    ],
+    "tag": "05_GRD_NOMO_Samples"
+  },
+  "GRD.NEG": {
+    "names": [
+      "01_GRD_Neg_01",
+      "01_GRD_Neg_02",
+      "01_GRD_Neg_03",
+      "01_GRD_Neg_04",
+      "01_GRD_Neg_05",
+      "01_GRD_Neg_06",
+      "01_GRD_Neg_07"
+    ],
+    "tag": "01_GRD_Neg_Samples"
+  },
+  "GRD.POS": {
+    "names": [
+      "02_GRD_Pos_01",
+      "02_GRD_Pos_02",
+      "02_GRD_Pos_03",
+      "02_GRD_Pos_04",
+      "02_GRD_Pos_05",
+      "02_GRD_Pos_06"
+    ],
+    "tag": "02_GRD_Pos_Samples"
+  },
+  "GRD.POSR2": {
+    "names": [
+      "04_GRD_PosR2_01",
+      "04_GRD_PosR2_02",
+      "04_GRD_PosR2_03",
+      "04_GRD_PosR2_04",
+      "04_GRD_PosR2_05",
+      "04_GRD_PosR2_06"
+    ],
+    "tag": "04_GRD_PosR2_Samples"
+  },
+  "GRD.STD": {
+    "names": [
+      "03_GRD_STD_01",
+      "03_GRD_STD_02",
+      "03_GRD_STD_03",
+      "03_GRD_STD_04",
+      "03_GRD_STD_05",
+      "03_GRD_STD_06"
+    ],
+    "tag": "03_GRD_STD_Samples"
+  },
+  "HF20.CINEMA": {
+    "names": [
+      "01_HF20_CINEMA_01",
+      "01_HF20_CINEMA_02",
+      "01_HF20_CINEMA_03",
+      "01_HF20_CINEMA_04",
+      "01_HF20_CINEMA_05",
+      "01_HF20_CINEMA_06",
+      "01_HF20_CINEMA_07"
+    ],
+    "tag": "01_HF20_CINEMA_Samples"
+  },
+  "M72.250D": {
+    "names": [
+      "09_M72_250D_01",
+      "09_M72_250D_02",
+      "09_M72_250D_03",
+      "09_M72_250D_04",
+      "09_M72_250D_05"
+    ],
+    "tag": "09_M72_250D_Samples"
+  },
+  "T3.400TX": {
+    "names": [
+      "06_T3_400TX_01",
+      "06_T3_400TX_02",
+      "06_T3_400TX_03",
+      "06_T3_400TX_04"
+    ],
+    "tag": "06_T3_400TX_Samples"
+  },
+  "T3.5205E": {
+    "names": [
+      "04_T3_5205E_01",
+      "04_T3_5205E_02",
+      "04_T3_5205E_03",
+      "04_T3_5205E_04",
+      "04_T3_5205E_05",
+      "04_T3_5205E_06"
+    ],
+    "tag": "04_T3_5205E_Samples"
+  },
+  "T3.5207E": {
+    "names": [
+      "01_T3_5207E_01",
+      "01_T3_5207E_02",
+      "01_T3_5207E_03",
+      "01_T3_5207E_04"
+    ],
+    "tag": "01_T3_5207E_Samples"
+  },
+  "T3.5219E": {
+    "names": [
+      "02_T3_5219E_01",
+      "02_T3_5219E_02",
+      "02_T3_5219E_03",
+      "02_T3_5219E_04"
+    ],
+    "tag": "02_T3_5219E_Samples"
+  },
+  "T3.8552E": {
+    "names": [
+      "05_T3_8552E_01",
+      "05_T3_8552E_02",
+      "05_T3_8552E_03",
+      "05_T3_8552E_04"
+    ],
+    "tag": "05_T3_8552E_Samples"
+  },
+  "T3.EK100L": {
+    "names": [
+      "03_T3_EK100L_01",
+      "03_T3_EK100L_02",
+      "03_T3_EK100L_03"
+    ],
+    "tag": "03_T3_EK100L_Samples"
+  },
+  "T3.PR400L": {
+    "names": [
+      "07_T3_PR400L_01",
+      "07_T3_PR400L_02",
+      "07_T3_PR400L_03",
+      "07_T3_PR400L_04"
+    ],
+    "tag": "07_T3_PR400L_Samples"
+  },
+  "U2.C100": {
+    "names": [
+      "01_U2_C100_01",
+      "01_U2_C100_02",
+      "01_U2_C100_03",
+      "01_U2_C100_04",
+      "01_U2_C100_05",
+      "01_U2_C100_06"
+    ],
+    "tag": "01_U2_C100_Samples"
+  },
+  "U2.G200": {
+    "names": [
+      "02_U2_G200_01",
+      "02_U2_G200_02",
+      "02_U2_G200_03",
+      "02_U2_G200_04",
+      "02_U2_G200_05",
+      "02_U2_G200_06"
+    ],
+    "tag": "02_U2_G200_Samples"
+  },
+  "U2.U400": {
+    "names": [
+      "03_U2_U400_01",
+      "03_U2_U400_02",
+      "03_U2_U400_03",
+      "03_U2_U400_04",
+      "03_U2_U400_05",
+      "03_U2_U400_06"
+    ],
+    "tag": "03_U2_U400_Samples"
+  }
+}

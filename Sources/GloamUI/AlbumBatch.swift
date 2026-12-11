@@ -40,6 +40,11 @@ struct AlbumBatchView: View {
             Group {
                 if processing {
                     VStack(spacing: 20) {
+                        Text(
+                            request.settings == nil
+                                ? label("album.cameraSwitch.processing", "Changing camera")
+                                : label("album.paste.progress", "Pasting settings")
+                        ).font(.headline)
                         ProgressView(value: Double(done), total: Double(max(1, changes.count)))
                         Text("\(done) / \(changes.count)").monospacedDigit()
                         Text(label("album.processing.subtitle", "Keep the app open while processing.")).font(

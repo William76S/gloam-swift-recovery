@@ -25,6 +25,7 @@
 		40279B01C987B98C13F7861A /* PhotoEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1DA6BB3C2896999DCE1DC0F3 /* PhotoEditor.swift */; };
 		4A5258D24B87E1744A1F1BD1 /* LivePair.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77ED7509079AF5ED2EAC762F /* LivePair.swift */; };
 		5785F09B02F49710BF6F2C32 /* G1_Cam_Icon.png in Resources */ = {isa = PBXBuildFile; fileRef = 00123837049AA1F9EA9B170A /* G1_Cam_Icon.png */; };
+		57DB62087CF5EE967149A956 /* SampleGroup.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD1FC337C34CEE872AF81727 /* SampleGroup.swift */; };
 		5ADA3715F0A844D179C6787D /* FilmRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8317F557796352E560776E25 /* FilmRenderer.swift */; };
 		675EBFADA7B50FDC74232BA7 /* CCD2008_Cam_Icon.png in Resources */ = {isa = PBXBuildFile; fileRef = 07A81476BDC69532C7465E00 /* CCD2008_Cam_Icon.png */; };
 		6AF7066717C8C7C9C1C15960 /* HF20_Cam_Icon.png in Resources */ = {isa = PBXBuildFile; fileRef = DE2594FDC62DA7A87D17ECB2 /* HF20_Cam_Icon.png */; };
@@ -55,6 +56,7 @@
 		AD3BA8B6AA9CF2F395CAC3FB /* RecipeTransfer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5EF05A1058D29C7151E96C85 /* RecipeTransfer.swift */; };
 		B2AB976144902EEA0FEA1A07 /* CCD12_Cam_Icon.png in Resources */ = {isa = PBXBuildFile; fileRef = 75446B6779E3FA3CDEDBBFC0 /* CCD12_Cam_Icon.png */; };
 		BADB0D2D3B52A3E520B8364E /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 5EBD97FC6335F0DAEF3941FB /* Foundation.framework */; };
+		C53B0E99A307B8836E3016D6 /* SampleViewer.swift in Sources */ = {isa = PBXBuildFile; fileRef = E57AB4BBBAA4EEED5B895727 /* SampleViewer.swift */; };
 		C6A7D35054B3B4D4F34D2F4A /* GRD_Cam_Icon.png in Resources */ = {isa = PBXBuildFile; fileRef = 4D6D30F25B08CCDCCC979CC0 /* GRD_Cam_Icon.png */; };
 		C76E0D0D5FD082D7BFE2645C /* CaptureIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4AF273736E1008F9997CCCEE /* CaptureIntent.swift */; };
 		CF37F85784D07A8266A4CB56 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = E7A998FD8F05CD41498FE028 /* Localizable.strings */; };
@@ -193,9 +195,11 @@
 		CBBB6472EA04E7FFF1804821 /* FilmAssets */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder; path = FilmAssets; sourceTree = "<group>"; };
 		D0BDC2FEEE72AA63761C029B /* FX_Cam_Icon.png */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = image.png; path = FX_Cam_Icon.png; sourceTree = "<group>"; };
 		D6D919D55F44157E91A9E293 /* zh-Hant */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.strings; name = "zh-Hant"; path = "zh-Hant.lproj/Localizable.strings"; sourceTree = "<group>"; };
+		DD1FC337C34CEE872AF81727 /* SampleGroup.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SampleGroup.swift; sourceTree = "<group>"; };
 		DE2594FDC62DA7A87D17ECB2 /* HF20_Cam_Icon.png */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = image.png; path = HF20_Cam_Icon.png; sourceTree = "<group>"; };
 		E20EE1503100AD273A62ADA4 /* LibraryView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LibraryView.swift; sourceTree = "<group>"; };
 		E3F4FE0F207F0C6040BBFBEC /* ja */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.strings; name = ja; path = ja.lproj/Localizable.strings; sourceTree = "<group>"; };
+		E57AB4BBBAA4EEED5B895727 /* SampleViewer.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SampleViewer.swift; sourceTree = "<group>"; };
 		EBA5F27FFF405F81DEC5A1B4 /* GloamWidgets.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = GloamWidgets.swift; sourceTree = "<group>"; };
 		EBFE04692BD9F31A92E8C268 /* PrintFinish.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PrintFinish.swift; sourceTree = "<group>"; };
 		ECAA9D051C36A916D52EDD86 /* ru */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.strings; name = ru; path = ru.lproj/Localizable.strings; sourceTree = "<group>"; };
@@ -298,6 +302,7 @@
 				EE18738A4289F161BA349581 /* DevelopControls.swift */,
 				5EF05A1058D29C7151E96C85 /* RecipeTransfer.swift */,
 				77ED7509079AF5ED2EAC762F /* LivePair.swift */,
+				DD1FC337C34CEE872AF81727 /* SampleGroup.swift */,
 			);
 			name = GloamKit;
 			path = GloamKit;
@@ -360,6 +365,7 @@
 				1DA6BB3C2896999DCE1DC0F3 /* PhotoEditor.swift */,
 				8A6079E97F8BA6C2D39DEAA2 /* LocalStorage.swift */,
 				968DBC61EC486FE91E05A92F /* MovieControls.swift */,
+				E57AB4BBBAA4EEED5B895727 /* SampleViewer.swift */,
 			);
 			name = GloamUI;
 			path = GloamUI;
@@ -613,6 +619,8 @@
 				4A5258D24B87E1744A1F1BD1 /* LivePair.swift in Sources */,
 				7D26143894AF66B52EAD2A52 /* LocalStorage.swift in Sources */,
 				3E51E4C31CC404967D363433 /* MovieControls.swift in Sources */,
+				57DB62087CF5EE967149A956 /* SampleGroup.swift in Sources */,
+				C53B0E99A307B8836E3016D6 /* SampleViewer.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

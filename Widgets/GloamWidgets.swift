@@ -223,10 +223,10 @@ struct QuickLaunchWidget: Widget {
 struct GloamWidgets {
     @MainActor static func main() {
         #if os(iOS)
-        if #available(iOS 17.0, *) {
-            IntentWidgets.main()
-            return
-        }
+            if #available(iOS 17.0, *) {
+                IntentWidgets.main()
+                return
+            }
         #endif
         LegacyWidgets.main()
     }
