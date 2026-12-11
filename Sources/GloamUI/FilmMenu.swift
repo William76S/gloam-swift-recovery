@@ -355,6 +355,9 @@ struct CameraPicker: View {
             }
         default: EmptyView()
         }
+        if ["T3", "M72", "G1", "U2", "GHALF"].contains(camera.id) {
+            filmEffects(buttonWidth)
+        }
         if !camera.aspectOptions.isEmpty {
             section("film-menu.aspect-ratio") {
                 choiceRow {
@@ -376,6 +379,48 @@ struct CameraPicker: View {
         }
     }
 
+    @ViewBuilder private func filmEffects(_ width: CGFloat) -> some View {
+        section("film-menu.black-mist") {
+            choiceRow {
+                off(width: width, selected: model.recipe.mist == 0) { model.recipe.mist = 0 }
+                ForEach([32, 16, 8, 4, 2, 1], id: \.self) { denominator in
+                    let amount = 1 / Double(denominator)
+                    tile(width, selected: model.recipe.mist == amount) {
+                        Text(denominator == 1 ? "1" : "1/\(denominator)").font(.system(size: 18, weight: .medium))
+                    } action: {
+                        model.recipe.mist = amount
+                    }
+                }
+            }
+        }
+        section("film-menu.light-leak") {
+            choiceRow {
+                off(width: width, selected: (model.recipe.leakProbability ?? 0) == 0) {
+                    model.recipe.leakProbability = 0
+                }
+                ForEach([1, 2, 3], id: \.self) { index in
+                    let key = ["low", "medium", "high"][index - 1]
+                    let value = [0.15, 0.5, 1.0][index - 1]
+                    tile(width, selected: model.recipe.leakProbability == value) {
+                        Text(label("film-menu.option." + key, key.capitalized)).font(.footnote.bold()).lineLimit(1)
+                            .minimumScaleFactor(0.6)
+                    } action: {
+                        model.recipe.leakProbability = value
+                    }
+                }
+            }
+        }
+        section("film-menu.dust") {
+            choiceRow {
+                off(width: width, selected: (model.recipe.dust ?? 0) == 0) { model.recipe.dust = 0 }
+                tile(width, selected: (model.recipe.dust ?? 0) > 0) {
+                    Image(systemName: "sparkles").font(.title2)
+                } action: {
+                    model.recipe.dust = 0.6
+                }
+            }
+        }
+    }
     private func grades(_ values: [Double], _ width: CGFloat, _ key: WritableKeyPath<Recipe, Double?>) -> some View
     {
         choiceRow {

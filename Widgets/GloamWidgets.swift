@@ -18,6 +18,67 @@ struct CameraProvider: TimelineProvider {
     }
 }
 #if os(iOS)
+    @available(iOS 17.0, *)
+    struct SingleQuickCameraAppIntent: WidgetConfigurationIntent {
+        static var title: LocalizedStringResource = "widget.single-quick-camera.configuration.title"
+        @Parameter(title: "widget.quick-camera.configuration.camera") var camera: QuickCameraEntity?
+    }
+    @available(iOS 17.0, *)
+    struct QuickCameraAppIntent: WidgetConfigurationIntent {
+        static var title: LocalizedStringResource = "widget.quick-camera.configuration.title"
+        @Parameter(
+            title: "widget.quick-camera.configuration.camera-list",
+            size: [.systemMedium: 4, .systemLarge: 8, .systemExtraLarge: 12])
+        var cameras: [QuickCameraEntity]?
+    }
+    @available(iOS 17.0, *)
+    struct CameraIntentProvider: AppIntentTimelineProvider {
+        func placeholder(in context: Context) -> CameraEntry { CameraEntry(cameras: ["T3"]) }
+        func snapshot(for configuration: SingleQuickCameraAppIntent, in context: Context) async -> CameraEntry {
+            CameraEntry(cameras: [configuration.camera?.id ?? "T3"])
+        }
+        func timeline(for configuration: SingleQuickCameraAppIntent, in context: Context) async -> Timeline<
+            CameraEntry
+        > {
+            Timeline(entries: [await snapshot(for: configuration, in: context)], policy: .never)
+        }
+    }
+    @available(iOS 17.0, *)
+    struct FavoritesProvider: AppIntentTimelineProvider {
+        func placeholder(in context: Context) -> CameraEntry { CameraEntry() }
+        func snapshot(for configuration: QuickCameraAppIntent, in context: Context) async -> CameraEntry {
+            let options = configuration.cameras?.map(\.id) ?? []
+            let count = context.family == .systemExtraLarge ? 12 : context.family == .systemLarge ? 8 : 4
+            let ids = options.isEmpty ? Array(CameraOptions.all.prefix(count)) : CameraOptions.valid(options)
+            return CameraEntry(cameras: ids)
+        }
+        func timeline(for configuration: QuickCameraAppIntent, in context: Context) async -> Timeline<CameraEntry> {
+            Timeline(entries: [await snapshot(for: configuration, in: context)], policy: .never)
+        }
+    }
+    @available(iOS 17.0, *)
+    struct SingleCameraIntentWidget: Widget {
+        var body: some WidgetConfiguration {
+            AppIntentConfiguration(
+                kind: "GloamSingle", intent: SingleQuickCameraAppIntent.self, provider: CameraIntentProvider()
+            ) { entry in QuickLaunchView(entry: entry) }
+            .configurationDisplayName("widget.single-quick-camera.name")
+            .description("widget.single-quick-camera.description").supportedFamilies([.systemSmall])
+        }
+    }
+    @available(iOS 17.0, *)
+    struct FavoritesIntentWidget: Widget {
+        var body: some WidgetConfiguration {
+            AppIntentConfiguration(
+                kind: "GloamFavorites", intent: QuickCameraAppIntent.self, provider: FavoritesProvider()
+            ) { entry in QuickLaunchView(entry: entry) }
+            .configurationDisplayName("widget.quick-camera.name")
+            .description("widget.quick-camera.description").supportedFamilies([
+                .systemMedium, .systemLarge, .systemExtraLarge,
+            ])
+        }
+    }
+
     struct SingleProvider: IntentTimelineProvider {
         func placeholder(in context: Context) -> CameraEntry { CameraEntry(cameras: ["T3"]) }
         func getSnapshot(
@@ -160,8 +221,14 @@ struct QuickLaunchWidget: Widget {
     var body: some Widget {
         QuickLaunchWidget()
         #if os(iOS)
-            SingleQuickCameraWidget()
-            QuickCameraWidget()
+            if #available(iOS 17.0, *) {
+                SingleCameraIntentWidget()
+                FavoritesIntentWidget()
+            }
+            if #unavailable(iOS 17.0) {
+                SingleQuickCameraWidget()
+                QuickCameraWidget()
+            }
             if #available(iOS 18.0, *) { GloamCameraControl() }
         #endif
     }

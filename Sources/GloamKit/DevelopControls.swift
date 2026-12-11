@@ -16,9 +16,9 @@ public enum DevelopControl: String, Identifiable, CaseIterable, Sendable {
         case "CCD2008": return [.sharpness]
         case "FX", "CCD12": return [.sharpness, .shadowGrain, .halation]
         case "GRD": return [.sharpness, .shadowGrain, .diffusion]
-        case "HF20": return [.sharpness, .grain]
-        case "T3", "U2", "GHALF", "G1", "M72": return [.sharpness, .shadowGrain, .mist, .lightLeak, .dust]
-        default: return [.sharpness, .grain]
+        case "HF20": return [.sharpness]
+        case "T3", "U2", "GHALF", "G1", "M72": return [.sharpness, .shadowGrain]
+        default: return [.sharpness]
         }
     }
     public var bounds: ClosedRange<Int> { Self.tone.contains(self) ? -100...100 : 0...100 }

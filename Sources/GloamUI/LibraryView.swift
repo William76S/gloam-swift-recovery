@@ -165,6 +165,7 @@ struct LibraryView: View {
                 HStack(spacing: 4) {
                     if model.favorites.contains(shot.id) { Image(systemName: "heart.fill") }
                     if shot.kind == .movie { Image(systemName: "video.fill") }
+                    if shot.kind == .livePhoto { Image(systemName: "livephoto") }
                     if shot.hasRaw { Text("RAW").font(.caption2.bold()) }
                 }.shadow(radius: 3).padding(7)
             }
@@ -188,7 +189,7 @@ struct LibraryView: View {
                     Button(
                         label(model.favorites.contains(shot.id) ? "album.unfavorite" : "album.favorite", "Favorite")
                     ) { model.favorite(shot) }
-                    ShareLink(item: model.roll.output(shot)) { Text(label("album.action.share", "Share")) }
+                    ShareLink(items: model.roll.shareItems(shot)) { Text(label("album.action.share", "Share")) }
                 }
         }
     }
@@ -209,7 +210,7 @@ struct LibraryView: View {
             } label: {
                 Image(systemName: "trash").frame(width: 42, height: 42)
             }.disabled(chosen.isEmpty)
-            ShareLink(items: chosen.map(model.roll.output)) {
+            ShareLink(items: chosen.flatMap(model.roll.shareItems)) {
                 Image(systemName: "square.and.arrow.up").frame(width: 42, height: 42)
             }.disabled(chosen.isEmpty)
             Menu {
@@ -392,8 +393,13 @@ struct DetailView: View {
                 }.frame(width: 160, height: 44).background(Color(white: 0.135), in: Capsule())
             }.font(.system(size: 20, weight: .semibold)).padding(.horizontal, 16).padding(.top, 16)
             Group {
-                if shot.kind == .movie {
-                    VideoPlayer(player: player).id(shot.id).onAppear {
+                if shot.kind == .livePhoto {
+                    LivePlayer(photo: model.roll.output(shot), movie: model.roll.companion(shot)).id(shot.id)
+                        .simultaneousGesture(DragGesture(minimumDistance: 24).onEnded(step))
+                } else if shot.kind == .movie {
+                    VideoPlayer(player: player).id(shot.id).simultaneousGesture(
+                        DragGesture(minimumDistance: 35).onEnded(step)
+                    ).onAppear {
                         player = AVPlayer(url: model.roll.output(shot)); player?.play()
                     }
                     .onDisappear {
@@ -442,7 +448,7 @@ struct DetailView: View {
             }.padding(.horizontal, 8).frame(maxHeight: .infinity)
             ZStack {
                 HStack {
-                    ShareLink(item: model.roll.output(shot)) {
+                    ShareLink(items: model.roll.shareItems(shot)) {
                         Image(systemName: "square.and.arrow.up").circleButton()
                     }
                     Spacer()

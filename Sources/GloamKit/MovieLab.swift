@@ -5,11 +5,6 @@ import Foundation
 /// A video keeps its track's aspect and audio. Apply the same colour recipe to each frame.
 public enum MovieLab {
     public static func develop(_ input: URL, recipe: Recipe, into roll: PhotoRoll) async throws -> Shot {
-        let asset = AVURLAsset(url: input)
-        guard let exporter = AVAssetExportSession(asset: asset, presetName: AVAssetExportPresetHighestQuality)
-        else {
-            throw CameraProblem.cannotRender
-        }
         let temporary = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".mov")
         defer { try? FileManager.default.removeItem(at: temporary) }
         let filter: Recipe = {
@@ -18,6 +13,20 @@ public enum MovieLab {
             r.dateStamp = false
             return r
         }()
+        try await render(input, recipe: filter, output: temporary)
+        let generator = AVAssetImageGenerator(asset: AVURLAsset(url: temporary))
+        generator.appliesPreferredTrackTransform = true
+        generator.maximumSize = CGSize(width: 800, height: 800)
+        let cover = try await generator.image(at: .zero).image
+        return try await roll.save(movie: temporary, thumbnail: CIImage(cgImage: cover), recipe: filter)
+    }
+
+    static func render(_ input: URL, recipe filter: Recipe, output temporary: URL) async throws {
+        let asset = AVURLAsset(url: input)
+        guard let exporter = AVAssetExportSession(asset: asset, presetName: AVAssetExportPresetHighestQuality)
+        else {
+            throw CameraProblem.cannotRender
+        }
         let renderer = FilmRenderer.shared
         exporter.outputURL = temporary
         exporter.outputFileType = .mov
@@ -41,10 +50,5 @@ public enum MovieLab {
         }
         try Task.checkCancellation()
         guard exporter.status == .completed else { throw exporter.error ?? CameraProblem.cannotRender }
-        let generator = AVAssetImageGenerator(asset: AVURLAsset(url: temporary))
-        generator.appliesPreferredTrackTransform = true
-        generator.maximumSize = CGSize(width: 800, height: 800)
-        let cover = try await generator.image(at: .zero).image
-        return try await roll.save(movie: temporary, thumbnail: CIImage(cgImage: cover), recipe: filter)
     }
 }

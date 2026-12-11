@@ -2,7 +2,7 @@ import Foundation
 import CoreImage
 
 public struct Shot: Codable, Identifiable, Sendable, Equatable {
-    public enum Kind: String, Codable, Sendable { case photo, movie }
+    public enum Kind: String, Codable, Sendable { case photo, movie, livePhoto }
     public let id: UUID
     public let date: Date
     public let recipe: Recipe
@@ -93,6 +93,26 @@ public actor PhotoRoll {
         }
     }
 
+    public nonisolated func companion(_ shot: Shot) -> URL {
+        folder(shot).appendingPathComponent("Live.mov")
+    }
+    public nonisolated func shareItems(_ shot: Shot) -> [URL] {
+        shot.kind == .livePhoto ? [output(shot), companion(shot)] : [output(shot)]
+    }
+    func saveLive(photo: Data, movie: URL, identifier: String, recipe: Recipe, date: Date, keepOriginal: Bool)
+        throws -> Shot
+    {
+        let renderer = FilmRenderer.shared
+        let frame = try renderer.process(renderer.decode(photo), recipe: recipe, date: date)
+        let shot = Shot(
+            id: UUID(), date: date, recipe: recipe, kind: .livePhoto, hasOriginal: keepOriginal, hasRaw: false)
+        return try store(shot, previewImage: frame) { directory in
+            try LivePair.writeStill(
+                renderer.cgImage(frame), to: directory.appendingPathComponent("Photo.jpg"), identifier: identifier)
+            try fm.copyItem(at: movie, to: directory.appendingPathComponent("Live.mov"))
+            if keepOriginal { try photo.write(to: directory.appendingPathComponent("Original.image")) }
+        }
+    }
     public nonisolated func editSource(_ shot: Shot, recipe: Recipe) -> URL {
         if shot.hasRaw && (recipe.rawDevelopment ?? !shot.hasOriginal) { return raw(shot) }
         return original(shot)

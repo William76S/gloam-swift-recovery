@@ -55,6 +55,7 @@ public struct Recipe: Codable, Equatable, Sendable {
     public var whitePoint: Double?
     public var negativeExposure: Double?
     public var leak: Double?
+    public var leakProbability: Double?
     public var dust: Double?
     public var rawDevelopment: Bool?
     public var film: Film { Catalog.film(filmID) }

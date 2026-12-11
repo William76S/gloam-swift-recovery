@@ -19,3 +19,33 @@ enum CameraOptions {
         }
     #endif
 }
+
+#if os(iOS)
+    import AppIntents
+
+    @available(iOS 17.0, *)
+    struct QuickCameraEntity: AppEntity {
+        static let defaultQuery = QuickCameraEntityQuery()
+        static var typeDisplayRepresentation: TypeDisplayRepresentation = "widget.quick-camera.configuration.camera"
+        let id: String
+        var displayRepresentation: DisplayRepresentation {
+            let title = CameraOptions.display(id)
+            if let url = Bundle.main.url(forResource: id + "_Cam_Icon", withExtension: "png"),
+                let data = try? Data(contentsOf: url)
+            {
+                return DisplayRepresentation(title: "\(title)", image: .init(data: data))
+            }
+            return DisplayRepresentation(title: "\(title)")
+        }
+    }
+    @available(iOS 17.0, *)
+    struct QuickCameraEntityQuery: EntityQuery {
+        func entities(for identifiers: [String]) async throws -> [QuickCameraEntity] {
+            identifiers.filter { CameraOptions.all.contains($0) }.map(QuickCameraEntity.init)
+        }
+        func suggestedEntities() async throws -> [QuickCameraEntity] {
+            CameraOptions.all.map(QuickCameraEntity.init)
+        }
+        func defaultResult() async -> QuickCameraEntity? { QuickCameraEntity(id: "T3") }
+    }
+#endif

@@ -148,6 +148,7 @@ private struct CameraBody: View {
     @Binding var revealZoom: Bool
     @Binding var focusHide: Task<Void, Never>?
     @Binding var endZoom: Task<Void, Never>?
+    @GestureState private var showLast = false
     private var orange: Color { Brand.orange }
     private var filmBody: Bool { ["T3", "U2", "G1", "GHALF", "M72"].contains(model.recipe.camera.id) }
 
@@ -162,7 +163,14 @@ private struct CameraBody: View {
                     .frame(width: g.finder.width, height: g.finder.height)
                     .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
                     .position(x: g.finder.midX, y: g.finder.midY)
-                if dial == .exposure || dial == .whiteBalance {
+                if model.recipe.camera.id == "HF20" && !model.recording && dial == nil {
+                    CaptureModes(model: model).position(x: s.width / 2, y: (g.finder.maxY + g.toolsY - 21) / 2)
+                }
+                if dial == .whiteBalance && model.recipe.camera.id == "HF20" {
+                    WhiteBalancePad(recipe: $model.recipe, close: { dial = nil }).frame(
+                        width: min(g.width - 20, 480)
+                    ).position(x: s.width / 2, y: g.toolsY - 74)
+                } else if dial == .exposure || dial == .whiteBalance {
                     inlineDial(dial == .whiteBalance).frame(width: g.width * 0.88).position(
                         x: s.width / 2, y: g.toolsY)
                 } else {
@@ -173,6 +181,11 @@ private struct CameraBody: View {
                     Color.black.opacity(0.05).contentShape(Rectangle()).onTapGesture { dial = nil }
                     QuickControls(model: model, dial: $dial).frame(width: min(s.width - 16, 520))
                         .padding(.bottom, 8).transition(.move(edge: .bottom))
+                }
+                if showLast, let latest = model.shots.first {
+                    Color.black.opacity(0.95).allowsHitTesting(false)
+                    DiskImage(url: model.roll.output(latest), maxSize: 2100, fill: false)
+                        .padding(.vertical, 56).allowsHitTesting(false)
                 }
             }.frame(width: s.width, height: s.height).clipped()
         }.ignoresSafeArea(.container).background(.black)
@@ -244,18 +257,30 @@ private struct CameraBody: View {
                             Circle().fill(.red).frame(width: 8, height: 8)
                             Text(t, style: .timer).monospacedDigit().fixedSize()
                         }.padding(9).background(.black.opacity(0.6), in: Capsule())
-                    } else if model.recipe.camera.id == "M72" {
+                    } else if model.movie {
+                        MovieControls(model: model)
+                    } else if model.live {
+                        Label("LIVE", systemImage: "livephoto").font(.caption.bold()).foregroundStyle(orange)
+                            .padding(9).background(.black.opacity(0.5), in: Capsule())
+                    } else if model.supportsMaxCamera {
                         Button {
-                            model.options.highQuality.toggle()
+                            model.setMax(!model.useMax)
                         } label: {
                             Text("MAX").font(.caption.bold()).foregroundStyle(
-                                model.options.highQuality ? orange : .white
+                                model.useMax ? orange : .white
                             )
                             .padding(10).background(.black.opacity(0.48), in: Capsule())
                         }
                     }
                     Spacer()
                     capsule.disabled(model.locked)
+                }
+                if model.previewDetails, let frame = model.preview {
+                    Text(
+                        "\(model.recipe.filmID)  ·  \(frame.width)×\(frame.height)  ·  \(String(format:"%.1f",model.zoom))×"
+                    )
+                    .font(.system(.caption2, design: .monospaced)).padding(6)
+                    .background(.black.opacity(0.55), in: Capsule()).allowsHitTesting(false)
                 }
                 if let text = model.toast {
                     Text(text).font(.footnote).multilineTextAlignment(.center).padding(10).background(
@@ -270,15 +295,21 @@ private struct CameraBody: View {
                 ZStack {
                     focalPanel(maxWidth: size.width)
                     HStack {
-                        if !model.movie {
+                        if !model.movie && !model.live {
                             Button {
                                 if model.canRAW && !model.collage {
-                                    model.options.saveRaw.toggle(); if model.options.saveRaw { model.flash = false }
+                                    if model.useMax {
+                                        model.setMax(false); model.options.saveRaw = false
+                                    } else {
+                                        model.options.saveRaw.toggle();
+                                        if model.options.saveRaw { model.flash = false }
+                                    }
                                 } else {
                                     model.show(label("camera.format-fallback", "RAW unavailable on this lens"))
                                 }
                             } label: {
-                                let enabled = model.options.saveRaw && model.canRAW && !model.collage
+                                let enabled =
+                                    model.useMax || model.options.saveRaw && model.canRAW && !model.collage
                                 Text("RAW").font(.system(size: 12, weight: .bold)).tracking(-0.7)
                                     .overlay {
                                         if !enabled {
@@ -335,7 +366,7 @@ private struct CameraBody: View {
                 model.delay = model.delay == 0 ? 3 : model.delay == 3 ? 10 : 0
             } label: {
                 TimerSymbol(delay: model.delay, size: 18).frame(width: 40, height: 38)
-            }.accessibilityLabel(label("camera.quick-setting.timer", "Timer"))
+            }.disabled(model.movie).accessibilityLabel(label("camera.quick-setting.timer", "Timer"))
             Button {
                 dial = .aperture
             } label: {
@@ -418,11 +449,7 @@ private struct CameraBody: View {
                 }.circleButton(diameter)
             }.frame(width: slot)
             Button {
-                if model.canFlash && !model.movie {
-                    model.flash.toggle(); if model.flash { model.options.saveRaw = false }
-                } else {
-                    model.show(label("camera.format-fallback", "Unavailable on this lens"))
-                }
+                model.toggleFlash()
             } label: {
                 Image(systemName: "bolt.fill").font(.system(size: 22)).foregroundStyle(
                     model.flash ? orange : .white
@@ -463,17 +490,23 @@ private struct CameraBody: View {
     }
     private func shutterRow(width: CGFloat, scale: CGFloat) -> some View {
         HStack {
-            Button {
-                model.selection = .roll
-            } label: {
-                Group {
-                    if let shot = model.shots.first {
-                        DiskImage(url: model.roll.preview(shot)).clipShape(RoundedRectangle(cornerRadius: 10))
-                    } else {
-                        Image(systemName: "photo.fill").font(.system(size: 17))
-                    }
-                }.frame(width: 70 * scale, height: 70 * scale).contentShape(Rectangle())
-            }.accessibilityLabel("Photos").disabled(model.locked)
+            Group {
+                if let shot = model.shots.first {
+                    DiskImage(url: model.roll.preview(shot)).clipShape(RoundedRectangle(cornerRadius: 10))
+                } else {
+                    Image(systemName: "photo.fill").font(.system(size: 17))
+                }
+            }.frame(width: 70 * scale, height: 70 * scale).contentShape(Rectangle())
+                .accessibilityLabel("Photos").accessibilityAddTraits(.isButton).disabled(model.locked)
+                .gesture(
+                    LongPressGesture(minimumDuration: 0.22).sequenced(before: DragGesture(minimumDistance: 0))
+                        .exclusively(before: TapGesture())
+                        .updating($showLast) { value, active, _ in
+                            if case .first(.second(true, _)) = value { active = true }
+                        }
+                        .onEnded { value in if case .second = value { model.selection = .roll } }
+                )
+                .accessibilityAction { model.selection = .roll }
             Spacer()
             Button {
                 model.shutter()
@@ -487,6 +520,11 @@ private struct CameraBody: View {
                             width: 73.5 * scale, height: 73.5 * scale)
                     }
                 }
+            }.contextMenu {
+                Button(model.movie ? localized("照片", "Photo") : label("camera.mode.video", "Video")) {
+                    if !model.locked { model.changeMode() }
+                }
+                Button(label("editor.category.adjust", "Adjust")) { if !model.locked { model.selection = .adjust } }
             }.disabled(!model.ready || (model.busy && !model.repeating))
                 .accessibilityLabel(model.recording ? "Stop" : model.movie ? "Record" : "Capture")
             Spacer()
@@ -497,10 +535,7 @@ private struct CameraBody: View {
                     .contentShape(Rectangle())
             }.disabled(model.locked).accessibilityLabel(
                 label("camera.film.current", "Current camera") + " " + model.recipe.camera.name)
-        }.frame(width: width - 50 * scale).contextMenu {
-            Button(model.movie ? "Photo" : "Video") { if !model.locked { model.changeMode() } }
-            Button("Adjust") { if !model.locked { model.selection = .adjust } }
-        }
+        }.frame(width: width - 50 * scale)
     }
 }
 

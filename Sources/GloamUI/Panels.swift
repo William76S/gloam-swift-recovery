@@ -4,6 +4,7 @@ import SwiftUI
 #endif
 #if os(iOS)
     import UIKit
+    import StoreKit
 #endif
 
 private var useChinese: Bool { Locale.preferredLanguages.first?.hasPrefix("zh") == true }
@@ -12,7 +13,6 @@ func localized(_ zh: String, _ en: String) -> String { useChinese ? zh : en }
 struct PreferencesView: View {
     @ObservedObject var model: CameraStore
     @Environment(\.dismiss) private var dismiss
-    @State private var size: Int64 = 0
     @State private var altIcon: String?
     @State private var error: String?
     private var version: String {
@@ -54,47 +54,33 @@ struct PreferencesView: View {
                         Text(t("album.sort-order.newest-at-top", "Newest at Top")).tag(true)
                         Text(t("album.sort-order.newest-at-bottom", "Newest at Bottom")).tag(false)
                     }.pickerStyle(.menu)
-                    NavigationLink(t("storage", "Storage")) {
-                        List {
-                            LabeledContent(
-                                t("storage", "Storage"),
-                                value: ByteCountFormatter.string(fromByteCount: size, countStyle: .file))
-                            LabeledContent(
-                                label("album.filter.all-photos", "All Photos"), value: String(model.shots.count))
-                            LabeledContent("RAW", value: String(model.shots.filter(\.hasRaw).count))
-                            LabeledContent(
-                                label("camera.mode.video", "Video"),
-                                value: String(model.shots.filter { $0.kind == .movie }.count))
-                        }.navigationTitle(t("storage", "Storage"))
-                            .task {
-                                let url = model.roll.root
-                                size = await Task.detached(priority: .utility) {
-                                    var bytes: Int64 = 0
-                                    let files = FileManager.default.enumerator(
-                                        at: url, includingPropertiesForKeys: [.fileSizeKey])
-                                    while let file = files?.nextObject() as? URL {
-                                        bytes += Int64(
-                                            (try? file.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0)
-                                    }
-                                    return bytes
-                                }.value
-                            }
-                    }
+                    NavigationLink(t("storage", "Storage")) { LocalStorageView(model: model) }
                 } header: {
                     Text(t("section.photos-and-storage", "Photos & Storage")).textCase(nil)
                 }
                 Section {
-                    Toggle(localized("视频录音", "Record Audio"), isOn: $model.options.sound)
-                    Button {
-                        model.changeMode(); dismiss()
-                    } label: {
-                        Label(
-                            model.movie
-                                ? localized("切换到照片", "Switch to Photo") : localized("切换到视频", "Switch to Video"),
-                            systemImage: model.movie ? "camera" : "video")
-                    }
+                    #if os(iOS)
+                        Button("测试评分弹窗") {
+                            if let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene })
+                                .first(where: { $0.activationState == .foregroundActive })
+                            {
+                                if #available(iOS 18.0, *) {
+                                    AppStore.requestReview(in: scene)
+                                } else {
+                                    SKStoreReviewController.requestReview(in: scene)
+                                }
+                            }
+                        }
+                    #endif
+                    Toggle(t("preview-debug-info", "Show Preview Debug Info"), isOn: $model.previewDetails)
+                    Toggle(
+                        t("diagnostic-logging", "Diagnostic Logging"),
+                        isOn: Binding(
+                            get: { model.options.more.logEvents == true },
+                            set: { model.options.more.logEvents = $0 }))
+                    NavigationLink(t("diagnostic-log", "View Diagnostic Log")) { DiagnosticView(model: model) }
                 } header: {
-                    Text(label("camera.mode.video", "Video")).textCase(nil)
+                    Text(t("section.debug", "Diagnostics")).textCase(nil)
                 }
                 Section {
                     NavigationLink(t("app-icon.title", "App Icon Settings")) { icons }
@@ -298,7 +284,10 @@ struct QuickAdjustView: View {
             }.navigationTitle(model.recipe.film.name)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
-                        Button(localized("重置", "Reset")) { model.recipe = Recipe(film: model.recipe.film) }
+                        Button(localized("重置", "Reset")) {
+                            let film = model.recipe.film; var reset = Recipe.initial(for: model.recipe.camera);
+                            reset.selectFilm(film); model.recipe = reset
+                        }
                     }
                     ToolbarItem(placement: .confirmationAction) { Button(localized("完成", "Done")) { dismiss() } }
                 }

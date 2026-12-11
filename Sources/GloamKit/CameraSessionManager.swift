@@ -8,6 +8,10 @@ public struct CaptureOptions: Equatable, Sendable {
     public var mirror = true
     public var video = false
     public var sound = false
+    public var live = false
+    public var fps = 30
+    public var shortEdge = 1080
+    public var stabilization = 1
     public var raw = false
     public var highQuality = false
     public var flash = false
@@ -17,7 +21,9 @@ public enum CameraEvent {
     case capabilities(wide: Bool, maximum: Double, choices: [Float], actual: Float, silent: Bool)
     case started(raw: Bool, flash: Bool)
     case frame(CGImage)
-    case photo(Data, raw: Data?)
+    case format(live: Bool, maxCapture: Bool, fps: Int, shortEdge: Int)
+    case photo(Data, raw: Data?, maxCapture: Bool)
+    case livePhoto(Data, URL, CMTime)
     case recording(Bool)
     case movie(URL)
     case problem(String)
@@ -114,6 +120,18 @@ public final class CameraSessionManager: NSObject, @unchecked Sendable {
                     choices: values, actual: device?.lensAperture ?? 0, silent: silent))
         #endif
         #if os(iOS)
+            let maxAvailable =
+                !options.video && !options.live && photos.isAppleProRAWEnabled
+                && photos.availableRawPhotoPixelFormatTypes.contains(
+                    where: AVCapturePhotoOutput.isAppleProRAWPixelFormat)
+                && Int(photos.maxPhotoDimensions.width) * Int(photos.maxPhotoDimensions.height) > 13_000_000
+            let fps = device?.activeVideoMinFrameDuration.seconds ?? 0
+            let dimensions = device?.activeFormat.formatDescription.dimensions
+            emit(
+                .format(
+                    live: !options.video && photos.isLivePhotoCaptureSupported, maxCapture: maxAvailable,
+                    fps: fps.isFinite && fps > 0 ? Int((1 / fps).rounded()) : 0,
+                    shortEdge: Int(dimensions?.height ?? 0)))
             emit(
                 .started(
                     raw: !options.video && !photos.availableRawPhotoPixelFormatTypes.isEmpty,
@@ -135,6 +153,10 @@ public final class CameraSessionManager: NSObject, @unchecked Sendable {
         let input = try AVCaptureDeviceInput(device: source)
         session.beginConfiguration()
         defer { session.commitConfiguration() }
+        #if os(iOS)
+            if photos.isLivePhotoCaptureEnabled { photos.isLivePhotoCaptureEnabled = false }
+            if photos.isAppleProRAWEnabled { photos.isAppleProRAWEnabled = false }
+        #endif
         for output in session.outputs { session.removeOutput(output) }
         for item in session.inputs { session.removeInput(item) }
         guard session.canAddInput(input) else { throw CameraProblem.noCamera }
@@ -142,10 +164,11 @@ public final class CameraSessionManager: NSObject, @unchecked Sendable {
         device = source
         let preset: AVCaptureSession.Preset =
             o.video
-            ? (o.highQuality && session.canSetSessionPreset(.hd4K3840x2160) ? .hd4K3840x2160 : .hd1920x1080)
+            ? (o.shortEdge == 2160 && session.canSetSessionPreset(.hd4K3840x2160)
+                ? .hd4K3840x2160 : (o.shortEdge == 720 ? .hd1280x720 : .hd1920x1080))
             : .photo
         session.sessionPreset = session.canSetSessionPreset(preset) ? preset : .high
-        if o.video && o.sound && AVCaptureDevice.authorizationStatus(for: .audio) == .authorized,
+        if (o.video || o.live) && o.sound && AVCaptureDevice.authorizationStatus(for: .audio) == .authorized,
             let mic = AVCaptureDevice.default(for: .audio), let audio = try? AVCaptureDeviceInput(device: mic),
             session.canAddInput(audio)
         {
@@ -159,10 +182,52 @@ public final class CameraSessionManager: NSObject, @unchecked Sendable {
         #if os(iOS)
             if !o.video {
                 photos.maxPhotoQualityPrioritization = .quality
+                if o.live && photos.isLivePhotoCaptureSupported {
+                    photos.isLivePhotoCaptureEnabled = true
+                } else if !o.live && photos.isAppleProRAWSupported {
+                    photos.isAppleProRAWEnabled = true
+                }
                 if let dims = source.activeFormat.supportedMaxPhotoDimensions.max(by: {
                     Int($0.width) * Int($0.height) < Int($1.width) * Int($1.height)
                 }) {
                     photos.maxPhotoDimensions = dims
+                }
+            }
+        #endif
+        #if os(iOS)
+            if o.video {
+                let rate = Double(o.fps)
+                func supported(_ format: AVCaptureDevice.Format) -> Bool {
+                    format.videoSupportedFrameRateRanges.contains {
+                        $0.minFrameRate <= rate && rate <= $0.maxFrameRate
+                    }
+                }
+                if !supported(source.activeFormat), session.canSetSessionPreset(.inputPriority),
+                    let candidate = source.formats.first(where: {
+                        $0.formatDescription.dimensions.height
+                            == source.activeFormat.formatDescription.dimensions.height
+                            && $0.formatDescription.dimensions.width
+                                == source.activeFormat.formatDescription.dimensions.width
+                            && supported($0) && !$0.isVideoBinned
+                    })
+                {
+                    session.sessionPreset = .inputPriority
+                    try source.lockForConfiguration()
+                    source.activeFormat = candidate
+                    source.unlockForConfiguration()
+                }
+                if supported(source.activeFormat) {
+                    try source.lockForConfiguration()
+                    let interval = CMTime(value: 1, timescale: CMTimeScale(o.fps))
+                    source.activeVideoMinFrameDuration = interval
+                    source.activeVideoMaxFrameDuration = interval
+                    source.unlockForConfiguration()
+                }
+                if let link = movies.connection(with: .video), link.isVideoStabilizationSupported {
+                    let mode: AVCaptureVideoStabilizationMode = [.off, .standard, .cinematic, .cinematicExtended][
+                        min(3, max(0, o.stabilization))]
+                    link.preferredVideoStabilizationMode =
+                        source.activeFormat.isVideoStabilizationModeSupported(mode) ? mode : .auto
                 }
             }
         #endif
@@ -230,7 +295,14 @@ public final class CameraSessionManager: NSObject, @unchecked Sendable {
             }
         #endif
     }
-    public func shutter(raw: Bool, flash: Bool, highQuality: Bool, silent: Bool = false) {
+    public func torch(_ on: Bool) {
+        setDevice { device in
+            guard device.hasTorch && device.isTorchAvailable else { return }
+            let desired: AVCaptureDevice.TorchMode = on ? .on : .off
+            if device.isTorchModeSupported(desired) { device.torchMode = desired }
+        }
+    }
+    public func shutter(raw: Bool, flash: Bool, highQuality: Bool, silent: Bool = false, maxMode: Bool = false) {
         control.async { [self] in
             guard session.isRunning, selected?.video == false, pending == nil,
                 photos.connection(with: .video) != nil
@@ -238,27 +310,43 @@ public final class CameraSessionManager: NSObject, @unchecked Sendable {
                 emit(.problem(CameraProblem.busy.localizedDescription)); return
             }
             let settings: AVCapturePhotoSettings
+            let destination: URL?
+            let usesMax: Bool
             #if os(iOS)
-                if raw, let format = photos.availableRawPhotoPixelFormatTypes.first {
+                let live = selected?.live == true && photos.isLivePhotoCaptureEnabled
+                destination =
+                    live
+                    ? FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".mov")
+                    : nil
+                let formats = photos.availableRawPhotoPixelFormatTypes
+                let pro = maxMode ? formats.first(where: AVCapturePhotoOutput.isAppleProRAWPixelFormat) : nil
+                let standard =
+                    raw ? (formats.first(where: AVCapturePhotoOutput.isBayerRAWPixelFormat) ?? formats.first) : nil
+                let rawFormat = live ? nil : (pro ?? standard)
+                usesMax = pro != nil && !live
+                if let format = rawFormat {
                     settings = AVCapturePhotoSettings(
                         rawPixelFormatType: format, processedFormat: [AVVideoCodecKey: AVVideoCodecType.jpeg])
                 } else {
                     settings = AVCapturePhotoSettings(format: [AVVideoCodecKey: AVVideoCodecType.jpeg])
                 }
-                if flash, !raw, device?.hasFlash == true, photos.supportedFlashModes.contains(.on) {
+                if let destination { settings.livePhotoMovieFileURL = destination }
+                if flash, rawFormat == nil, device?.hasFlash == true, photos.supportedFlashModes.contains(.on) {
                     settings.flashMode = .on
                 }
                 if #available(iOS 18.0, *), silent, photos.isShutterSoundSuppressionSupported {
                     settings.isShutterSoundSuppressionEnabled = true
                 }
-                settings.photoQualityPrioritization = raw ? .speed : (highQuality ? .quality : .balanced)
+                settings.photoQualityPrioritization =
+                    rawFormat != nil && !usesMax ? .speed : (usesMax && highQuality ? .quality : .balanced)
                 let format = device?.activeFormat.supportedMaxPhotoDimensions ?? []
                 let ordinary = format.filter { Int($0.width) * Int($0.height) <= 13_000_000 }.max {
                     Int($0.width) * Int($0.height) < Int($1.width) * Int($1.height)
                 }
                 settings.maxPhotoDimensions =
-                    highQuality || raw ? photos.maxPhotoDimensions : (ordinary ?? photos.maxPhotoDimensions)
+                    usesMax ? photos.maxPhotoDimensions : (ordinary ?? photos.maxPhotoDimensions)
             #else
+                destination = nil; usesMax = false
                 settings = AVCapturePhotoSettings()
             #endif
             let receiver = PhotoReceiver { [weak self] result in
@@ -266,8 +354,23 @@ public final class CameraSessionManager: NSObject, @unchecked Sendable {
                 self.control.async {
                     self.pending = nil
                     switch result {
-                    case .success(let data): self.emit(.photo(data.0, raw: data.1))
-                    case .failure(let error): self.emit(.problem(error.localizedDescription))
+                    case .success(let data):
+                        if let destination, let time = data.2 {
+                            self.emit(.livePhoto(data.0, destination, time))
+                        } else {
+                            if let destination {
+                                try? FileManager.default.removeItem(at: destination)
+                                self.emit(
+                                    .problem(
+                                        Resources.text(
+                                            "camera.format-fallback",
+                                            "Live Photo unavailable. Saving the still photo.")))
+                            }
+                            self.emit(.photo(data.0, raw: data.1, maxCapture: usesMax && data.1 != nil))
+                        }
+                    case .failure(let error):
+                        if let destination { try? FileManager.default.removeItem(at: destination) }
+                        self.emit(.problem(error.localizedDescription))
                     }
                 }
             }
@@ -331,11 +434,21 @@ extension CameraSessionManager: AVCaptureFileOutputRecordingDelegate {
 }
 
 private final class PhotoReceiver: NSObject, AVCapturePhotoCaptureDelegate {
-    let finish: (Result<(Data, Data?), Error>) -> Void
+    let finish: (Result<(Data, Data?, CMTime?), Error>) -> Void
     private var image: Data?
     private var raw: Data?
+    private var liveStillTime: CMTime?
+    #if os(iOS)
+        func photoOutput(
+            _ output: AVCapturePhotoOutput, didFinishProcessingLivePhotoToMovieFileAt outputFileURL: URL,
+            duration: CMTime, photoDisplayTime: CMTime, resolvedSettings: AVCaptureResolvedPhotoSettings,
+            error: Error?
+        ) {
+            if error == nil { liveStillTime = photoDisplayTime }
+        }
+    #endif
     private var failure: Error?
-    init(_ finish: @escaping (Result<(Data, Data?), Error>) -> Void) { self.finish = finish; super.init() }
+    init(_ finish: @escaping (Result<(Data, Data?, CMTime?), Error>) -> Void) { self.finish = finish; super.init() }
     func photoOutput(_ output: AVCapturePhotoOutput, didFinishProcessingPhoto photo: AVCapturePhoto, error: Error?)
     {
         if let error { failure = error; return }
@@ -351,7 +464,7 @@ private final class PhotoReceiver: NSObject, AVCapturePhotoCaptureDelegate {
         if let error {
             finish(.failure(error))
         } else if let image {
-            finish(.success((image, raw)))
+            finish(.success((image, raw, liveStillTime)))
         } else {
             finish(.failure(failure ?? CameraProblem.cannotDecode))
         }
