@@ -1,2 +1,11 @@
-# gloam-swift-recovery
-Gloam 1.5.1 · Swift camera reconstruction for iOS
+# Gloam
+
+基于 1.5.1（18）安装包重建的 iOS 相机工程。打开 `Gloam.xcodeproj`，选择 **Gloam** 方案，选定 iPhone 模拟器或真机后运行。最低系统为 iOS 16.6，建议使用 Xcode 16 或更高版本，全部依赖来自系统框架。
+
+真机运行时，请为 **Gloam** 和 **GloamWidgets** 两个目标选择自己的签名团队。需要更改包名时，在工程的 Build Settings 中修改 `GLOAM_IDENTIFIER`，小组件会自动继承前缀。模拟器可以导入照片并编辑，镜头、闪光灯和 RAW 需要支持相应能力的设备。
+
+- 点击取景器顶部机型名切换相机，点按画面进行对焦，双指缩放，上下滑动调节曝光。
+- 选择 G-HALF 可启用双联拍摄。在相册里按住照片可查看已保留的底片，编辑后另存副本。
+- `Sources/GloamKit` 管理拍摄、调色和本地相册，`Sources/GloamUI` 包含取景器及编辑界面，`Widgets` 提供主屏幕与锁屏入口。修改 `Catalog.swift` 可调整机型及色彩参数。
+
+照片、视频、拼图和编辑流程由 Swift 重新实现。预设依据可恢复的素材和描述调校，不能保证与原版逐像素一致。没有接入原版会员服务、按需下载、专有滤镜解码、Live Photo 或独立锁屏拍摄扩展。锁屏入口会打开主 App。

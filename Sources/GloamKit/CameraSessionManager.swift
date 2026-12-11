@@ -25,8 +25,8 @@ public enum CameraEvent {
 /// Session mutations are serialized on control. Filtering has a separate queue and drops late frames.
 public final class CameraSessionManager: NSObject, @unchecked Sendable {
     private let session = AVCaptureSession()
-    private let control = DispatchQueue(label:"Gloam.Camera",qos:.userInitiated)
-    private let frames = DispatchQueue(label:"Gloam.Frames",qos:.userInitiated)
+    private let control = DispatchQueue(label: "Gloam.Camera", qos: .userInitiated)
+    private let frames = DispatchQueue(label: "Gloam.Frames", qos: .userInitiated)
     private let videoFrames = AVCaptureVideoDataOutput()
     private let photos = AVCapturePhotoOutput()
     private let movies = AVCaptureMovieFileOutput()
@@ -43,9 +43,13 @@ public final class CameraSessionManager: NSObject, @unchecked Sendable {
         super.init()
         videoFrames.alwaysDiscardsLateVideoFrames = true
         videoFrames.videoSettings = [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA]
-        videoFrames.setSampleBufferDelegate(self,queue:frames)
-        NotificationCenter.default.addObserver(self,selector:#selector(interrupted),name:AVCaptureSession.wasInterruptedNotification,object:session)
-        NotificationCenter.default.addObserver(self,selector:#selector(interruptionEnded),name:AVCaptureSession.interruptionEndedNotification,object:session)
+        videoFrames.setSampleBufferDelegate(self, queue: frames)
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(interrupted), name: AVCaptureSession.wasInterruptedNotification,
+            object: session)
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(interruptionEnded), name: AVCaptureSession.interruptionEndedNotification,
+            object: session)
     }
 
     deinit { NotificationCenter.default.removeObserver(self) }
@@ -66,73 +70,84 @@ public final class CameraSessionManager: NSObject, @unchecked Sendable {
     }
     public func start(_ options: CaptureOptions) {
         control.async { [self] in
-            guard AVCaptureDevice.authorizationStatus(for:.video) == .authorized else {
+            guard AVCaptureDevice.authorizationStatus(for: .video) == .authorized else {
                 emit(.unavailable(CameraProblem.noPermission.localizedDescription)); return
             }
-            guard pending == nil, !movieInProgress else { emit(.problem(CameraProblem.busy.localizedDescription)); return }
+            guard pending == nil, !movieInProgress else {
+                emit(.problem(CameraProblem.busy.localizedDescription)); return
+            }
             do {
                 if selected != options || device == nil {
                     try configure(options)
-                    selected=options
+                    selected = options
                 }
                 if !session.isRunning { session.startRunning() }
                 guard session.isRunning else { throw CameraProblem.noCamera }
                 emitReady(options)
             } catch {
-                selected=nil
+                selected = nil
                 emit(.unavailable(error.localizedDescription))
             }
         }
     }
     private func emitReady(_ options: CaptureOptions) {
         #if os(iOS)
-        emit(.started(raw:!options.video && !photos.availableRawPhotoPixelFormatTypes.isEmpty,flash:device?.hasFlash == true))
+            emit(
+                .started(
+                    raw: !options.video && !photos.availableRawPhotoPixelFormatTypes.isEmpty,
+                    flash: device?.hasFlash == true))
         #else
-        emit(.started(raw:false,flash:false))
+            emit(.started(raw: false, flash: false))
         #endif
     }
 
     private func configure(_ o: CaptureOptions) throws {
         #if os(iOS)
-        let source = AVCaptureDevice.default(.builtInWideAngleCamera,for:.video,position:o.front ? .front : .back)
+            let source = AVCaptureDevice.default(
+                .builtInWideAngleCamera, for: .video, position: o.front ? .front : .back)
         #else
-        let source = AVCaptureDevice.default(for:.video)
+            let source = AVCaptureDevice.default(for: .video)
         #endif
         guard let source else { throw CameraProblem.noCamera }
-        let input = try AVCaptureDeviceInput(device:source)
+        let input = try AVCaptureDeviceInput(device: source)
         session.beginConfiguration()
         defer { session.commitConfiguration() }
         for output in session.outputs { session.removeOutput(output) }
         for item in session.inputs { session.removeInput(item) }
         guard session.canAddInput(input) else { throw CameraProblem.noCamera }
         session.addInput(input)
-        device=source
+        device = source
         let preset: AVCaptureSession.Preset = o.video ? .hd1920x1080 : .photo
         session.sessionPreset = session.canSetSessionPreset(preset) ? preset : .high
-        if o.video && o.sound && AVCaptureDevice.authorizationStatus(for:.audio) == .authorized,
-           let mic = AVCaptureDevice.default(for:.audio), let audio = try? AVCaptureDeviceInput(device:mic),
-           session.canAddInput(audio) { session.addInput(audio) }
+        if o.video && o.sound && AVCaptureDevice.authorizationStatus(for: .audio) == .authorized,
+            let mic = AVCaptureDevice.default(for: .audio), let audio = try? AVCaptureDeviceInput(device: mic),
+            session.canAddInput(audio)
+        {
+            session.addInput(audio)
+        }
         guard session.canAddOutput(videoFrames) else { throw CameraProblem.noCamera }
         session.addOutput(videoFrames)
         let target: AVCaptureOutput = o.video ? movies : photos
         guard session.canAddOutput(target) else { throw CameraProblem.noCamera }
         session.addOutput(target)
         #if os(iOS)
-        if !o.video {
-            photos.maxPhotoQualityPrioritization = .quality
-            if let dims = source.activeFormat.supportedMaxPhotoDimensions.max(by: {
-                Int($0.width)*Int($0.height) < Int($1.width)*Int($1.height)
-            }) { photos.maxPhotoDimensions=dims }
-        }
+            if !o.video {
+                photos.maxPhotoQualityPrioritization = .quality
+                if let dims = source.activeFormat.supportedMaxPhotoDimensions.max(by: {
+                    Int($0.width) * Int($0.height) < Int($1.width) * Int($1.height)
+                }) {
+                    photos.maxPhotoDimensions = dims
+                }
+            }
         #endif
         for output in [videoFrames as AVCaptureOutput, target] {
-            guard let link=output.connection(with:.video) else { continue }
+            guard let link = output.connection(with: .video) else { continue }
             #if os(iOS)
-            if link.isVideoOrientationSupported { link.videoOrientation = .portrait }
+                if link.isVideoOrientationSupported { link.videoOrientation = .portrait }
             #endif
             if link.isVideoMirroringSupported {
-                link.automaticallyAdjustsVideoMirroring=false
-                link.isVideoMirrored=o.front && o.mirror
+                link.automaticallyAdjustsVideoMirroring = false
+                link.isVideoMirrored = o.front && o.mirror
             }
         }
         frames.async { [self] in lastPreviewTime = -Double.infinity }
@@ -149,119 +164,151 @@ public final class CameraSessionManager: NSObject, @unchecked Sendable {
     }
     public func focus(at point: CGPoint) {
         setDevice { d in
-            let location=CGPoint(x:max(0,min(1,point.x)), y:max(0,min(1,point.y)))
+            let location = CGPoint(x: max(0, min(1, point.x)), y: max(0, min(1, point.y)))
             if d.isFocusPointOfInterestSupported && d.isFocusModeSupported(.autoFocus) {
-                d.focusPointOfInterest=location; d.focusMode = .autoFocus
+                d.focusPointOfInterest = location; d.focusMode = .autoFocus
             }
             if d.isExposurePointOfInterestSupported && d.isExposureModeSupported(.continuousAutoExposure) {
-                d.exposurePointOfInterest=location; d.exposureMode = .continuousAutoExposure
+                d.exposurePointOfInterest = location; d.exposureMode = .continuousAutoExposure
             }
         }
     }
     public func setZoom(_ value: CGFloat) {
         #if os(iOS)
-        setDevice { d in
-            d.videoZoomFactor = max(d.minAvailableVideoZoomFactor,min(d.maxAvailableVideoZoomFactor,value))
-        }
+            setDevice { d in
+                d.videoZoomFactor = max(d.minAvailableVideoZoomFactor, min(d.maxAvailableVideoZoomFactor, value))
+            }
         #endif
     }
     public func bias(_ value: Float) {
         #if os(iOS)
-        setDevice { d in
-            let bias=max(d.minExposureTargetBias,min(d.maxExposureTargetBias,value))
-            d.setExposureTargetBias(bias,completionHandler:nil)
-        }
+            setDevice { d in
+                let bias = max(d.minExposureTargetBias, min(d.maxExposureTargetBias, value))
+                d.setExposureTargetBias(bias, completionHandler: nil)
+            }
         #endif
     }
     public func shutter(raw: Bool, flash: Bool, highQuality: Bool) {
         control.async { [self] in
-            guard session.isRunning, selected?.video == false, pending == nil, photos.connection(with:.video) != nil else {
+            guard session.isRunning, selected?.video == false, pending == nil,
+                photos.connection(with: .video) != nil
+            else {
                 emit(.problem(CameraProblem.busy.localizedDescription)); return
             }
             let settings: AVCapturePhotoSettings
             #if os(iOS)
-            if raw, let format=photos.availableRawPhotoPixelFormatTypes.first {
-                settings=AVCapturePhotoSettings(rawPixelFormatType:format,processedFormat:[AVVideoCodecKey:AVVideoCodecType.jpeg])
-            } else { settings=AVCapturePhotoSettings(format:[AVVideoCodecKey:AVVideoCodecType.jpeg]) }
-            if flash, !raw, device?.hasFlash == true, photos.supportedFlashModes.contains(.on) { settings.flashMode = .on }
-            if !raw { settings.photoQualityPrioritization=highQuality ? .quality : .balanced }
-            settings.maxPhotoDimensions=photos.maxPhotoDimensions
+                if raw, let format = photos.availableRawPhotoPixelFormatTypes.first {
+                    settings = AVCapturePhotoSettings(
+                        rawPixelFormatType: format, processedFormat: [AVVideoCodecKey: AVVideoCodecType.jpeg])
+                } else {
+                    settings = AVCapturePhotoSettings(format: [AVVideoCodecKey: AVVideoCodecType.jpeg])
+                }
+                if flash, !raw, device?.hasFlash == true, photos.supportedFlashModes.contains(.on) {
+                    settings.flashMode = .on
+                }
+                settings.photoQualityPrioritization = raw ? .speed : (highQuality ? .quality : .balanced)
+                let format = device?.activeFormat.supportedMaxPhotoDimensions ?? []
+                let ordinary = format.filter { Int($0.width) * Int($0.height) <= 13_000_000 }.max {
+                    Int($0.width) * Int($0.height) < Int($1.width) * Int($1.height)
+                }
+                settings.maxPhotoDimensions =
+                    highQuality || raw ? photos.maxPhotoDimensions : (ordinary ?? photos.maxPhotoDimensions)
             #else
-            settings=AVCapturePhotoSettings()
+                settings = AVCapturePhotoSettings()
             #endif
-            let receiver=PhotoReceiver { [weak self] result in
+            let receiver = PhotoReceiver { [weak self] result in
                 guard let self else { return }
                 self.control.async {
-                    self.pending=nil
+                    self.pending = nil
                     switch result {
-                    case .success(let data): self.emit(.photo(data.0,raw:data.1))
+                    case .success(let data): self.emit(.photo(data.0, raw: data.1))
                     case .failure(let error): self.emit(.problem(error.localizedDescription))
                     }
                 }
             }
-            pending=receiver
-            photos.capturePhoto(with:settings,delegate:receiver)
+            pending = receiver
+            photos.capturePhoto(with: settings, delegate: receiver)
         }
     }
     public func record() {
         control.async { [self] in
             if movies.isRecording { movies.stopRecording(); return }
             guard !movieInProgress, session.isRunning, selected?.video == true,
-                  movies.connection(with:.video) != nil else { emit(.problem(CameraProblem.busy.localizedDescription));return }
-            let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString+".mov")
-            movieInProgress=true
-            movies.startRecording(to:url,recordingDelegate:self)
+                movies.connection(with: .video) != nil
+            else { emit(.problem(CameraProblem.busy.localizedDescription)); return }
+            let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".mov")
+            movieInProgress = true
+            movies.startRecording(to: url, recordingDelegate: self)
         }
     }
 }
 
 extension CameraSessionManager: AVCaptureVideoDataOutputSampleBufferDelegate {
-    public func captureOutput(_ output: AVCaptureOutput,didOutput buffer: CMSampleBuffer,from connection: AVCaptureConnection) {
-        let t=CMSampleBufferGetPresentationTimeStamp(buffer).seconds
-        guard t-lastPreviewTime >= 1/24.0 || t < lastPreviewTime, let pixel=CMSampleBufferGetImageBuffer(buffer) else { return }
-        lastPreviewTime=t
+    public func captureOutput(
+        _ output: AVCaptureOutput, didOutput buffer: CMSampleBuffer, from connection: AVCaptureConnection
+    ) {
+        let t = CMSampleBufferGetPresentationTimeStamp(buffer).seconds
+        guard t - lastPreviewTime >= 1 / 24.0 || t < lastPreviewTime,
+            let pixel = CMSampleBufferGetImageBuffer(buffer)
+        else { return }
+        lastPreviewTime = t
         autoreleasepool {
-            let source=CIImage(cvPixelBuffer:pixel)
-            let scale=min(1,1080/max(source.extent.width,source.extent.height))
-            let input=source.transformed(by:.init(scaleX:scale,y:scale))
-            let r=FilmRenderer.shared
-            let preview=(try? r.process(input,recipe:recipe,preview:true)) ?? input
-            if let image=try? r.cgImage(preview) { emit(.frame(image)) }
+            let source = CIImage(cvPixelBuffer: pixel)
+            let scale = min(1, 1080 / max(source.extent.width, source.extent.height))
+            let input = source.transformed(by: .init(scaleX: scale, y: scale))
+            let r = FilmRenderer.shared
+            let preview = (try? r.process(input, recipe: recipe, preview: true)) ?? input
+            if let image = try? r.cgImage(preview) { emit(.frame(image)) }
         }
     }
 }
 
 extension CameraSessionManager: AVCaptureFileOutputRecordingDelegate {
-    public func fileOutput(_ output: AVCaptureFileOutput,didStartRecordingTo fileURL: URL,from connections:[AVCaptureConnection]) {
+    public func fileOutput(
+        _ output: AVCaptureFileOutput, didStartRecordingTo fileURL: URL, from connections: [AVCaptureConnection]
+    ) {
         emit(.recording(true))
     }
-    public func fileOutput(_ output: AVCaptureFileOutput,didFinishRecordingTo fileURL: URL,from connections:[AVCaptureConnection],error:Error?) {
+    public func fileOutput(
+        _ output: AVCaptureFileOutput, didFinishRecordingTo fileURL: URL, from connections: [AVCaptureConnection],
+        error: Error?
+    ) {
         control.async { [self] in
-            movieInProgress=false
+            movieInProgress = false
             if let error, (error as NSError).userInfo[AVErrorRecordingSuccessfullyFinishedKey] as? Bool != true {
-                try? FileManager.default.removeItem(at:fileURL)
-                emit(.recording(false));emit(.problem(error.localizedDescription))
-            } else { emit(.movie(fileURL)) }
+                try? FileManager.default.removeItem(at: fileURL)
+                emit(.recording(false)); emit(.problem(error.localizedDescription))
+            } else {
+                emit(.movie(fileURL))
+            }
         }
     }
 }
 
 private final class PhotoReceiver: NSObject, AVCapturePhotoCaptureDelegate {
-    let finish: (Result<(Data,Data?),Error>) -> Void
+    let finish: (Result<(Data, Data?), Error>) -> Void
     private var image: Data?
     private var raw: Data?
     private var failure: Error?
-    init(_ finish: @escaping (Result<(Data,Data?),Error>) -> Void) { self.finish=finish; super.init() }
-    func photoOutput(_ output: AVCapturePhotoOutput,didFinishProcessingPhoto photo: AVCapturePhoto,error:Error?) {
-        if let error { failure=error; return }
+    init(_ finish: @escaping (Result<(Data, Data?), Error>) -> Void) { self.finish = finish; super.init() }
+    func photoOutput(_ output: AVCapturePhotoOutput, didFinishProcessingPhoto photo: AVCapturePhoto, error: Error?)
+    {
+        if let error { failure = error; return }
         #if os(iOS)
-        if photo.isRawPhoto { raw=photo.fileDataRepresentation(); return }
+            if photo.isRawPhoto { raw = photo.fileDataRepresentation(); return }
         #endif
-        image=photo.fileDataRepresentation()
+        image = photo.fileDataRepresentation()
     }
-    func photoOutput(_ output: AVCapturePhotoOutput,didFinishCaptureFor resolvedSettings: AVCaptureResolvedPhotoSettings,error:Error?) {
-        if let error { finish(.failure(error)) }
-        else if let image { finish(.success((image,raw))) }
-        else { finish(.failure(failure ?? CameraProblem.cannotDecode)) }
+    func photoOutput(
+        _ output: AVCapturePhotoOutput, didFinishCaptureFor resolvedSettings: AVCaptureResolvedPhotoSettings,
+        error: Error?
+    ) {
+        if let error {
+            finish(.failure(error))
+        } else if let image {
+            finish(.success((image, raw)))
+        } else {
+            finish(.failure(failure ?? CameraProblem.cannotDecode))
+        }
     }
 }

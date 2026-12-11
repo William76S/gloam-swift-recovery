@@ -8,7 +8,9 @@ public struct ColorCube: Sendable {
 
     public init(file: URL) throws {
         let raw = try Data(contentsOf: file, options: .mappedIfSafe)
-        guard raw.count <= 40_000_000, let str = String(data: raw, encoding: .utf8) else { throw CameraProblem.brokenCube }
+        guard raw.count <= 40_000_000, let str = String(data: raw, encoding: .utf8) else {
+            throw CameraProblem.brokenCube
+        }
         try self.init(text: str)
     }
 
@@ -25,14 +27,16 @@ public struct ColorCube: Sendable {
                     throw CameraProblem.brokenCube
                 }
                 size = n
-                out.reserveCapacity(n*n*n*4)
+                out.reserveCapacity(n * n * n * 4)
             case "DOMAIN_MIN", "DOMAIN_MAX":
                 let endpoint: Float = keyword == "DOMAIN_MIN" ? 0 : 1
                 guard fields.count == 4, fields.dropFirst().allSatisfy({ Float($0) == endpoint }) else {
                     throw CameraProblem.brokenCube
                 }
             default:
-                guard size > 0, fields.count == 3, out.count < size*size*size*4 else { throw CameraProblem.brokenCube }
+                guard size > 0, fields.count == 3, out.count < size * size * size * 4 else {
+                    throw CameraProblem.brokenCube
+                }
                 for f in fields {
                     guard let v = Float(f), v.isFinite else { throw CameraProblem.brokenCube }
                     out.append(v)
@@ -40,7 +44,7 @@ public struct ColorCube: Sendable {
                 out.append(1)
             }
         }
-        guard size > 0, out.count == size*size*size*4 else { throw CameraProblem.brokenCube }
+        guard size > 0, out.count == size * size * size * 4 else { throw CameraProblem.brokenCube }
         dimension = size
         rgba = out.withUnsafeBytes { Data($0) }
     }
@@ -49,18 +53,23 @@ public struct ColorCube: Sendable {
     public init(hald: CGImage) throws {
         let w = hald.width
         let level = Int(cbrt(Double(w)).rounded())
-        guard w == hald.height, (2...10).contains(level), level*level*level == w else {
+        guard w == hald.height, (2...10).contains(level), level * level * level == w else {
             throw CameraProblem.brokenCube
         }
-        var bytes = [UInt8](repeating: 0, count: w*w*4)
+        var bytes = [UInt8](repeating: 0, count: w * w * 4)
         try bytes.withUnsafeMutableBytes { ptr in
-            guard let ctx = CGContext(data: ptr.baseAddress, width: w, height: w, bitsPerComponent: 8,
-                    bytesPerRow: w*4, space: CGColorSpace(name: CGColorSpace.sRGB)!,
-                    bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { throw CameraProblem.brokenCube }
+            guard
+                let ctx = CGContext(
+                    data: ptr.baseAddress, width: w, height: w, bitsPerComponent: 8,
+                    bytesPerRow: w * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                    bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+            else { throw CameraProblem.brokenCube }
             ctx.draw(hald, in: CGRect(x: 0, y: 0, width: w, height: w))
         }
-        guard stride(from: 3, to: bytes.count, by: 4).allSatisfy({ bytes[$0] == 255 }) else { throw CameraProblem.brokenCube }
-        dimension = level*level
-        rgba = bytes.map { Float($0)/255 }.withUnsafeBytes { Data($0) }
+        guard stride(from: 3, to: bytes.count, by: 4).allSatisfy({ bytes[$0] == 255 }) else {
+            throw CameraProblem.brokenCube
+        }
+        dimension = level * level
+        rgba = bytes.map { Float($0) / 255 }.withUnsafeBytes { Data($0) }
     }
 }

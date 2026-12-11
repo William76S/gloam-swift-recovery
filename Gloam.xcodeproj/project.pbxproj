@@ -1,0 +1,582 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 46;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		0349FD346F514BD66C7389A7 /* Panels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 83FC652927073906D8D01415 /* Panels.swift */; };
+		1D28148CF51227915E6E45C0 /* MovieLab.swift in Sources */ = {isa = PBXBuildFile; fileRef = 24C59601BCC6FE40886C69EF /* MovieLab.swift */; };
+		29F160699DD087CE1C3BDD96 /* GloamWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = EBA5F27FFF405F81DEC5A1B4 /* GloamWidgets.swift */; };
+		373B0AD7B150877EEB2E81DD /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 5EBD97FC6335F0DAEF3941FB /* Foundation.framework */; };
+		3822D4E56354F3516D9DC339 /* CameraStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A708B5E710A573FB97D4D66 /* CameraStore.swift */; };
+		5ADA3715F0A844D179C6787D /* FilmRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8317F557796352E560776E25 /* FilmRenderer.swift */; };
+		6F1EAB50AB1D5B688CA11757 /* GloamApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C86D9D18E3CA534411652DC /* GloamApp.swift */; };
+		714CDED8D1B928760A7D5541 /* FilmAssets in Resources */ = {isa = PBXBuildFile; fileRef = CBBB6472EA04E7FFF1804821 /* FilmAssets */; };
+		73D483E9DB8794EB98E25677 /* LibraryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E20EE1503100AD273A62ADA4 /* LibraryView.swift */; };
+		7D17647B62C20164F9A09269 /* CameraSessionManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3B6ABB7C7D7DF23B1E1EC502 /* CameraSessionManager.swift */; };
+		837706BC6AB6ED6A9185909E /* Viewfinder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3FD186EE96C0ECB276812352 /* Viewfinder.swift */; };
+		9C7D6B62B2AF898DA8748908 /* Catalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F5A286DAFB2203FD2AECA75 /* Catalog.swift */; };
+		A400810D08079B06ED8AD818 /* GloamWidgets.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = 8141C30693114814023BDA15 /* GloamWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		BADB0D2D3B52A3E520B8364E /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 5EBD97FC6335F0DAEF3941FB /* Foundation.framework */; };
+		CFF525883D0BA825FC115245 /* ColorCube.swift in Sources */ = {isa = PBXBuildFile; fileRef = 19858852F5489FF9FACD643F /* ColorCube.swift */; };
+		D1A44479E27A6BFF9599F42A /* Recipe.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B1F582EAFA67CAEF0FE9CCF /* Recipe.swift */; };
+		DAC9547FCFBB496CE7674866 /* PhotoRoll.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F4D5422A3F519070218D283 /* PhotoRoll.swift */; };
+		F1EA7AC5102A226284DA13E2 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 5A399A45020A182789275B56 /* Assets.xcassets */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		6F7CFA39841C5BA12833AE04 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = FBDA426BD80F3599D48DE517 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 157A5AF8B6E0FAB2A1F062D9;
+			remoteInfo = GloamWidgets;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		DD911CCA9B90DF8D9A3FB09C /* Embed App Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				A400810D08079B06ED8AD818 /* GloamWidgets.appex in Embed App Extensions */,
+			);
+			name = "Embed App Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		0B1F582EAFA67CAEF0FE9CCF /* Recipe.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Recipe.swift; sourceTree = "<group>"; };
+		0E046B97675790E5F214D7AF /* Gloam.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Gloam.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		19858852F5489FF9FACD643F /* ColorCube.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ColorCube.swift; sourceTree = "<group>"; };
+		2244B97388189383F585ABE1 /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		24C59601BCC6FE40886C69EF /* MovieLab.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MovieLab.swift; sourceTree = "<group>"; };
+		3B6ABB7C7D7DF23B1E1EC502 /* CameraSessionManager.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CameraSessionManager.swift; sourceTree = "<group>"; };
+		3F4D5422A3F519070218D283 /* PhotoRoll.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PhotoRoll.swift; sourceTree = "<group>"; };
+		3FD186EE96C0ECB276812352 /* Viewfinder.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Viewfinder.swift; sourceTree = "<group>"; };
+		5A399A45020A182789275B56 /* Assets.xcassets */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		5A708B5E710A573FB97D4D66 /* CameraStore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CameraStore.swift; sourceTree = "<group>"; };
+		5EBD97FC6335F0DAEF3941FB /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = System/Library/Frameworks/Foundation.framework; sourceTree = SDKROOT; };
+		6C86D9D18E3CA534411652DC /* GloamApp.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = GloamApp.swift; sourceTree = "<group>"; };
+		73E3AB5C5457C34CBF8B916C /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		7F5A286DAFB2203FD2AECA75 /* Catalog.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Catalog.swift; sourceTree = "<group>"; };
+		8141C30693114814023BDA15 /* GloamWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = GloamWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		8317F557796352E560776E25 /* FilmRenderer.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = FilmRenderer.swift; sourceTree = "<group>"; };
+		83FC652927073906D8D01415 /* Panels.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Panels.swift; sourceTree = "<group>"; };
+		CBBB6472EA04E7FFF1804821 /* FilmAssets */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder; path = FilmAssets; sourceTree = "<group>"; };
+		E20EE1503100AD273A62ADA4 /* LibraryView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LibraryView.swift; sourceTree = "<group>"; };
+		EBA5F27FFF405F81DEC5A1B4 /* GloamWidgets.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = GloamWidgets.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		6ADFAE35910FFA62A1DEEDA8 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				373B0AD7B150877EEB2E81DD /* Foundation.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E5AD7B849F55314213DE5A54 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				BADB0D2D3B52A3E520B8364E /* Foundation.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		3EC322A6A6438588D432B040 /* Sources */ = {
+			isa = PBXGroup;
+			children = (
+				7412B68200FF1EBB612A3A6D /* GloamKit */,
+				ADD1E2382CDE28240FDE52A2 /* GloamUI */,
+			);
+			name = Sources;
+			path = Sources;
+			sourceTree = "<group>";
+		};
+		7412B68200FF1EBB612A3A6D /* GloamKit */ = {
+			isa = PBXGroup;
+			children = (
+				3B6ABB7C7D7DF23B1E1EC502 /* CameraSessionManager.swift */,
+				7F5A286DAFB2203FD2AECA75 /* Catalog.swift */,
+				19858852F5489FF9FACD643F /* ColorCube.swift */,
+				8317F557796352E560776E25 /* FilmRenderer.swift */,
+				24C59601BCC6FE40886C69EF /* MovieLab.swift */,
+				3F4D5422A3F519070218D283 /* PhotoRoll.swift */,
+				0B1F582EAFA67CAEF0FE9CCF /* Recipe.swift */,
+				CBBB6472EA04E7FFF1804821 /* FilmAssets */,
+			);
+			name = GloamKit;
+			path = GloamKit;
+			sourceTree = "<group>";
+		};
+		7A658CE7799B0DCFEBDACF14 /* Widgets */ = {
+			isa = PBXGroup;
+			children = (
+				2244B97388189383F585ABE1 /* Info.plist */,
+				EBA5F27FFF405F81DEC5A1B4 /* GloamWidgets.swift */,
+			);
+			name = Widgets;
+			path = Widgets;
+			sourceTree = "<group>";
+		};
+		A35C2E34FEAD4C3582B92909 /* iOS */ = {
+			isa = PBXGroup;
+			children = (
+				73E3AB5C5457C34CBF8B916C /* Info.plist */,
+				6C86D9D18E3CA534411652DC /* GloamApp.swift */,
+				5A399A45020A182789275B56 /* Assets.xcassets */,
+			);
+			name = iOS;
+			path = iOS;
+			sourceTree = "<group>";
+		};
+		A72640AC049F6C013E5BCBC1 /* iOS */ = {
+			isa = PBXGroup;
+			children = (
+				5EBD97FC6335F0DAEF3941FB /* Foundation.framework */,
+			);
+			name = iOS;
+			sourceTree = "<group>";
+		};
+		ADD1E2382CDE28240FDE52A2 /* GloamUI */ = {
+			isa = PBXGroup;
+			children = (
+				5A708B5E710A573FB97D4D66 /* CameraStore.swift */,
+				E20EE1503100AD273A62ADA4 /* LibraryView.swift */,
+				83FC652927073906D8D01415 /* Panels.swift */,
+				3FD186EE96C0ECB276812352 /* Viewfinder.swift */,
+			);
+			name = GloamUI;
+			path = GloamUI;
+			sourceTree = "<group>";
+		};
+		AE6050E2708AED5E015F91CC /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				A72640AC049F6C013E5BCBC1 /* iOS */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		D027958B405046193AACE6B3 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				0E046B97675790E5F214D7AF /* Gloam.app */,
+				8141C30693114814023BDA15 /* GloamWidgets.appex */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		EBED60059A14982164A3860F = {
+			isa = PBXGroup;
+			children = (
+				D027958B405046193AACE6B3 /* Products */,
+				AE6050E2708AED5E015F91CC /* Frameworks */,
+				3EC322A6A6438588D432B040 /* Sources */,
+				A35C2E34FEAD4C3582B92909 /* iOS */,
+				7A658CE7799B0DCFEBDACF14 /* Widgets */,
+			);
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		157A5AF8B6E0FAB2A1F062D9 /* GloamWidgets */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 90C851C30D9944CE5885A48E /* Build configuration list for PBXNativeTarget "GloamWidgets" */;
+			buildPhases = (
+				FFE6AE149663D26F4C86B1F5 /* Sources */,
+				6ADFAE35910FFA62A1DEEDA8 /* Frameworks */,
+				62D15ADD5F2C4F2AFFB9BE32 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = GloamWidgets;
+			productName = GloamWidgets;
+			productReference = 8141C30693114814023BDA15 /* GloamWidgets.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		48B985EE7518D4D2FBC07D3C /* Gloam */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 4A262A2B29B1DAFA18E99962 /* Build configuration list for PBXNativeTarget "Gloam" */;
+			buildPhases = (
+				5B8588DBA17C77E7BBAC2E01 /* Sources */,
+				E5AD7B849F55314213DE5A54 /* Frameworks */,
+				CDDC892EAB7606455A799337 /* Resources */,
+				DD911CCA9B90DF8D9A3FB09C /* Embed App Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				9EA65DF34E872D40C79F8112 /* PBXTargetDependency */,
+			);
+			name = Gloam;
+			productName = Gloam;
+			productReference = 0E046B97675790E5F214D7AF /* Gloam.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		FBDA426BD80F3599D48DE517 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				LastSwiftUpdateCheck = 1600;
+				LastUpgradeCheck = 1600;
+			};
+			buildConfigurationList = 470FBFED90C280DC984932B0 /* Build configuration list for PBXProject "Gloam" */;
+			compatibilityVersion = "Xcode 3.2";
+			developmentRegion = "zh-Hans";
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				"zh-Hans",
+				en,
+				Base,
+				"zh-Hant",
+				ja,
+				ko,
+				"pt-BR",
+				vi,
+				fr,
+				ru,
+			);
+			mainGroup = EBED60059A14982164A3860F;
+			minimizedProjectReferenceProxies = 0;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = D027958B405046193AACE6B3 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				48B985EE7518D4D2FBC07D3C /* Gloam */,
+				157A5AF8B6E0FAB2A1F062D9 /* GloamWidgets */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		62D15ADD5F2C4F2AFFB9BE32 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		CDDC892EAB7606455A799337 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				714CDED8D1B928760A7D5541 /* FilmAssets in Resources */,
+				F1EA7AC5102A226284DA13E2 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		5B8588DBA17C77E7BBAC2E01 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				7D17647B62C20164F9A09269 /* CameraSessionManager.swift in Sources */,
+				9C7D6B62B2AF898DA8748908 /* Catalog.swift in Sources */,
+				CFF525883D0BA825FC115245 /* ColorCube.swift in Sources */,
+				5ADA3715F0A844D179C6787D /* FilmRenderer.swift in Sources */,
+				1D28148CF51227915E6E45C0 /* MovieLab.swift in Sources */,
+				DAC9547FCFBB496CE7674866 /* PhotoRoll.swift in Sources */,
+				D1A44479E27A6BFF9599F42A /* Recipe.swift in Sources */,
+				3822D4E56354F3516D9DC339 /* CameraStore.swift in Sources */,
+				73D483E9DB8794EB98E25677 /* LibraryView.swift in Sources */,
+				0349FD346F514BD66C7389A7 /* Panels.swift in Sources */,
+				837706BC6AB6ED6A9185909E /* Viewfinder.swift in Sources */,
+				6F1EAB50AB1D5B688CA11757 /* GloamApp.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		FFE6AE149663D26F4C86B1F5 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				29F160699DD087CE1C3BDD96 /* GloamWidgets.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		9EA65DF34E872D40C79F8112 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = GloamWidgets;
+			target = 157A5AF8B6E0FAB2A1F062D9 /* GloamWidgets */;
+			targetProxy = 6F7CFA39841C5BA12833AE04 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		41D558F8F8A59682DB971F9C /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 18;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = iOS/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.6;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				MARKETING_VERSION = 1.5.1;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(GLOAM_IDENTIFIER)";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		8D8D2013C846089258F18EFE /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 18;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Widgets/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.6;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
+				MARKETING_VERSION = 1.5.1;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(GLOAM_IDENTIFIER).widgets";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		9261286A86EDE28EFB8236BF /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				GLOAM_IDENTIFIER = com.william76s.gloam.rebuilt;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.6;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		97E9391477F4FCF5F34F8099 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 18;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = iOS/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.6;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				MARKETING_VERSION = 1.5.1;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(GLOAM_IDENTIFIER)";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		A21D1DC0D58399D48169D692 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				GLOAM_IDENTIFIER = com.william76s.gloam.rebuilt;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.6;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		F9C48009A1DFDFFF95DCE9C7 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 18;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Widgets/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.6;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
+				MARKETING_VERSION = 1.5.1;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(GLOAM_IDENTIFIER).widgets";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		470FBFED90C280DC984932B0 /* Build configuration list for PBXProject "Gloam" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A21D1DC0D58399D48169D692 /* Debug */,
+				9261286A86EDE28EFB8236BF /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		4A262A2B29B1DAFA18E99962 /* Build configuration list for PBXNativeTarget "Gloam" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				41D558F8F8A59682DB971F9C /* Release */,
+				97E9391477F4FCF5F34F8099 /* Debug */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		90C851C30D9944CE5885A48E /* Build configuration list for PBXNativeTarget "GloamWidgets" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				8D8D2013C846089258F18EFE /* Release */,
+				F9C48009A1DFDFFF95DCE9C7 /* Debug */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = FBDA426BD80F3599D48DE517 /* Project object */;
+}
