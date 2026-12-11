@@ -91,6 +91,7 @@ public actor PhotoRoll {
         let negative = importedRAW ? photo : raw
         if recipe.calibration == nil, let model = info.model { recipe.calibration = DeviceCalibration.match(model) }
         recipe.appleProRAW = appleProRAW || isMax
+        recipe.flashFired = info.flash.map { $0 & 1 == 1 } ?? requested.flashFired
         let captured = imported ? info.captureDate ?? date : date
         let original: CIImage
         var pairOriginal: Data?
@@ -106,7 +107,7 @@ public actor PhotoRoll {
             recipe.halfFramePair = true
             recipe.crop = .full
             recipe.rawDevelopment = false
-        } else if let negative, let frame = try? r.rawSource(negative) {
+        } else if let negative, let frame = try? r.rawSource(negative, flash: recipe.flashBalance) {
             original = frame
             recipe.rawDevelopment = true
         } else {
@@ -199,6 +200,7 @@ public actor PhotoRoll {
         try Task.checkCancellation()
         var recipe = input
         let useRaw = source.hasRaw && (!source.hasOriginal || recipe.rawDevelopment == true)
+        recipe.flashFired = source.recipe.flashFired
         recipe.rawZoom = source.recipe.rawZoom
         recipe.halfFramePair = source.recipe.halfFramePair
         recipe.rawDevelopment = useRaw
@@ -206,7 +208,7 @@ public actor PhotoRoll {
         recipe.calibration = source.recipe.calibration
         let base = editSource(source, recipe: recipe)
         let renderer = FilmRenderer.shared
-        let frame = try renderer.developSource(base)
+        let frame = try renderer.developSource(base, flash: recipe.flashBalance)
         try Task.checkCancellation()
         let rendered = try renderer.process(frame, recipe: recipe, date: source.date)
         let result = try renderer.jpeg(

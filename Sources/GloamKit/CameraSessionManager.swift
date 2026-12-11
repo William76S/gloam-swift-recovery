@@ -485,7 +485,7 @@ public final class CameraSessionManager: NSObject, @unchecked Sendable {
                     settings = AVCapturePhotoSettings(format: [AVVideoCodecKey: AVVideoCodecType.jpeg])
                 }
                 if let destination { settings.livePhotoMovieFileURL = destination }
-                if flash, rawFormat == nil, device?.hasFlash == true, photos.supportedFlashModes.contains(.on) {
+                if flash, !usesMax, !live, device?.hasFlash == true, photos.supportedFlashModes.contains(.on) {
                     settings.flashMode = .on
                 }
                 if #available(iOS 18.0, *), silent, photos.isShutterSoundSuppressionSupported {

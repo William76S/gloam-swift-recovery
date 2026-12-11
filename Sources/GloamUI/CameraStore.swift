@@ -106,13 +106,12 @@ public final class CameraStore: ObservableObject {
     }
     func toggleFlash() {
         if movie {
-            guard canFlash else { show(label("video.torch-unavailable", "Light unavailable")); return }
+            guard canFlash && !live else { show(label("video.torch-unavailable", "Light unavailable")); return }
             flash.toggle(); engine.torch(flash); return
         }
-        guard canFlash else { show(label("camera.format-fallback", "Flash unavailable")); return }
+        guard canFlash && !live else { show(label("camera.format-fallback", "Flash unavailable")); return }
         flash.toggle()
         if flash {
-            options.saveRaw = false
             if useMax { setMax(false); show(label("camera.max.flash-disabled-max", "MAX mode turned off.")) }
         }
     }

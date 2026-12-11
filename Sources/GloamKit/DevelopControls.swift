@@ -87,16 +87,18 @@ public enum DevelopControl: String, Identifiable, CaseIterable, Sendable {
 /// Serializes preview renders and keeps one decoded input. An old job never overwrites a newer preview.
 public actor EditPreview {
     private var cachedURL: URL?
+    private var cachedFlash: FlashBalance?
     private var original: CIImage?
     private let renderer = FilmRenderer.shared
     public init() {}
     public func render(url: URL, recipe: Recipe, date: Date, compare: Bool = false) throws -> CGImage {
         try Task.checkCancellation()
         let source: CIImage
-        if let cached = original, cachedURL == url {
+        let flash = compare ? nil : recipe.flashBalance
+        if let cached = original, cachedURL == url, cachedFlash == flash {
             source = cached
         } else {
-            let decoded = try renderer.developSource(url, maxSide: 1800)
+            let decoded = try renderer.developSource(url, maxSide: 1800, flash: flash)
             // Materialize the decoded RAW once, without quantizing the picture to an 8-bit JPEG.
             if url.pathExtension.lowercased() == "dng",
                 let pixels = renderer.context.createCGImage(
@@ -107,7 +109,7 @@ public actor EditPreview {
             } else {
                 source = decoded
             }
-            original = source; cachedURL = url
+            original = source; cachedURL = url; cachedFlash = flash
         }
         try Task.checkCancellation()
         if compare {

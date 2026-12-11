@@ -596,35 +596,78 @@ struct ShiftControl: View {
 struct CameraManagement: View {
     @ObservedObject var model: CameraStore
     @Environment(\.dismiss) private var dismiss
+    @State private var showNotice = false
     var body: some View {
         NavigationStack {
-            List {
-                ForEach(CameraStyle.menuOrder) { camera in
-                    let visible = !model.options.hiddenCameras.contains(camera.id)
-                    Button {
-                        if visible {
-                            guard model.available.count > 1 else { return }
-                            if model.recipe.camera.id == camera.id,
-                                let replacement = model.available.first(where: { $0.id != camera.id })
-                            {
-                                model.switchTo(replacement)
+            ScrollView {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 140, maximum: 220), spacing: 12)], spacing: 12) {
+                    ForEach(CameraStyle.menuOrder) { camera in
+                        let visible = !model.options.hiddenCameras.contains(camera.id)
+                        Button {
+                            toggle(camera, visible: visible)
+                        } label: {
+                            VStack(spacing: 5) {
+                                Artwork(name: camera.artwork).frame(height: 87)
+                                Text(camera.name).lineLimit(1).font(.system(size: 16, weight: .semibold))
                             }
-                            model.options.hiddenCameras.insert(camera.id)
-                        } else {
-                            model.options.hiddenCameras.remove(camera.id)
+                            .padding(.vertical, 15).frame(maxWidth: .infinity)
+                            .opacity(visible ? 1 : 0.34)
+                            .background(Brand.panel, in: RoundedRectangle(cornerRadius: 20))
+                            .overlay(alignment: .topTrailing) {
+                                Image(systemName: visible ? "checkmark.circle.fill" : "circle")
+                                    .font(.system(size: 20, weight: .medium))
+                                    .foregroundStyle(visible ? Brand.orange : Color(white: 0.35))
+                                    .padding(12)
+                            }.contentShape(Rectangle())
+                        }.buttonStyle(.plain)
+                            .accessibilityLabel(camera.name)
+                            .accessibilityValue(
+                                label(
+                                    visible ? "film-management.visible" : "film-management.hidden",
+                                    visible ? "Visible" : "Hidden")
+                            )
+                            .accessibilityHint(label("film-management.toggle-hint", "Show or hide this camera"))
+                    }
+                }.padding(.horizontal, 18).padding(.vertical, 12)
+            }.background(Color.black)
+                .navigationTitle(label("film-management.title", "Manage Cameras"))
+                #if os(iOS)
+                    .navigationBarTitleDisplayMode(.inline)
+                #endif
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button {
+                            dismiss()
+                        } label: {
+                            Image(systemName: "chevron.left")
                         }
-                    } label: {
-                        HStack(spacing: 16) {
-                            Artwork(name: camera.artwork).frame(width: 68, height: 64)
-                            Text(camera.name).font(.headline)
-                            Spacer()
-                            Image(systemName: visible ? "checkmark.circle.fill" : "circle").foregroundStyle(
-                                visible ? Brand.orange : Color.secondary)
-                        }.contentShape(Rectangle())
-                    }.buttonStyle(.plain).disabled(visible && model.available.count < 2)
+                        .accessibilityLabel(label("film-management.back", "Back to Camera Menu"))
+                    }
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button(
+                            String(
+                                format: label("film-management.visible-count %lld", "Visible: %lld"),
+                                Int64(model.available.count))
+                        ) { dismiss() }
+                    }
                 }
-            }.navigationTitle(label("film-management.title", "Camera Management"))
-                .toolbar { ToolbarItem(placement: .confirmationAction) { Button("OK") { dismiss() } } }
+                .alert(
+                    label("film-management.keep-one", "Keep at least one camera visible"), isPresented: $showNotice
+                ) {
+                    Button(label("film-management.understood", "OK")) {}
+                }
+        }.foregroundStyle(.white).tint(Brand.orange).preferredColorScheme(.dark)
+    }
+    private func toggle(_ camera: CameraStyle, visible: Bool) {
+        if visible {
+            guard model.available.count > 1 else { showNotice = true; return }
+            if model.recipe.camera.id == camera.id, let next = model.available.first(where: { $0.id != camera.id })
+            {
+                model.switchTo(next)
+            }
+            model.options.hiddenCameras.insert(camera.id)
+        } else {
+            model.options.hiddenCameras.remove(camera.id)
         }
     }
 }

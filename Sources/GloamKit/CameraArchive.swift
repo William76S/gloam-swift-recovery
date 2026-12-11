@@ -234,6 +234,7 @@ extension PhotoRoll {
             legacy.date ?? tags?.captureDate ?? CameraArchive.date(directory.lastPathComponent) ?? creation
             ?? Date()
         var style = legacy.recipe
+        style.flashFired = tags?.flash.map { $0 & 1 == 1 }
         style.rawDevelopment = raw != nil
         if let model = tags?.model { style.calibration = DeviceCalibration.match(model) }
         let details: MovieDetails?

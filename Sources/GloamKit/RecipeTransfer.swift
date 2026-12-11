@@ -91,6 +91,7 @@ public enum BatchOperation: Sendable {
             style = update
         case .camera(let camera):
             style = .initial(for: camera)
+            style.flashFired = shot.recipe.flashFired
             style.rawZoom = shot.recipe.rawZoom
             style.calibration = shot.recipe.calibration
             style.appleProRAW = shot.recipe.appleProRAW ?? shot.isMax

@@ -208,6 +208,7 @@ struct PhotoEditor: View {
     private func changeCamera(_ item: CameraStyle) {
         guard shot.canSwitchCamera else { return }
         recipe = .initial(for: item)
+        recipe.flashFired = start.flashFired
         recipe.rawZoom = start.rawZoom
         recipe.calibration = start.calibration
         recipe.appleProRAW = start.appleProRAW ?? shot.isMax

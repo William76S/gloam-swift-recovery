@@ -54,15 +54,29 @@ struct LibraryView: View {
         NavigationStack {
             ZStack(alignment: .top) {
                 Color.black.ignoresSafeArea()
-                ScrollView {
+                AlbumSweep(
+                    selecting: multiple, ids: visible.map(\.id), columns: 3, newestFirst: model.options.newestFirst,
+                    filter: filter, selected: $selected
+                ) {
                     LazyVStack(spacing: 0, pinnedViews: [.sectionHeaders]) {
+                        Color.clear.frame(height: 0).id("albumStart")
                         ForEach(days) { day in
                             Section {
                                 LazyVGrid(
                                     columns: Array(repeating: GridItem(.flexible(), spacing: 2), count: 3),
                                     spacing: 2
                                 ) {
-                                    ForEach(day.items) { shot in thumbnail(shot) }
+                                    ForEach(day.items) { shot in
+                                        thumbnail(shot).id(shot.id).background {
+                                            if multiple {
+                                                GeometryReader { g in
+                                                    Color.clear.preference(
+                                                        key: AlbumTileRects.self,
+                                                        value: [shot.id: g.frame(in: .named("AlbumGrid"))])
+                                                }
+                                            }
+                                        }
+                                    }
                                 }
                             } header: {
                                 HStack {
@@ -74,7 +88,7 @@ struct LibraryView: View {
                                 }.frame(height: 48).padding(.leading, 20).padding(.trailing, 120).background(.black)
                             }
                         }
-                        Color.clear.frame(height: 195)
+                        Color.clear.frame(height: 195).id("albumEnd")
                     }
                 }
                 HStack(spacing: 12) {
@@ -193,8 +207,15 @@ struct LibraryView: View {
             .overlay(DiskImage(url: model.roll.preview(shot)))
             .overlay(alignment: .bottomLeading) {
                 HStack(spacing: 4) {
-                    if model.favorites.contains(shot.id) { Image(systemName: "heart.fill") }
-                    if shot.kind == .movie { Image(systemName: "video.fill") }
+                    if multiple { heart(shot) } else { Color.clear.frame(width: 16, height: 16) }
+                    if shot.kind == .movie {
+                        Image(systemName: "video.fill")
+                        if let clip = shot.movieDetails {
+                            let seconds = Int(clip.duration.rounded())
+                            Text(String(format: "%d:%02d", seconds / 60, seconds % 60)).font(.caption2.bold())
+                                .monospacedDigit()
+                        }
+                    }
                     if shot.kind == .livePhoto { Image(systemName: "livephoto") }
                     if shot.hasRaw { Text("RAW").font(.caption2.bold()) }
                 }.shadow(radius: 3).padding(7)
@@ -215,6 +236,16 @@ struct LibraryView: View {
             }
         } else {
             NavigationLink(value: shot.id) { tile }
+                .overlay(alignment: .bottomLeading) {
+                    Button {
+                        model.favorite(shot)
+                    } label: {
+                        heart(shot).padding(7).frame(width: 40, height: 40, alignment: .bottomLeading).contentShape(
+                            Rectangle())
+                    }.buttonStyle(.plain).accessibilityLabel(
+                        label(model.favorites.contains(shot.id) ? "album.unfavorite" : "album.favorite", "Favorite")
+                    )
+                }
                 .contextMenu {
                     Button(
                         label(model.favorites.contains(shot.id) ? "album.unfavorite" : "album.favorite", "Favorite")
@@ -222,6 +253,11 @@ struct LibraryView: View {
                     ShareLink(items: model.roll.shareItems(shot)) { Text(label("album.action.share", "Share")) }
                 }
         }
+    }
+    private func heart(_ shot: Shot) -> some View {
+        Image(systemName: "heart.fill").font(.system(size: 14, weight: .semibold))
+            .foregroundStyle(model.favorites.contains(shot.id) ? Brand.orange : Color.white).shadow(
+                color: Color.black.opacity(0.26), radius: 2, y: 1)
     }
     private var selectionBar: some View {
         HStack(spacing: 8) {

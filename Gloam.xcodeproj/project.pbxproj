@@ -10,6 +10,7 @@
 		0349FD346F514BD66C7389A7 /* Panels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 83FC652927073906D8D01415 /* Panels.swift */; };
 		0DD7034D7F081A7656F3A267 /* PhotoSource.swift in Sources */ = {isa = PBXBuildFile; fileRef = C8554938C4DBE7E1FD1D6FE5 /* PhotoSource.swift */; };
 		0DF0C071DCF8E4454CAF8A6F /* M72_Cam_Icon.png in Resources */ = {isa = PBXBuildFile; fileRef = C2194C959F7A24F1E2D87BB3 /* M72_Cam_Icon.png */; };
+		0EAB8D3E5A3306F517B9FB87 /* FlashBalance.swift in Sources */ = {isa = PBXBuildFile; fileRef = 167F7FA2CA38A5BA6D981B2B /* FlashBalance.swift */; };
 		1394DEFA3D22BE736DC0B2CE /* MaxCapture.swift in Sources */ = {isa = PBXBuildFile; fileRef = F270F2CB4EB6C227D3276C59 /* MaxCapture.swift */; };
 		1BE7430EFBFFC9804DAB0166 /* EditorChoices.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D208C01014799F78EDB89E9 /* EditorChoices.swift */; };
 		1D28148CF51227915E6E45C0 /* MovieLab.swift in Sources */ = {isa = PBXBuildFile; fileRef = 24C59601BCC6FE40886C69EF /* MovieLab.swift */; };
@@ -27,6 +28,7 @@
 		3F6B5CD92E7F71FCC7E05718 /* U2_Cam_Icon.png in Resources */ = {isa = PBXBuildFile; fileRef = B6991F84DA90ECC5B497A33E /* U2_Cam_Icon.png */; };
 		40279B01C987B98C13F7861A /* PhotoEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1DA6BB3C2896999DCE1DC0F3 /* PhotoEditor.swift */; };
 		4A5258D24B87E1744A1F1BD1 /* LivePair.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77ED7509079AF5ED2EAC762F /* LivePair.swift */; };
+		4ED6F87AC1B438B7421DC39C /* AlbumSelection.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1E7ECB85CAC0D76CB07C79F /* AlbumSelection.swift */; };
 		5785F09B02F49710BF6F2C32 /* G1_Cam_Icon.png in Resources */ = {isa = PBXBuildFile; fileRef = 00123837049AA1F9EA9B170A /* G1_Cam_Icon.png */; };
 		57DB62087CF5EE967149A956 /* SampleGroup.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD1FC337C34CEE872AF81727 /* SampleGroup.swift */; };
 		5ADA3715F0A844D179C6787D /* FilmRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8317F557796352E560776E25 /* FilmRenderer.swift */; };
@@ -83,6 +85,7 @@
 		DDE9CE5927E062C31F0DEB9C /* LockedCamera.swift in Sources */ = {isa = PBXBuildFile; fileRef = 47E652EA29688FFB3F8FB9F3 /* LockedCamera.swift */; };
 		E09810777E0D5FAD592EB3EA /* T3_Cam_Icon.png in Resources */ = {isa = PBXBuildFile; fileRef = 2996790290B0412D6B9E71FB /* T3_Cam_Icon.png */; };
 		E7E5B7D28C99540D68B31203 /* FX_Cam_Icon.png in Resources */ = {isa = PBXBuildFile; fileRef = D0BDC2FEEE72AA63761C029B /* FX_Cam_Icon.png */; };
+		ED66D60AAE9BB33DB29871D8 /* AlbumSweep.swift in Sources */ = {isa = PBXBuildFile; fileRef = D9DDB98A8BF464FCD3DA1653 /* AlbumSweep.swift */; };
 		F1EA7AC5102A226284DA13E2 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 5A399A45020A182789275B56 /* Assets.xcassets */; };
 		F9AB5EC3355C11F17848F48C /* CopySettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0DBA5C606E1D963B8DD6AD9 /* CopySettings.swift */; };
 		FB5978FD2BD44381D135FB07 /* M72_Cam_Icon.png in Resources */ = {isa = PBXBuildFile; fileRef = C2194C959F7A24F1E2D87BB3 /* M72_Cam_Icon.png */; };
@@ -148,6 +151,7 @@
 		0B1F582EAFA67CAEF0FE9CCF /* Recipe.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Recipe.swift; sourceTree = "<group>"; };
 		0CC1D8BEA55064E79307306D /* GHALF_Cam_Icon.png */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = image.png; path = GHALF_Cam_Icon.png; sourceTree = "<group>"; };
 		0E046B97675790E5F214D7AF /* Gloam.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Gloam.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		167F7FA2CA38A5BA6D981B2B /* FlashBalance.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = FlashBalance.swift; sourceTree = "<group>"; };
 		19858852F5489FF9FACD643F /* ColorCube.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ColorCube.swift; sourceTree = "<group>"; };
 		1C7F329C7FD3137E6677A7FB /* Framing.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Framing.swift; sourceTree = "<group>"; };
 		1CADC58B2E829C9964291D09 /* GloamLockedCameraCapture.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = GloamLockedCameraCapture.appex; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -214,8 +218,10 @@
 		CBBB6472EA04E7FFF1804821 /* FilmAssets */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder; path = FilmAssets; sourceTree = "<group>"; };
 		D0BDC2FEEE72AA63761C029B /* FX_Cam_Icon.png */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = image.png; path = FX_Cam_Icon.png; sourceTree = "<group>"; };
 		D6D919D55F44157E91A9E293 /* zh-Hant */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.strings; name = "zh-Hant"; path = "zh-Hant.lproj/Localizable.strings"; sourceTree = "<group>"; };
+		D9DDB98A8BF464FCD3DA1653 /* AlbumSweep.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AlbumSweep.swift; sourceTree = "<group>"; };
 		DD1FC337C34CEE872AF81727 /* SampleGroup.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SampleGroup.swift; sourceTree = "<group>"; };
 		DE2594FDC62DA7A87D17ECB2 /* HF20_Cam_Icon.png */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = image.png; path = HF20_Cam_Icon.png; sourceTree = "<group>"; };
+		E1E7ECB85CAC0D76CB07C79F /* AlbumSelection.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AlbumSelection.swift; sourceTree = "<group>"; };
 		E20EE1503100AD273A62ADA4 /* LibraryView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LibraryView.swift; sourceTree = "<group>"; };
 		E3F4FE0F207F0C6040BBFBEC /* ja */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.strings; name = ja; path = ja.lproj/Localizable.strings; sourceTree = "<group>"; };
 		E57AB4BBBAA4EEED5B895727 /* SampleViewer.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SampleViewer.swift; sourceTree = "<group>"; };
@@ -330,6 +336,8 @@
 				C8554938C4DBE7E1FD1D6FE5 /* PhotoSource.swift */,
 				F270F2CB4EB6C227D3276C59 /* MaxCapture.swift */,
 				9401E3BF31B23707B2DD9FED /* VideoFormat.swift */,
+				E1E7ECB85CAC0D76CB07C79F /* AlbumSelection.swift */,
+				167F7FA2CA38A5BA6D981B2B /* FlashBalance.swift */,
 			);
 			name = GloamKit;
 			path = GloamKit;
@@ -396,6 +404,7 @@
 				C0F3AE358079BDDDF1CC2F98 /* OriginalExport.swift */,
 				953D47428AB978FA6DB3976E /* Rotation.swift */,
 				25C75B456E717BF15F05DCD6 /* VideoZoomRocker.swift */,
+				D9DDB98A8BF464FCD3DA1653 /* AlbumSweep.swift */,
 			);
 			name = GloamUI;
 			path = GloamUI;
@@ -661,6 +670,9 @@
 				1394DEFA3D22BE736DC0B2CE /* MaxCapture.swift in Sources */,
 				C676B72864C191CB686ED118 /* VideoFormat.swift in Sources */,
 				867F7329838189CA718FECDD /* VideoZoomRocker.swift in Sources */,
+				4ED6F87AC1B438B7421DC39C /* AlbumSelection.swift in Sources */,
+				0EAB8D3E5A3306F517B9FB87 /* FlashBalance.swift in Sources */,
+				ED66D60AAE9BB33DB29871D8 /* AlbumSweep.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -752,7 +764,7 @@
 				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 22;
+				CURRENT_PROJECT_VERSION = 23;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = iOS/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.6;
@@ -776,7 +788,7 @@
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 22;
+				CURRENT_PROJECT_VERSION = 23;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = LockedCamera/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
@@ -800,7 +812,7 @@
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 22;
+				CURRENT_PROJECT_VERSION = 23;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = WidgetIntents/Info.plist;
 				INTENTS_CODEGEN_LANGUAGE = Swift;
@@ -825,7 +837,7 @@
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 22;
+				CURRENT_PROJECT_VERSION = 23;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = WidgetIntents/Info.plist;
 				INTENTS_CODEGEN_LANGUAGE = Swift;
@@ -851,7 +863,7 @@
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 22;
+				CURRENT_PROJECT_VERSION = 23;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Widgets/Info.plist;
 				INTENTS_CODEGEN_LANGUAGE = Swift;
@@ -938,7 +950,7 @@
 				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 22;
+				CURRENT_PROJECT_VERSION = 23;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = iOS/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.6;
@@ -1026,7 +1038,7 @@
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 22;
+				CURRENT_PROJECT_VERSION = 23;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = LockedCamera/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
@@ -1051,7 +1063,7 @@
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 22;
+				CURRENT_PROJECT_VERSION = 23;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Widgets/Info.plist;
 				INTENTS_CODEGEN_LANGUAGE = Swift;

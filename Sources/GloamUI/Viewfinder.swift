@@ -60,15 +60,15 @@ enum CameraDial { case exposure, whiteBalance, quick, aperture }
 struct CameraGeometry {
     let width, height, scale, shutterY, toolsY: CGFloat
     let finder: CGRect
-    init(_ size: CGSize, _ crop: Crop) {
+    init(_ size: CGSize, _ crop: Crop, expandedWhiteBalance: Bool = false) {
         width = min(size.width, max(250, size.height * 0.86))
         height = size.height
         scale = min(1.1, min(width / 400, height / 855))
         let design = min(1, scale)
         shutterY = height - 112 * design
-        toolsY = shutterY - 93 * design
+        toolsY = shutterY - (expandedWhiteBalance ? 40 * design + 61 : 93 * design)
         let top = max(38, min(91, height * 0.0955))
-        let bottom = toolsY - 46 * design
+        let bottom = toolsY - (expandedWhiteBalance ? 60 : 46 * design)
         let space = max(90, bottom - top)
         let ratio = crop.ratio ?? 4 / 3
         let w = min(width * 0.94, space / ratio * 1.011)
@@ -172,7 +172,9 @@ private struct CameraBody: View {
     var body: some View {
         GeometryReader { bounds in
             let s = bounds.size
-            let g = CameraGeometry(s, model.effective.crop)
+            let g = CameraGeometry(
+                s, model.effective.crop,
+                expandedWhiteBalance: dial == .whiteBalance && model.recipe.camera.id != "HF20")
             let d = min(1, g.scale)
             ZStack(alignment: .bottom) {
                 Color.black
@@ -352,7 +354,7 @@ private struct CameraBody: View {
                                         model.setMax(false); model.options.saveRaw = false
                                     } else {
                                         model.options.saveRaw.toggle();
-                                        if model.options.saveRaw { model.flash = false }
+
                                     }
                                 } else {
                                     model.show(
@@ -489,7 +491,7 @@ private struct CameraBody: View {
                     VStack(spacing: 1) {
                         Artwork(name: "WhiteBalanceThermometer").frame(width: 18, height: 19)
                         Text(
-                            abs(model.recipe.temperature) < 0.01
+                            abs(model.recipe.temperature) < 0.01 && abs(model.recipe.tint) < 0.01
                                 ? label("camera.aperture.auto", "Auto")
                                 : String(format: "%.0f", 5500 + model.recipe.temperature * 2300)
                         ).font(.system(size: 10, weight: .semibold))
@@ -519,30 +521,54 @@ private struct CameraBody: View {
         }
     }
     private func inlineDial(_ wb: Bool) -> some View {
-        HStack(spacing: 22) {
-            VStack(alignment: .leading, spacing: 5) {
-                HStack {
-                    Text(
-                        wb
-                            ? label("settings.preserve.white-balance", "White Balance")
-                            : label("camera.exposure.label", "Exposure"))
-                    Text(
-                        wb
-                            ? String(format: "%.0f K", 5500 + model.recipe.temperature * 2300)
-                            : String(format: "%.1f", model.exposure)
-                    ).foregroundStyle(.blue).bold()
-                }.font(.system(size: 15))
-                ExposureRail(
-                    value: wb
-                        ? $model.recipe.temperature : Binding(get: { model.exposure }, set: { model.setBias($0) }),
-                    limit: wb ? 1 : 2)
+        HStack(spacing: 20) {
+            VStack(alignment: .leading, spacing: wb ? 3 : 6) {
+                if wb {
+                    dialTitle(
+                        label("camera.white-balance.temperature", "Color Temperature"),
+                        String(format: "%.0f K", 5500 + model.recipe.temperature * 2300))
+                    ExposureRail(value: $model.recipe.temperature, limit: 1)
+                        .accessibilityLabel(label("camera.white-balance.temperature", "Temperature"))
+                    dialTitle(
+                        label("camera.white-balance.tint", "Tint"), String(format: "%+.0f", model.recipe.tint * 100)
+                    )
+                    ExposureRail(value: $model.recipe.tint, limit: 1)
+                        .accessibilityLabel(label("camera.white-balance.tint", "Tint"))
+                } else {
+                    dialTitle(label("camera.exposure.label", "Exposure"), String(format: "%.1f", model.exposure))
+                    ExposureRail(value: Binding(get: { model.exposure }, set: { model.setBias($0) }), limit: 2)
+                        .accessibilityLabel(label("camera.exposure.label", "Exposure"))
+                }
             }
-            Button {
-                dial = nil
-            } label: {
-                Image(systemName: "checkmark").font(.title3).circleButton(49)
+            VStack(spacing: 7) {
+                if wb {
+                    Button {
+                        var next = model.recipe
+                        next.temperature = 0; next.tint = 0; model.recipe = next
+                    } label: {
+                        Text(label("camera.white-balance.automatic", "Auto")).font(
+                            .system(size: 12, weight: .semibold)
+                        )
+                        .foregroundStyle(
+                            model.recipe.temperature == 0 && model.recipe.tint == 0 ? Brand.orange : .white
+                        )
+                        .circleButton(44)
+                    }
+                }
+                Button {
+                    dial = nil
+                } label: {
+                    Image(systemName: "checkmark").font(.title3).circleButton(wb ? 44 : 49)
+                }
+                .accessibilityLabel(label(wb ? "camera.white-balance.close" : "camera.exposure.close", "Close"))
             }
         }
+    }
+    private func dialTitle(_ title: String, _ value: String) -> some View {
+        HStack {
+            Text(title).lineLimit(1).minimumScaleFactor(0.7)
+            Text(value).foregroundStyle(.blue).bold().monospacedDigit().fixedSize()
+        }.font(.system(size: 15))
     }
     private func shutterRow(width: CGFloat, scale: CGFloat, vertical: Bool = false) -> some View {
         let axis = vertical ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
@@ -631,5 +657,9 @@ struct ExposureRail: View {
                     }
                 ).onTapGesture(count: 2) { value = 0 }
         }.frame(height: 27)
+            .accessibilityElement(children: .ignore).accessibilityValue(String(format: "%.2f", value))
+            .accessibilityAdjustableAction { step in
+                value = min(limit, max(-limit, value + (step == .increment ? 0.05 : -0.05)))
+            }
     }
 }

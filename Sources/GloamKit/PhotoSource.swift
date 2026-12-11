@@ -84,7 +84,7 @@ extension FilmRenderer {
         return type.conforms(to: .rawImage)
     }
 
-    func rawSource(_ raw: CIRAWFilter?, maxSide: Int? = nil) throws -> CIImage {
+    func rawSource(_ raw: CIRAWFilter?, maxSide: Int? = nil, flash: FlashBalance? = nil) throws -> CIImage {
         guard let raw else { throw CameraProblem.rawUnavailable }
         let size = raw.nativeSize
         guard size.width > 0, size.height > 0, size.width.isFinite, size.height.isFinite else {
@@ -93,6 +93,10 @@ extension FilmRenderer {
         if let maxSide {
             raw.scaleFactor = Float(min(1, CGFloat(maxSide) / max(1, size.width, size.height)))
         }
+        if let flash {
+            raw.neutralTemperature = flash.temperature
+            raw.neutralTint = flash.tint
+        }
         raw.isDraftModeEnabled = false
         guard let source = raw.outputImage, !source.extent.isEmpty, !source.extent.isInfinite else {
             throw CameraProblem.rawUnavailable
@@ -100,9 +104,9 @@ extension FilmRenderer {
         return source
     }
 
-    func rawSource(_ data: Data) throws -> CIImage {
+    func rawSource(_ data: Data, flash: FlashBalance? = nil) throws -> CIImage {
         guard data.count > 8 else { throw CameraProblem.rawUnavailable }
-        return try rawSource(CIRAWFilter(imageData: data, identifierHint: "com.adobe.raw-image"))
+        return try rawSource(CIRAWFilter(imageData: data, identifierHint: "com.adobe.raw-image"), flash: flash)
     }
 
     /// A TIFF original has no simulation, crop, border, grain or time stamp.

@@ -59,6 +59,7 @@ public struct Recipe: Codable, Equatable, Sendable {
     public var dust: Double?
     public var rawDevelopment: Bool?
     public var rawZoom: Double?
+    public var flashFired: Bool?
     public var appleProRAW: Bool?
     public var halfFramePair: Bool?
     public var calibration: DeviceCalibration?
