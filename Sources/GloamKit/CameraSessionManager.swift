@@ -74,7 +74,7 @@ public final class CameraSessionManager: NSObject, @unchecked Sendable {
     private var needsRestart = false
     private var recoveredOnce = false
     private var balanceWasAutomatic = false
-    private var lastPreviewTime = -Double.infinity
+    private var pacer = PreviewPacer()
     private let receive: (CameraEvent) -> Void
 
     public init(receive: @escaping (CameraEvent) -> Void) {
@@ -379,7 +379,7 @@ public final class CameraSessionManager: NSObject, @unchecked Sendable {
             ]
         #endif
         applyRotation()
-        frames.async { [self] in lastPreviewTime = -Double.infinity }
+        frames.async { [self] in pacer = PreviewPacer() }
     }
     private func setDevice(_ body: @escaping (AVCaptureDevice) -> Void) {
         control.async { [self] in
@@ -563,10 +563,9 @@ extension CameraSessionManager: AVCaptureVideoDataOutputSampleBufferDelegate {
         _ output: AVCaptureOutput, didOutput buffer: CMSampleBuffer, from connection: AVCaptureConnection
     ) {
         let t = CMSampleBufferGetPresentationTimeStamp(buffer).seconds
-        guard t - lastPreviewTime >= 1 / 24.0 || t < lastPreviewTime,
+        guard pacer.accepts(t),
             let pixel = CMSampleBufferGetImageBuffer(buffer)
         else { return }
-        lastPreviewTime = t
         autoreleasepool {
             let source = CIImage(cvPixelBuffer: pixel)
             let scale = min(1, 1080 / max(source.extent.width, source.extent.height))

@@ -137,7 +137,7 @@ struct CameraPicker: View {
                         } label: {
                             Image(systemName: "chevron.down").font(.system(size: 19, weight: .bold))
                                 .modifier(DarkCircle(diameter: 48, opacity: 0.09))
-                        }.padding(.trailing, 4).accessibilityLabel(
+                        }.padding(.trailing, 4).accessibilityIdentifier("menu.close").accessibilityLabel(
                             label("film-menu.back-to-camera", "Back to Camera"))
                     }.padding(.horizontal, 12).padding(.bottom, bottom)
                 }.frame(width: w, height: g.size.height).frame(maxWidth: .infinity)
@@ -198,7 +198,8 @@ struct CameraPicker: View {
                 } label: {
                     Image(systemName: "chevron.down").font(.system(size: 18, weight: .bold)).circleButton(46)
                 }
-                .accessibilityLabel(label("film-menu.back-to-camera", "Back to Camera"))
+                .accessibilityIdentifier("menu.close").accessibilityLabel(
+                    label("film-menu.back-to-camera", "Back to Camera"))
             }.padding(.vertical, 6)
         }.frame(maxWidth: .infinity)
     }
@@ -267,7 +268,8 @@ struct CameraPicker: View {
                                 width: 34, height: 30
                             )
                             .background(Brand.button, in: RoundedRectangle(cornerRadius: 10))
-                        }.accessibilityLabel(label("film-management.title", "Cameras"))
+                        }.accessibilityIdentifier("menu.manage").accessibilityLabel(
+                            label("film-management.title", "Cameras"))
                     }.padding(.trailing, 5)
                     HStack(spacing: 6) {
                         ForEach(camera.tags, id: \.self) { tag in
@@ -315,7 +317,8 @@ struct CameraPicker: View {
                                 model.choose(item)
                             } label: {
                                 ProfileCard(film: item, selected: current.id == item.id, width: filmWidth)
-                            }.accessibilityLabel(item.name)
+                            }.accessibilityLabel(item.name).accessibilityIdentifier("film." + item.id)
+                                .accessibilityAddTraits(item == current ? .isSelected : [])
                         }
                     }
                     if !current.summary.isEmpty { secondary(current.summary) }
@@ -539,7 +542,8 @@ struct CameraPicker: View {
                             .padding(.horizontal, 10).frame(height: 25)
                             .background(cam.id == camera.id ? Brand.orange : Color.clear, in: Capsule())
                         }.frame(width: pitch, height: height).contentShape(Rectangle())
-                    }.accessibilityAddTraits(cam.id == camera.id ? .isSelected : [])
+                    }.accessibilityIdentifier("model." + cam.id).accessibilityAddTraits(
+                        cam.id == camera.id ? .isSelected : [])
                 }
             }.padding(.horizontal, 6).fixedSize().offset(
                 x: track < bounds.size.width ? (bounds.size.width - track) / 2 : -scroll)

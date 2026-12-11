@@ -76,7 +76,9 @@ struct EditorChoices: View {
                                 commit()
                             } label: {
                                 ProfileCard(film: film, selected: active, width: 88)
-                            }.accessibilityAddTraits(active ? .isSelected : []).id(film.id)
+                            }.accessibilityIdentifier("editor.profile." + film.id).accessibilityAddTraits(
+                                active ? .isSelected : []
+                            ).id(film.id)
                         }
                     }.padding(.horizontal, 20)
                 }.frame(height: 90).onAppear { proxy.scrollTo(recipe.filmID) }

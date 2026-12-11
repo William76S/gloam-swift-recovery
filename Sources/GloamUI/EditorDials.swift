@@ -141,7 +141,7 @@ struct EditorNavigation: View {
             HStack(spacing: 0) {
                 Button(action: cancel) {
                     Image(systemName: "xmark").font(.system(size: 21, weight: .medium)).frame(width: 62, height: 48)
-                }.accessibilityLabel(localized("取消", "Cancel"))
+                }.accessibilityIdentifier("editor.cancel").accessibilityLabel(localized("取消", "Cancel"))
                 CenterStrip(items: tabs, active: active, spacing: 76, select: { active = $0 }) { tab in
                     Text(tab.title).font(.system(size: 14, weight: tab == active ? .semibold : .regular))
                         .foregroundStyle(tab == active ? Brand.orange : Color.white)
@@ -166,7 +166,7 @@ struct EditorNavigation: View {
                             Image(systemName: "checkmark").font(.system(size: 22, weight: .medium))
                         }
                     }.frame(width: 62, height: 48)
-                }.accessibilityLabel(localized("存储", "Save"))
+                }.accessibilityIdentifier("editor.save").accessibilityLabel(localized("存储", "Save"))
             }.buttonStyle(.plain)
         }
         .frame(height: 49)

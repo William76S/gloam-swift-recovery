@@ -102,7 +102,9 @@ public enum CameraProblem: LocalizedError {
         case .rawUnavailable: return "此设备无法读取这份 RAW 底片，请切回原始照片。"
         case .cannotDecode: return "无法读取这张照片。"
         case .cannotRender: return "处理失败，请尝试其他照片或降低分辨率。"
-        case .noPermission: return "请在系统设置中允许访问相机，或从相册导入照片。"
+        case .noPermission:
+            return Resources.text(
+                "permission.camera.required.message", "Allow camera access in Settings or import a photo.")
         case .noCamera: return "相机不可用。可以从相册导入照片。"
         case .failedToSave: return "无法保存，请检查存储空间和权限。"
         case .busy: return "相机正在处理上一次拍摄。"

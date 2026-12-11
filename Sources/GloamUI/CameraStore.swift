@@ -98,6 +98,7 @@ public final class CameraStore: ObservableObject {
         var selection = options.more.maxCameras ?? []
         if enabled {
             selection.insert(recipe.camera.id)
+            if !defaults.bool(forKey: "Gloam.maxHelp.v1") { maxNotice = true }
             if flash { flash = false; show(label("camera.max.flash-disabled", "Flash off")) }
         } else {
             selection.remove(recipe.camera.id)
@@ -128,6 +129,16 @@ public final class CameraStore: ObservableObject {
     @Published var repeating = false
     @Published var nextCapture: Date?
     @Published var pendingMax = 0
+    @Published var maxNotice = false
+    @Published var albumTip = false
+    func dismissMaxNotice() {
+        maxNotice = false
+        defaults.set(true, forKey: "Gloam.maxHelp.v1")
+    }
+    func dismissAlbumTip() {
+        albumTip = false
+        defaults.set(true, forKey: "Gloam.albumTip.v1")
+    }
     @Published var recovering = false
     @Published var savedFrames = 0
     private var lastShutter: TimeInterval = 0
@@ -213,6 +224,7 @@ public final class CameraStore: ObservableObject {
         active = false; geo.refresh(false); cancelTimer(); startup?.cancel(); engine.stop(); ready = false
     }
     func panelChanged(_ panel: Panel?) {
+        if panel != nil && albumTip { dismissAlbumTip() }
         if panel == .roll || panel == .cameras {
             if movie && flash { engine.torch(false); flash = false }
             startup?.cancel(); engine.stop(); ready = false
@@ -321,7 +333,7 @@ public final class CameraStore: ObservableObject {
         preview = nil; prepare()
     }
     func flip() {
-        guard !locked else { return }
+        guard !locked, ready else { return }
         front.toggle()
         flash = false; zoom = 1; exposure = 0
         preview = nil; prepare()
@@ -386,6 +398,8 @@ public final class CameraStore: ObservableObject {
         nextCapture = nil; repeating = false; timer?.cancel(); timer = nil; countdown = 0
     }
     func shutter() {
+        if albumTip { dismissAlbumTip() }
+        guard !maxNotice else { return }
         if repeating || countdown > 0 { cancelTimer(); return }
         guard ready, !busy else { return }
         if movie {
@@ -551,6 +565,11 @@ public final class CameraStore: ObservableObject {
         let index = shots.firstIndex { $0.date < shot.date } ?? shots.endIndex
         shots.insert(shot, at: index)
         if repeating { savedFrames += 1 }
+        if active && selection == nil && !repeating && shot.imported != true
+            && !defaults.bool(forKey: "Gloam.albumTip.v1")
+        {
+            albumTip = true
+        }
         log("saved " + shot.kind.rawValue)
         if options.exportToPhotos { await export(shot, location: location) }
     }

@@ -98,7 +98,8 @@ struct LibraryView: View {
                     } label: {
                         Image(systemName: "line.3.horizontal.decrease").circleButton()
                     }
-                    .accessibilityLabel("Filter").contextMenu {
+                    .accessibilityIdentifier("album.filter").accessibilityLabel(localized("筛选", "Filter"))
+                    .contextMenu {
                         Button(localized("导入照片", "Import Photos")) { picking = true }
                         archiveAction
                     }
@@ -108,7 +109,7 @@ struct LibraryView: View {
                         Image(systemName: multiple ? "xmark" : "checkmark.square").foregroundStyle(
                             multiple ? Brand.orange : .white
                         ).circleButton()
-                    }.accessibilityLabel("Select")
+                    }.accessibilityIdentifier("album.select").accessibilityLabel(localized("选择", "Select"))
                 }.font(.system(size: 19, weight: .semibold)).padding(.trailing, 12).padding(.top, 2)
                 VStack(spacing: 50) {
                     Spacer()
@@ -118,7 +119,9 @@ struct LibraryView: View {
                         Image(systemName: "camera.fill").foregroundStyle(.black).font(.system(size: 22)).frame(
                             width: 56, height: 56
                         ).background(.white, in: Circle())
-                    }.accessibilityLabel("Camera").contextMenu { Button("Import") { picking = true } }
+                    }.accessibilityIdentifier("album.close").accessibilityLabel(
+                        label("settings.section.camera", "Camera")
+                    ).contextMenu { Button("Import") { picking = true } }
                     if multiple { selectionBar }
                 }.padding(.bottom, multiple ? 2 : 68)
                 if showFilters {
@@ -235,7 +238,8 @@ struct LibraryView: View {
                 tile
             }
         } else {
-            NavigationLink(value: shot.id) { tile }
+            NavigationLink(value: shot.id) { tile }.accessibilityIdentifier("album.item." + shot.id.uuidString)
+                .accessibilityLabel(shot.title)
                 .overlay(alignment: .bottomLeading) {
                     Button {
                         model.favorite(shot)
@@ -473,7 +477,7 @@ struct DetailView: View {
                     dismiss()
                 } label: {
                     Image(systemName: "chevron.left").circleButton()
-                }
+                }.accessibilityIdentifier("photo.back").accessibilityLabel(localized("返回相册", "Back to album"))
                 Spacer()
                 Menu {
                     Button(label("settings.export-to-photos", "Export")) { Task { await model.export(shot) } }
@@ -596,7 +600,8 @@ struct DetailView: View {
                     openEditor()
                 } label: {
                     Image(systemName: "slider.horizontal.3").frame(width: 48, height: 44)
-                }.disabled(!shot.editable).opacity(shot.editable ? 1 : 0.16)
+                }.accessibilityIdentifier("photo.edit").accessibilityLabel(localized("编辑照片", "Edit Photo"))
+                    .disabled(!shot.editable).opacity(shot.editable ? 1 : 0.16)
             }.background(Color(white: 0.135), in: Capsule())
         }.font(.system(size: 21)).padding(.horizontal, vertical ? 6 : 16).padding(.vertical, vertical ? 10 : 0)
             .padding(.bottom, vertical ? 0 : 16)

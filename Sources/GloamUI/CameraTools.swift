@@ -142,7 +142,9 @@ struct QuickControls: View {
                     }
                 }.frame(width: size * n, height: size * n)
                 Text(label(key, fallback)).font(.system(size: 13 * n)).lineLimit(1).minimumScaleFactor(0.76)
-            }.frame(width: 113 * n).foregroundStyle(active ? Brand.orange : .white).contentShape(Rectangle())
+            }.accessibilityIdentifier("quick." + key).frame(width: 113 * n).foregroundStyle(
+                active ? Brand.orange : .white
+            ).contentShape(Rectangle())
         }
     }
     private var stops: some View {

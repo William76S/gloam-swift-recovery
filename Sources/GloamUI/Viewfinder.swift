@@ -112,6 +112,11 @@ public struct Viewfinder: View {
                     .zIndex(3)
             }
         }
+        .overlay {
+            if phase == .background || (phase == .inactive && (model.ready || model.selection != nil)) {
+                Color.black.ignoresSafeArea().overlay(Artwork(name: "appCover").frame(width: 96, height: 96))
+            }
+        }
         .background(Color.black.ignoresSafeArea()).preferredColorScheme(.dark).tint(Brand.orange)
         .onAppear { model.activate() }
         .onChange(of: phase) { value in
@@ -132,13 +137,18 @@ public struct Viewfinder: View {
             .background {
                 if #available(iOS 17.2, *) {
                     HardwareShutter(
-                        enabled: phase == .active && model.ready && model.selection == nil && dial == nil
+                        enabled: phase == .active && !model.maxNotice && model.ready && model.selection == nil
+                            && dial == nil
                             && (!model.busy || model.repeating)
                     ) {
                         guard phase == .active, model.selection == nil, dial == nil, model.ready else { return }
                         model.shutter()
                     }
                 }
+            }
+            .sheet(isPresented: $model.maxNotice, onDismiss: model.dismissMaxNotice) {
+                MaxModeNotice(close: model.dismissMaxNotice)
+                .presentationDetents([.height(515), .large]).presentationDragIndicator(.visible)
             }
             .fullScreenCover(item: sheetPanel, content: panelContent)
         #else
@@ -207,9 +217,24 @@ private struct CameraBody: View {
                     QuickControls(model: model, dial: $dial).frame(width: min(s.width - 16, 520))
                         .scaleEffect(scale, anchor: .bottom).padding(.bottom, 8).transition(.move(edge: .bottom))
                 }
+                if model.albumTip && dial == nil && !showLast && model.selection == nil && !model.busy {
+                    let landscape = s.width > s.height
+                    let width = min(s.width - 38, 298)
+                    QuickPreviewTip(close: model.dismissAlbumTip)
+                        .frame(width: width)
+                        .position(
+                            x: landscape ? s.width - width / 2 - 104 : width / 2 + 20,
+                            y: landscape ? 60 : g.shutterY - 79 * max(0.85, d)
+                        )
+                        .task {
+                            do { try await Task.sleep(nanoseconds: 6_000_000_000) } catch { return }
+                            if model.albumTip { model.dismissAlbumTip() }
+                        }
+                }
                 if showLast, let latest = model.shots.first {
                     Color.black.opacity(0.95).allowsHitTesting(false)
                     LatestCaptureView(roll: model.roll, shot: latest)
+                        .onAppear { if model.albumTip { model.dismissAlbumTip() } }
                         .padding(.vertical, 56).allowsHitTesting(false)
                 }
             }.frame(width: s.width, height: s.height).clipped()
@@ -409,7 +434,7 @@ private struct CameraBody: View {
         VStack(spacing: 12) {
             Image(systemName: "camera.fill").font(.title2)
             Text(message).multilineTextAlignment(.center).font(.callout)
-            Button("Retry") { model.prepare() }.foregroundStyle(orange)
+            Button(localized("重试", "Retry")) { model.prepare() }.foregroundStyle(orange)
             #if os(iOS)
                 Button(label("settings.title", "Settings")) {
                     if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
@@ -441,7 +466,7 @@ private struct CameraBody: View {
                         }
                     }
                 }.frame(width: 40, height: 38).contentShape(Rectangle())
-            }.accessibilityLabel(label("settings.title", "Settings"))
+            }.accessibilityIdentifier("camera.controls").accessibilityLabel(label("settings.title", "Settings"))
         }.font(.system(size: 18, weight: .medium)).padding(.horizontal, 4)
             .background(.black.opacity(0.43), in: Capsule()).overlay(
                 Capsule().strokeBorder(.white.opacity(0.09), lineWidth: 0.7))
@@ -517,7 +542,9 @@ private struct CameraBody: View {
                 model.flip()
             } label: {
                 Image(systemName: "camera.rotate.fill").font(.system(size: 21)).circleButton(diameter)
-            }.frame(width: vertical ? diameter : slot, height: vertical ? slot : nil).disabled(model.locked)
+            }.accessibilityIdentifier("camera.flip").accessibilityLabel(localized("切换前后镜头", "Switch camera")).frame(
+                width: vertical ? diameter : slot, height: vertical ? slot : nil
+            ).disabled(model.locked)
         }
     }
     private func inlineDial(_ wb: Bool) -> some View {
@@ -580,7 +607,9 @@ private struct CameraBody: View {
                     Image(systemName: "photo.fill").font(.system(size: 17))
                 }
             }.frame(width: 70 * scale, height: 70 * scale).contentShape(Rectangle())
-                .accessibilityLabel("Photos").accessibilityAddTraits(.isButton).disabled(model.locked)
+                .accessibilityElement(children: .ignore).accessibilityIdentifier("camera.album")
+                .accessibilityLabel(label("album.filter.all-photos", "Photos")).accessibilityAddTraits(.isButton)
+                .disabled(model.locked)
                 .gesture(
                     LongPressGesture(minimumDuration: 0.22).sequenced(before: DragGesture(minimumDistance: 0))
                         .exclusively(before: TapGesture())
@@ -609,14 +638,20 @@ private struct CameraBody: View {
                 }
                 Button(label("editor.category.adjust", "Adjust")) { if !model.locked { model.selection = .adjust } }
             }.disabled(!model.ready || (model.busy && !model.repeating))
-                .accessibilityLabel(model.recording ? "Stop" : model.movie ? "Record" : "Capture")
+                .accessibilityIdentifier("camera.shutter")
+                .accessibilityLabel(
+                    model.recording
+                        ? localized("停止录像", "Stop")
+                        : model.repeating
+                            ? label("camera.interval.stop", "Stop interval shooting")
+                            : model.movie ? localized("录制", "Record") : label("camera.interval.shutter", "Capture"))
             Spacer()
             Button {
                 model.selection = .cameras
             } label: {
                 Artwork(name: model.recipe.camera.artwork).frame(width: 70 * scale, height: 70 * scale)
                     .contentShape(Rectangle())
-            }.disabled(model.locked).accessibilityLabel(
+            }.disabled(model.locked).accessibilityIdentifier("camera.picker").accessibilityLabel(
                 label("camera.film.current", "Current camera") + " " + model.recipe.camera.name)
         }.frame(width: vertical ? 80 * scale : width - 50 * scale, height: vertical ? width - 50 * scale : nil)
     }
