@@ -35,7 +35,7 @@ extension FilmRenderer {
         let height = max(4, round(side * (camera == "CCD12" ? 0.025 : 0.035)))
         let inset = side * (style.border ? 0.108 : 0.048)
         var x = bounds.maxX - inset
-        var result = source
+        var ink: CIImage?
         for ch in text.reversed() {
             if ch == " " { x -= height * 0.62; continue }
             let names: [Character: String] = [
@@ -46,11 +46,27 @@ extension FilmRenderer {
             x -= w
             let glyph = stretch(
                 char, to: CGRect(x: floor(x), y: floor(bounds.minY + inset), width: w, height: height))
-            result = glyph.applyingFilter("CIScreenBlendMode", parameters: ["inputBackgroundImage": result])
-                .cropped(to: bounds)
+            if let prior = ink {
+                ink = glyph.applyingFilter("CIScreenBlendMode", parameters: ["inputBackgroundImage": prior])
+            } else {
+                ink = glyph
+            }
             x -= height * (camera == "T3" ? 0.04 : 0.06)
         }
-        return result
+        guard var mask = ink else { return source }
+        if let layout = style.imprintLayout, layout.type == format {
+            let r = layout.box
+            let target = CGRect(
+                x: bounds.minX + r.minX * bounds.width, y: bounds.maxY - r.maxY * bounds.height,
+                width: r.width * bounds.width, height: r.height * bounds.height
+            ).integral.intersection(bounds)
+            if !target.isEmpty {
+                if layout.rotated { mask = mask.oriented(.down) }
+                mask = stretch(mask, to: target)
+            }
+        }
+        return mask.applyingFilter("CIScreenBlendMode", parameters: ["inputBackgroundImage": source]).cropped(
+            to: bounds)
     }
     func mount(_ input: CIImage, style: Recipe, date: Date?) -> CIImage {
         let pieces = PrintVariant(date)

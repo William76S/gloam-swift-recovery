@@ -187,33 +187,38 @@ private struct CameraBody: View {
             let d = min(1, g.scale)
             ZStack(alignment: .bottom) {
                 Color.black
-                if s.width > s.height {
-                    horizontal(s)
-                } else {
-                    finder(size: g.finder.size)
-                        .frame(width: g.finder.width, height: g.finder.height)
-                        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                        .position(x: g.finder.midX, y: g.finder.midY)
-                    if model.recipe.camera.id == "HF20" && !model.recording && dial == nil {
-                        CaptureModes(model: model).position(x: s.width / 2, y: (g.finder.maxY + g.toolsY - 21) / 2)
-                    }
-                    if dial == .whiteBalance && model.recipe.camera.id == "HF20" {
-                        WhiteBalancePad(recipe: $model.recipe, close: { dial = nil }).frame(
-                            width: min(g.width - 20, 480)
-                        ).position(x: s.width / 2, y: g.toolsY - 74)
-                    } else if dial == .exposure || dial == .whiteBalance {
-                        inlineDial(dial == .whiteBalance).frame(width: g.width * 0.88).position(
-                            x: s.width / 2, y: g.toolsY)
+                Group {
+                    if s.width > s.height {
+                        horizontal(s)
                     } else {
-                        actionRow(width: g.width, scale: d).position(x: s.width / 2, y: g.toolsY)
+                        finder(size: g.finder.size)
+                            .frame(width: g.finder.width, height: g.finder.height)
+                            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                            .position(x: g.finder.midX, y: g.finder.midY)
+                        if model.recipe.camera.id == "HF20" && !model.recording && dial == nil {
+                            CaptureModes(model: model).position(
+                                x: s.width / 2, y: (g.finder.maxY + g.toolsY - 21) / 2)
+                        }
+                        if dial == .whiteBalance && model.recipe.camera.id == "HF20" {
+                            WhiteBalancePad(recipe: $model.recipe, close: { dial = nil }).frame(
+                                width: min(g.width - 20, 480)
+                            ).position(x: s.width / 2, y: g.toolsY - 74)
+                        } else if dial == .exposure || dial == .whiteBalance {
+                            inlineDial(dial == .whiteBalance).frame(width: g.width * 0.88).position(
+                                x: s.width / 2, y: g.toolsY)
+                        } else {
+                            actionRow(width: g.width, scale: d).position(x: s.width / 2, y: g.toolsY)
+                        }
+                        shutterRow(width: g.width, scale: d).position(x: s.width / 2, y: g.shutterY)
                     }
-                    shutterRow(width: g.width, scale: d).position(x: s.width / 2, y: g.shutterY)
-                }
+                }.accessibilityHidden(dial == .quick || dial == .aperture)
                 if dial == .quick || dial == .aperture {
-                    Color.black.opacity(0.05).contentShape(Rectangle()).onTapGesture { dial = nil }
+                    Color.black.opacity(0.30).contentShape(Rectangle()).onTapGesture { dial = nil }
+                        .accessibilityHidden(true)
                     let h: CGFloat = dial == .aperture ? 191 : 440
                     let scale = min(1, (s.height - 24) / h)
                     QuickControls(model: model, dial: $dial).frame(width: min(s.width - 16, 520))
+                        .accessibilityAction(.escape) { dial = nil }
                         .scaleEffect(scale, anchor: .bottom).padding(.bottom, 8).transition(.move(edge: .bottom))
                 }
                 if model.albumTip && dial == nil && !showLast && model.selection == nil && !model.busy {

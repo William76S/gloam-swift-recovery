@@ -43,6 +43,7 @@ public struct Recipe: Codable, Equatable, Sendable {
     public var borderID: String?
     public var dateID: String?
     public var dateYear: Int?
+    public var imprintLayout: ImprintLayout?
     public var halation: Double?
     public var diffusion: Double?
     public var useCCDNoise: Bool?
@@ -113,5 +114,21 @@ public enum CameraProblem: LocalizedError {
         case .brokenCube: return "色彩表的格式或尺寸不正确。"
         case .missingResource: return "无法读取所需的本地素材。"
         }
+    }
+}
+
+/// The normalized box is stored independently of the original resolution.
+public struct ImprintLayout: Codable, Equatable, Sendable {
+    public let type: String
+    public let box: CGRect
+    public let rotated: Bool
+    public init?(type: String, box: CGRect, rotated: Bool) {
+        guard !type.isEmpty, box.size.width > 0, box.size.height > 0, box.minX >= 0, box.minY >= 0,
+            box.maxX <= 1.000001, box.maxY <= 1.000001,
+            box.width.isFinite, box.height.isFinite
+        else { return nil }
+        self.type = type
+        self.box = box
+        self.rotated = rotated
     }
 }

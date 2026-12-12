@@ -380,10 +380,10 @@ struct CameraPicker: View {
                 }
             }
         case "CCD12", "FX":
-            section("film-menu.halation") { grades([0.125, 0.25, 0.5, 1], buttonWidth, \Recipe.halation) }
+            section("film-menu.halation") { grades(.halation, buttonWidth) }
         case "GRD":
             section("HDF", fallback: "Soft Glow", icon: "questionmark.circle", action: { page = .help }) {
-                grades([0.25, 0.5, 1, 2], buttonWidth, \Recipe.diffusion)
+                grades(.diffusion, buttonWidth)
             }
         case "HF20":
             section("hf20.quality-style.title") {
@@ -434,19 +434,7 @@ struct CameraPicker: View {
     }
 
     @ViewBuilder private func filmEffects(_ width: CGFloat) -> some View {
-        section("film-menu.black-mist") {
-            choiceRow {
-                off(width: width, selected: model.recipe.mist == 0) { model.recipe.mist = 0 }
-                ForEach([32, 16, 8, 4, 2, 1], id: \.self) { denominator in
-                    let amount = 1 / Double(denominator)
-                    tile(width, selected: model.recipe.mist == amount) {
-                        Text(denominator == 1 ? "1" : "1/\(denominator)").font(.system(size: 18, weight: .medium))
-                    } action: {
-                        model.recipe.mist = amount
-                    }
-                }
-            }
-        }
+        section("film-menu.black-mist") { grades(.mist, width) }
         section("film-menu.light-leak") {
             choiceRow {
                 off(width: width, selected: (model.recipe.leakProbability ?? 0) == 0) {
@@ -475,16 +463,14 @@ struct CameraPicker: View {
             }
         }
     }
-    private func grades(_ values: [Double], _ width: CGFloat, _ key: WritableKeyPath<Recipe, Double?>) -> some View
-    {
+    private func grades(_ grades: TextureGrades, _ width: CGFloat) -> some View {
         choiceRow {
-            off(width: width, selected: (model.recipe[keyPath: key] ?? 0) == 0) { model.recipe[keyPath: key] = 0 }
-            ForEach(values, id: \.self) { level in
-                tile(width, selected: model.recipe[keyPath: key] == level) {
-                    Text(level < 1 ? "1/" + String(Int(1 / level)) : String(Int(level))).font(
-                        .system(size: 20, weight: .medium))
+            off(width: width, selected: grades.value(model.recipe) == 0) { grades.set(0, in: &model.recipe) }
+            ForEach(grades.levels, id: \.self) { level in
+                tile(width, selected: grades.value(model.recipe) == level) {
+                    Text(grades.title(level)).font(.system(size: grades == .mist ? 18 : 20, weight: .medium))
                 } action: {
-                    model.recipe[keyPath: key] = level
+                    grades.set(level, in: &model.recipe)
                 }
             }
         }

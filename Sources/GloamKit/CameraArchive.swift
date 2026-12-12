@@ -45,10 +45,19 @@ public struct CameraArchive: Sendable {
         else { throw Problem.unsupported }
         let codes: [Any?] = [
             meta["colorProfileName"], profile["name"], profile["code"], meta["colorProfileID"], profile["id"],
-            param["colorProfileCode"], param["selectedCubeFileName"], param["cubeFileName"], param["name"],
+            param["colorProfileCode"], param["selectedHF20ColorMode"], param["selectedCubeFileName"],
+            param["cubeFileName"], param["name"],
         ]
         var style = Recipe.initial(for: body)
-        let keys = codes.compactMap(parse)
+        let keys = codes.compactMap { value -> String? in
+            if let text = value as? String {
+                let file = text as NSString
+                if ["cube", "lcube", "hald", "lhald", "png"].contains(file.pathExtension.lowercased()) {
+                    return parse((file.lastPathComponent as NSString).deletingPathExtension)
+                }
+            }
+            return parse(value)
+        }
         if let selected = keys.compactMap({ Self.resolve($0, in: body) }).first {
             style.filmID = selected.id
         } else if body.films.count > 1
@@ -58,7 +67,9 @@ public struct CameraArchive: Sendable {
             throw Problem.unsupported
         }
         func number(_ value: Any?) -> Double? {
-            guard let n = value as? NSNumber, n.doubleValue.isFinite else { return nil }
+            guard let n = value as? NSNumber, CFGetTypeID(n) != CFBooleanGetTypeID(), n.doubleValue.isFinite else {
+                return nil
+            }
             return n.doubleValue
         }
         if let amount = number(meta["mergeFactor"] ?? inputs["mergeFactor"]), (0...1).contains(amount) {
@@ -73,27 +84,66 @@ public struct CameraArchive: Sendable {
                 style.crop = option
             }
         }
-        if let border = meta["borderInstanceParams"] as? Record, let id = border["borderName"] as? String,
+        let extras = meta["captureExtras"] as? Record ?? [:]
+        if let border = (meta["borderInstanceParams"] ?? extras["borderInstanceParams"]) as? Record,
+            let id = border["borderName"] as? String,
             body.frames.contains(id)
         {
             style.border = true; style.borderID = id
         } else if let id = param["selectedBorderType"] as? String {
-            style.borderID = body.frames.first { $0 == id }; style.border = style.borderID != nil
+            let code = Self.normalize(id)
+            style.borderID = body.frames.first {
+                Self.normalize($0) == code
+                    || ($0.components(separatedBy: "_Border_").last?.lowercased() == id.lowercased())
+            }
+            style.border = style.borderID != nil
         }
         if let year = number(param["selectedDatePrintYearOverride"]), (1970...9999).contains(year) {
             style.dateYear = Int(year)
         }
-        if let dateID = (meta["datePrintInstanceParams"] as? Record)?["type"] as? String ?? param[
-            "selectedDatePrintType"] as? String
-        {
-            style.dateID = body.imprints.first { $0 == dateID }; style.dateStamp = style.dateID != nil
+        let printInfo = (meta["datePrintInstanceParams"] ?? extras["datePrintInstanceParams"]) as? Record
+        if let raw = (printInfo?["type"] ?? param["selectedDatePrintType"]) as? String {
+            let code = raw.uppercased()
+            let selection = body.imprints.first { code == $0 || code.hasSuffix("_" + $0) }
+            style.dateID = selection
+            style.dateStamp = selection != nil
+            if let selection, let object = printInfo?["normalizedRect"], let box = Self.dateBox(object) {
+                style.imprintLayout = ImprintLayout(
+                    type: selection, box: box, rotated: printInfo?["isRotated"] as? Bool == true)
+            }
         }
-        if let data = meta["leakageInfo"] as? Record, data["isApplied"] as? Bool == true {
+        if let data = (meta["leakageInfo"] ?? extras["leakageInfo"]) as? Record, data["isApplied"] as? Bool == true
+        {
             style.leak = min(1, max(0, number(data["opacity"]) ?? 0.5))
         }
-        if let dust = meta["dustInfo"] as? Record, dust["isDisplay"] as? Bool == true { style.dust = 0.6 }
-        if let value = number(param["selectedHDFGrade"]), (0...2).contains(value) { style.diffusion = value }
-        if let value = number(param["selectedHalationGrade"]), (0...1).contains(value) { style.halation = value }
+        if let dust = (meta["dustInfo"] ?? extras["dustInfo"]) as? Record {
+            style.dust = dust["isDisplay"] as? Bool == true ? 0.6 : 0
+        } else if let enabled = param["dustIsDisplay"] as? Bool {
+            style.dust = enabled ? 0.6 : 0
+        }
+        let blackMist = meta["blackMistInstanceParams"] ?? extras["blackMistInstanceParams"]
+        if let value = TextureGrades.mist.read(blackMist)
+            ?? TextureGrades.mist.read(param["selectedBlackMistGrade"])
+        {
+            style.mist = value
+        }
+        if let value = TextureGrades.diffusion.read(param["selectedHDFGrade"] ?? inputs["hdfGradeCode"]) {
+            style.diffusion = value
+        }
+        if let value = TextureGrades.halation.read(param["selectedHalationGrade"] ?? inputs["halationGrade"]) {
+            style.halation = value
+        }
+        if body.id == "CCD2008", let enabled = param["ccdNoiseIsDisplay"] as? Bool { style.useCCDNoise = enabled }
+        if body.id == "FX" || body.id == "GRD" {
+            func shift(_ key: String) -> Int? {
+                guard let scalar = number(param[key]), (-6...6).contains(scalar), scalar.rounded() == scalar else {
+                    return nil
+                }
+                return Int(scalar)
+            }
+            style.redShift = shift("currWBOffset")
+            style.blueShift = shift("currTintOffset")
+        }
         let mode = parse(inputs["captureMode"] ?? meta["captureMode"])
         isMax = (settings["isMax"] as? Bool) == true || mode == "max" || mode == "appleproraw"
         style.appleProRAW = isMax || meta["legacyIsProRAW"] as? Bool == true
@@ -104,6 +154,20 @@ public struct CameraArchive: Sendable {
         recipe = style
     }
 
+    private static func dateBox(_ value: Any) -> CGRect? {
+        if let map = value as? Record, let x = map["x"] as? Double, let y = map["y"] as? Double,
+            let w = map["width"] as? Double, let h = map["height"] as? Double
+        {
+            return CGRect(x: x, y: y, width: w, height: h)
+        }
+        if let numbers = value as? [Double], numbers.count == 4 {
+            return CGRect(x: numbers[0], y: numbers[1], width: numbers[2], height: numbers[3])
+        }
+        guard JSONSerialization.isValidJSONObject(value),
+            let data = try? JSONSerialization.data(withJSONObject: value)
+        else { return nil }
+        return try? JSONDecoder().decode(CGRect.self, from: data)
+    }
     private static func normalize(_ text: String) -> String {
         text.lowercased().filter { $0.isLetter || $0.isNumber }
     }

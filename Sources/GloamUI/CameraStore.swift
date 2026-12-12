@@ -221,9 +221,30 @@ public final class CameraStore: ObservableObject {
         events = defaults.stringArray(forKey: "Gloam.diagnostics.v1") ?? []
         favorites = Set(
             (defaults.stringArray(forKey: "Gloam.favorites.v1") ?? []).compactMap(UUID.init(uuidString:)))
-        if settings.more.preserveZoom { zoom = max(0.5, defaults.object(forKey: "Gloam.zoom") as? Double ?? 1) }
-        if settings.more.preserveExposure { exposure = defaults.double(forKey: "Gloam.exposure") }
-        if !settings.more.preserveWB { recipe.tint = 0; recipe.temperature = 0 }
+        // Clearing these only at launch keeps the current session unchanged.
+        // Remove old values too, so re-enabling preservation cannot resurrect them.
+        if settings.more.preserveZoom {
+            zoom = max(0.5, defaults.object(forKey: "Gloam.zoom") as? Double ?? 1)
+        } else {
+            defaults.removeObject(forKey: "Gloam.zoom")
+        }
+        if settings.more.preserveExposure {
+            exposure = defaults.double(forKey: "Gloam.exposure")
+        } else {
+            defaults.removeObject(forKey: "Gloam.exposure")
+        }
+        if !settings.more.preserveWB {
+            recipe.tint = 0; recipe.temperature = 0
+            if let data = try? JSONEncoder().encode(recipe) { defaults.set(data, forKey: "Gloam.recipe.v1") }
+            for camera in Catalog.cameras {
+                let key = "Gloam.perCamera." + camera.id
+                guard let data = defaults.data(forKey: key), var style = try? json.decode(Recipe.self, from: data),
+                    style.tint != 0 || style.temperature != 0
+                else { continue }
+                style.tint = 0; style.temperature = 0
+                if let update = try? JSONEncoder().encode(style) { defaults.set(update, forKey: key) }
+            }
+        }
         movie = r.camera.id == "HF20" && (settings.more.hfMode ?? "video") == "video"
         live = r.camera.id == "HF20" && settings.more.hfMode == "livePhoto"
     }

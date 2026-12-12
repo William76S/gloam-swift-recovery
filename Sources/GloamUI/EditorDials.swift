@@ -326,15 +326,60 @@ struct ToolStrip: View {
                             current == item ? Brand.orange : Color(white: 0.86))
                 }.opacity(item.available(for: recipe) ? 1 : 0.18)
             }.frame(height: 68)
-            DevelopRuler(
-                tool: current, value: current.position(recipe), baseline: current.position(original),
-                update: { number in
-                    var next = recipe
-                    current.set(number, in: &next)
-                    recipe = next
-                }, finished: saveStep, tracking: tracking
-            )
-            .padding(.horizontal, 40).id(current)
+            if let grades = current.grades {
+                GradeSelector(recipe: $recipe, grades: grades, saveStep: saveStep)
+            } else {
+                DevelopRuler(
+                    tool: current, value: current.position(recipe), baseline: current.position(original),
+                    update: { number in
+                        var next = recipe
+                        current.set(number, in: &next)
+                        recipe = next
+                    }, finished: saveStep, tracking: tracking
+                )
+                .padding(.horizontal, 40).id(current)
+            }
         }
+    }
+}
+
+private struct GradeSelector: View {
+    @Binding var recipe: Recipe
+    let grades: TextureGrades
+    let saveStep: () -> Void
+    var body: some View {
+        HStack(spacing: 6) {
+            ForEach([0.0] + grades.levels, id: \.self) { value in
+                let selected = grades.value(recipe) == value
+                Button {
+                    guard !selected else { return }
+                    var copy = recipe
+                    grades.set(value, in: &copy)
+                    recipe = copy
+                    tickFeedback()
+                    saveStep()
+                } label: {
+                    Group {
+                        if value == 0 {
+                            Image(systemName: "xmark.circle.fill")
+                        } else {
+                            Text(grades.title(value)).monospacedDigit()
+                        }
+                    }.font(.system(size: 16, weight: .medium))
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .background(Color(white: 0.115), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 13, style: .continuous).strokeBorder(
+                                selected ? Brand.orange : Color.white.opacity(0.13), lineWidth: selected ? 1.7 : 0.7
+                            )
+                        )
+                        .foregroundStyle(selected ? Brand.orange : Color.white)
+                        .contentShape(Rectangle())
+                }.buttonStyle(.plain)
+                    .accessibilityLabel(grades.title(value))
+                    .accessibilityAddTraits(selected ? .isSelected : [])
+                    .accessibilityIdentifier("editor.grade." + grades.rawValue + "." + String(value))
+            }
+        }.padding(.horizontal, 14).frame(maxWidth: 400).frame(height: 63)
     }
 }

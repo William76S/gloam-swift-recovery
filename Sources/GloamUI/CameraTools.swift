@@ -149,10 +149,12 @@ struct QuickControls: View {
                     }
                 }.frame(width: size * n, height: size * n)
                 Text(label(key, fallback)).font(.system(size: 13 * n)).lineLimit(1).minimumScaleFactor(0.76)
-            }.accessibilityIdentifier("quick." + key).frame(width: 113 * n).foregroundStyle(
+            }.frame(width: 113 * n).foregroundStyle(
                 active ? Brand.orange : .white
             ).contentShape(Rectangle())
-        }
+        }.accessibilityIdentifier("quick." + key)
+            .accessibilityLabel(label(key, fallback))
+            .accessibilityAddTraits(active ? .isSelected : [])
     }
     private var stops: some View {
         let supports = model.stops.count > 1
