@@ -12,6 +12,7 @@ private struct Day: Identifiable {
 }
 struct LibraryView: View {
     @ObservedObject var model: CameraStore
+    @Namespace private var transitions
     @State private var filter = "all"
     @State private var showFilters = false
     @State private var multiple = false
@@ -32,6 +33,7 @@ struct LibraryView: View {
     @State private var showDelete = false
     @State private var deleteRaw = false
     @State private var batch: BatchRequest?
+    @State private var sharing = AlbumShareState()
     @State private var copySource: Shot?
     private var rawSelected: [Shot] { chosen.filter(\.hasRaw) }
     private var visible: [Shot] {
@@ -146,12 +148,13 @@ struct LibraryView: View {
             .buttonStyle(.plain).foregroundStyle(Color.white)
             .navigationDestination(for: UUID.self) { id in
                 if let shot = model.shots.first(where: { $0.id == id }) {
-                    DetailView(model: model, shot: shot, ordered: visible.map(\.id))
+                    DetailView(model: model, shot: shot, ordered: visible.map(\.id), transitions: transitions)
                 }
             }
             #if os(iOS)
                 .toolbar(.hidden, for: .navigationBar)
             #endif
+            .modifier(AlbumSharing(roll: model.roll, state: $sharing))
             .sheet(item: $batch) { request in
                 AlbumBatchView(model: model, request: request) {
                     selected.removeAll(); multiple = false
@@ -238,24 +241,26 @@ struct LibraryView: View {
                 tile
             }
         } else {
-            NavigationLink(value: shot.id) { tile }.accessibilityIdentifier("album.item." + shot.id.uuidString)
-                .accessibilityLabel(shot.title)
-                .overlay(alignment: .bottomLeading) {
-                    Button {
-                        model.favorite(shot)
-                    } label: {
-                        heart(shot).padding(7).frame(width: 40, height: 40, alignment: .bottomLeading).contentShape(
-                            Rectangle())
-                    }.buttonStyle(.plain).accessibilityLabel(
-                        label(model.favorites.contains(shot.id) ? "album.unfavorite" : "album.favorite", "Favorite")
-                    )
-                }
-                .contextMenu {
-                    Button(
-                        label(model.favorites.contains(shot.id) ? "album.unfavorite" : "album.favorite", "Favorite")
-                    ) { model.favorite(shot) }
-                    ShareLink(items: model.roll.shareItems(shot)) { Text(label("album.action.share", "Share")) }
-                }
+            NavigationLink(value: shot.id) { tile.albumSource(shot.id, in: transitions) }.accessibilityIdentifier(
+                "album.item." + shot.id.uuidString
+            )
+            .accessibilityLabel(shot.title)
+            .overlay(alignment: .bottomLeading) {
+                Button {
+                    model.favorite(shot)
+                } label: {
+                    heart(shot).padding(7).frame(width: 40, height: 40, alignment: .bottomLeading).contentShape(
+                        Rectangle())
+                }.buttonStyle(.plain).accessibilityLabel(
+                    label(model.favorites.contains(shot.id) ? "album.unfavorite" : "album.favorite", "Favorite")
+                )
+            }
+            .contextMenu {
+                Button(
+                    label(model.favorites.contains(shot.id) ? "album.unfavorite" : "album.favorite", "Favorite")
+                ) { model.favorite(shot) }
+                Button(label("album.action.share", "Share")) { sharing.prepare([shot]) }
+            }
         }
     }
     private func heart(_ shot: Shot) -> some View {
@@ -280,7 +285,9 @@ struct LibraryView: View {
             } label: {
                 Image(systemName: "trash").frame(width: 42, height: 42)
             }.disabled(chosen.isEmpty)
-            ShareLink(items: chosen.flatMap(model.roll.shareItems)) {
+            Button {
+                sharing.prepare(chosen)
+            } label: {
                 Image(systemName: "square.and.arrow.up").frame(width: 42, height: 42)
             }.disabled(chosen.isEmpty)
             Menu {
@@ -297,7 +304,9 @@ struct LibraryView: View {
                 Button(label("album.cameraSwitch.title", "Change Camera")) { batch = BatchRequest(items: chosen) }
                     .disabled(chosen.isEmpty)
                 if !rawSelected.isEmpty {
-                    ShareLink(items: rawSelected.map(model.roll.raw)) {
+                    Button {
+                        sharing.open(rawSelected, .raw)
+                    } label: {
                         Text(label("album.share.raw", "Share RAW Original"))
                     }
                     Button(label("album.delete.raw", "Delete RAW Original"), role: .destructive) {
@@ -444,27 +453,24 @@ struct LibraryView: View {
 struct DetailView: View {
     @ObservedObject var model: CameraStore
     @State private var current: Shot
-    let ordered: [UUID]
+    // Preserve the order when the current item is unfavorited or changes camera.
+    @State private var ordered: [UUID]
+    let transitions: Namespace.ID?
     private var shot: Shot { model.shots.first { $0.id == current.id } ?? current }
-    init(model: CameraStore, shot: Shot, ordered: [UUID]) {
+    init(model: CameraStore, shot: Shot, ordered: [UUID], transitions: Namespace.ID? = nil) {
         self.model = model
         _current = State(initialValue: shot)
-        self.ordered = ordered
+        _ordered = State(initialValue: ordered)
+        self.transitions = transitions
     }
     @Environment(\.dismiss) private var dismiss
     @State private var deleting = false
-    @State private var player: AVPlayer?
-    @GestureState private var before = false
     @State private var copying = false
     @State private var exportingTIFF = false
     @State private var showingDetails = false
     @State private var removingRaw = false
     @State private var batch: BatchRequest?
-    @State private var offset: CGSize = .zero
-    @GestureState private var zoom: CGFloat = 1
-    @GestureState private var pan: CGSize = .zero
-    private var factor: CGFloat { min(6, max(1, scale * zoom)) }
-    @State private var scale: CGFloat = 1
+    @State private var sharing = AlbumShareState()
     @State private var editing = false
     @State private var upgradeNotice = false
     private func openEditor() {
@@ -482,7 +488,9 @@ struct DetailView: View {
                 Menu {
                     Button(label("settings.export-to-photos", "Export")) { Task { await model.export(shot) } }
                     if shot.hasRaw {
-                        ShareLink(item: model.roll.raw(shot)) {
+                        Button {
+                            sharing.open([shot], .raw)
+                        } label: {
                             Text(label("album.share.raw", "Share RAW Original"))
                         }
                         Button(label("album.delete.raw", "Delete RAW Original"), role: .destructive) {
@@ -514,73 +522,33 @@ struct DetailView: View {
                 Text(shot.recipe.camera.name).font(.system(size: 15, weight: .bold))
                 Text(shot.recipe.film.name).font(.system(size: 12))
             }.frame(width: 160, height: 44).background(Color(white: 0.135), in: Capsule())
-                .contentShape(Capsule()).onTapGesture { showingDetails = true }.accessibilityAddTraits(.isButton)
+                .contentShape(Capsule()).onTapGesture { showingDetails = true }
+                .accessibilityElement(children: .combine).accessibilityAddTraits(.isButton)
+                .accessibilityIdentifier("photo.caption").accessibilityLabel(shot.title)
         }.font(.system(size: 20, weight: .semibold)).padding(.horizontal, 16).padding(.top, 16)
     }
     private var media: some View {
-        Group {
-            if shot.kind == .livePhoto {
-                LivePlayer(photo: model.roll.output(shot), movie: model.roll.companion(shot)).id(shot.id)
-                    .simultaneousGesture(DragGesture(minimumDistance: 24).onEnded(step))
-            } else if shot.kind == .movie {
-                VideoPlayer(player: player).simultaneousGesture(
-                    DragGesture(minimumDistance: 35).onEnded(step)
-                ).task(id: shot.id) {
-                    player?.pause()
-                    player = AVPlayer(url: model.roll.output(shot)); player?.play()
-                }
-                .onDisappear {
-                    player?.pause(); player = nil
-                }
-            } else {
-                GeometryReader { proxy in
-                    let size = proxy.size
-                    ZStack {
-                        DiskImage(url: model.roll.output(shot), maxSize: 2750, fill: false)
-                        if shot.editable && before {
-                            DiskImage(
-                                url: model.roll.editSource(shot, recipe: shot.recipe), maxSize: 2300, fill: false)
-                        }
-                    }.scaleEffect(factor)
-                        .offset(x: offset.width + pan.width, y: offset.height + pan.height)
-                        .frame(width: size.width, height: size.height).clipped().contentShape(Rectangle())
-                        .onTapGesture(count: 2) {
-                            withAnimation {
-                                scale = scale > 1 ? 1 : 2; offset = .zero
-                            }
-                        }
-                        .simultaneousGesture(
-                            MagnificationGesture().updating($zoom) { value, state, _ in state = value }
-                                .onEnded { value in
-                                    scale = min(6, max(1, scale * value))
-                                    offset = limit(offset, in: size)
-                                }
-                        )
-                        .compareWhileHeld($before)
-                        .simultaneousGesture(
-                            DragGesture(minimumDistance: 12).updating($pan) { value, state, _ in
-                                if scale > 1 { state = value.translation }
-                            }.onEnded { value in
-                                if scale > 1 {
-                                    let point = CGSize(
-                                        width: offset.width + value.translation.width,
-                                        height: offset.height + value.translation.height)
-                                    withAnimation(.easeOut(duration: 0.12)) { offset = limit(point, in: size) }
-                                } else if !before {
-                                    step(value)
-                                }
-                            })
-                }
-            }
-        }.padding(.horizontal, 8).frame(maxHeight: .infinity)
+        let index = ordered.firstIndex(of: shot.id)
+        func adjacent(_ direction: Int) -> Shot? {
+            guard let index, ordered.indices.contains(index + direction) else { return nil }
+            let id = ordered[index + direction]
+            return model.shots.first { $0.id == id }
+        }
+        return PhotoPager(
+            roll: model.roll, shot: shot, previous: adjacent(-1), next: adjacent(1),
+            onSelect: { current = $0 }, onClose: { dismiss() }
+        )
+        .padding(.horizontal, 8).frame(maxHeight: .infinity)
     }
     private func actions(vertical: Bool) -> some View {
         let axis = vertical ? AnyLayout(VStackLayout(spacing: 0)) : AnyLayout(HStackLayout(spacing: 0))
         return ZStack {
             axis {
-                ShareLink(items: model.roll.shareItems(shot)) {
+                Button {
+                    sharing.prepare([shot])
+                } label: {
                     Image(systemName: "square.and.arrow.up").circleButton()
-                }
+                }.accessibilityIdentifier("photo.share").accessibilityLabel(label("album.action.share", "Share"))
                 Spacer()
                 Button {
                     deleting = true
@@ -644,6 +612,7 @@ struct DetailView: View {
             .sheet(isPresented: $showingDetails) { ShotDetails(shot: shot) }
             .sheet(isPresented: $exportingTIFF) { OriginalExport(roll: model.roll, shot: shot) }
             .sheet(isPresented: $copying) { CopySettingsView(model: model, recipe: shot.recipe) }
+            .modifier(AlbumSharing(roll: model.roll, state: $sharing))
             .sheet(item: $batch) { request in AlbumBatchView(model: model, request: request) {} }
             .confirmationDialog(
                 label("album.delete.raw", "Delete RAW Original"), isPresented: $removingRaw,
@@ -660,6 +629,7 @@ struct DetailView: View {
                 Button(localized("取消", "Cancel"), role: .cancel) {}
             }
             .navigationDestination(isPresented: $editing) { PhotoEditor(model: model, shot: shot) }
+            .albumDestination(shot.id, in: transitions)
             .confirmationDialog(
                 localized("从本地相册删除？", "Delete from this app?"), isPresented: $deleting, titleVisibility: .visible
             ) {
@@ -675,20 +645,25 @@ struct DetailView: View {
                 Button(localized("取消", "Cancel"), role: .cancel) {}
             }
     }
-    private func limit(_ point: CGSize, in size: CGSize) -> CGSize {
-        let w = size.width * (scale - 1) / 2
-        let h = size.height * (scale - 1) / 2
-        return CGSize(width: min(w, max(-w, point.width)), height: min(h, max(-h, point.height)))
+}
+
+private extension View {
+    @ViewBuilder func albumSource(_ id: UUID, in namespace: Namespace.ID) -> some View {
+        #if os(iOS)
+            if #available(iOS 18.0, *) { self.matchedTransitionSource(id: id, in: namespace) } else { self }
+        #else
+            self
+        #endif
     }
-    private func step(_ gesture: DragGesture.Value) {
-        let dx = gesture.translation.width
-        guard abs(dx) > 55, abs(dx) > 1.5 * abs(gesture.translation.height),
-            let index = ordered.firstIndex(of: current.id)
-        else { return }
-        let next = index + (dx < 0 ? 1 : -1)
-        guard ordered.indices.contains(next), let target = model.shots.first(where: { $0.id == ordered[next] })
-        else { return }
-        scale = 1; offset = .zero
-        current = target
+    @ViewBuilder func albumDestination(_ id: UUID, in namespace: Namespace.ID?) -> some View {
+        #if os(iOS)
+            if #available(iOS 18.0, *), let namespace {
+                self.navigationTransition(.zoom(sourceID: id, in: namespace))
+            } else {
+                self
+            }
+        #else
+            self
+        #endif
     }
 }

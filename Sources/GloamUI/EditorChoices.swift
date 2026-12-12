@@ -13,6 +13,7 @@ struct EditorChoices: View {
     let cameras: [CameraStyle]
     let selectCamera: (CameraStyle) -> Void
     let commit: () -> Void
+    let tracking: (DevelopControl?) -> Void
     private var camera: CameraStyle { recipe.camera }
     private var showingDates: Bool { camera.frames.isEmpty || (showDate && !camera.imprints.isEmpty) }
     var body: some View {
@@ -21,12 +22,13 @@ struct EditorChoices: View {
         case .filter: profilePicker.offset(y: 13)
         case .adjust:
             ToolStrip(
-                recipe: $recipe, original: baseline, tools: DevelopControl.tone, selection: $tone, saveStep: commit
+                recipe: $recipe, original: baseline, tools: DevelopControl.tone, selection: $tone, saveStep: commit,
+                tracking: tracking
             ).offset(y: -3)
         case .texture:
             ToolStrip(
                 recipe: $recipe, original: baseline, tools: DevelopControl.textures(camera), selection: $texture,
-                saveStep: commit
+                saveStep: commit, tracking: tracking
             ).offset(y: -3)
         case .other: finishing.offset(y: 24)
         }
@@ -46,7 +48,9 @@ struct EditorChoices: View {
                                     .lineLimit(1).minimumScaleFactor(0.75).padding(.horizontal, 10)
                                     .frame(height: 24).background(active ? Brand.orange : .clear, in: Capsule())
                             }.frame(width: 86).contentShape(Rectangle())
-                        }.accessibilityAddTraits(active ? .isSelected : []).id(item.id)
+                        }.accessibilityIdentifier("editor.camera." + item.id).accessibilityAddTraits(
+                            active ? .isSelected : []
+                        ).id(item.id)
                     }
                 }.padding(.horizontal, 8)
             }.frame(height: 108)

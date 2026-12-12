@@ -135,11 +135,14 @@ struct MovieControls: View {
 struct LivePlayer: View {
     let photo: URL
     let movie: URL
+    var visible = true
+    @Environment(\.scenePhase) private var phase
     var body: some View {
         DiskImage(url: photo, maxSize: 2300, fill: false)
             .overlay {
                 #if os(iOS)
-                    PairedView(photo: photo, movie: movie)
+                    PairedView(photo: photo, movie: movie, allowed: visible && phase == .active)
+                        .accessibilityHint(label("photo_details.live_playback_hint", "Touch and hold to play."))
                 #endif
             }
             .overlay(alignment: .topLeading) {
@@ -152,25 +155,47 @@ struct LivePlayer: View {
     private struct PairedView: UIViewRepresentable {
         let photo: URL
         let movie: URL
-        class Coordinator { var request: PHLivePhotoRequestID? }
+        let allowed: Bool
+        final class Coordinator {
+            var request: PHLivePhotoRequestID?
+            var allowed = false
+            var started = false
+            var cancelled = false
+            @MainActor func update(_ view: PHLivePhotoView) {
+                view.isUserInteractionEnabled = allowed
+                guard allowed else { view.stopPlayback(); return }
+                if !started, view.livePhoto != nil {
+                    started = true
+                    view.startPlayback(with: .full)
+                }
+            }
+        }
         func makeCoordinator() -> Coordinator { Coordinator() }
         func makeUIView(context: Context) -> PHLivePhotoView {
             let view = PHLivePhotoView()
             view.contentMode = .scaleAspectFit
             view.isMuted = false
-            context.coordinator.request = PHLivePhoto.request(
+            let session = context.coordinator
+            session.allowed = allowed
+            session.request = PHLivePhoto.request(
                 withResourceFileURLs: [photo, movie], placeholderImage: nil,
                 targetSize: CGSize(width: 1400, height: 2200), contentMode: .aspectFit
-            ) { [weak view] result, info in
+            ) { [weak view, weak session] result, info in
                 guard (info[PHLivePhotoInfoIsDegradedKey] as? Bool) != true, let result else { return }
                 DispatchQueue.main.async {
-                    view?.livePhoto = result; view?.startPlayback(with: .hint)
+                    guard let view, let session, !session.cancelled else { return }
+                    view.livePhoto = result
+                    session.update(view)
                 }
             }
             return view
         }
-        func updateUIView(_ view: PHLivePhotoView, context: Context) {}
+        func updateUIView(_ view: PHLivePhotoView, context: Context) {
+            context.coordinator.allowed = allowed
+            context.coordinator.update(view)
+        }
         static func dismantleUIView(_ view: PHLivePhotoView, coordinator: Coordinator) {
+            coordinator.cancelled = true
             if let id = coordinator.request { PHLivePhoto.cancelRequest(withRequestID: id) }
             view.stopPlayback()
             view.livePhoto = nil

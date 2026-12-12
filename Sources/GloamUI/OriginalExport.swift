@@ -9,7 +9,7 @@ struct OriginalExport: View {
     let roll: PhotoRoll
     let shot: Shot
     @Environment(\.dismiss) private var dismiss
-    @State private var file: URL?
+    @State private var batch: ShareFiles?
     @State private var problem: String?
     @State private var retry = 0
     private let title = localized("导出原片 TIFF", "Export Original TIFF")
@@ -18,7 +18,7 @@ struct OriginalExport: View {
             VStack(spacing: 18) {
                 DiskImage(url: roll.preview(shot), maxSize: 520, fill: false).frame(height: 160)
                 Text(shot.title).font(.headline)
-                if let file {
+                if let file = batch?.items.first?.url {
                     let bytes = (try? file.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
                     Text(
                         "16-bit TIFF · " + ByteCountFormatter.string(fromByteCount: Int64(bytes), countStyle: .file)
@@ -44,24 +44,13 @@ struct OriginalExport: View {
         }.tint(Brand.orange).preferredColorScheme(.dark)
             .task(id: retry) {
                 problem = nil
-                let root = FileManager.default.temporaryDirectory.appendingPathComponent(
-                    UUID().uuidString, isDirectory: true)
-                let target = root.appendingPathComponent(shot.recipe.camera.id + "-Original.tiff")
-                let source = roll.editSource(shot, recipe: shot.recipe)
                 do {
-                    try FileManager.default.createDirectory(at: root, withIntermediateDirectories: false)
-                    try await Task.detached(priority: .userInitiated) {
-                        try FilmRenderer.shared.writeOriginalTIFF(from: source, to: target)
-                    }.value
+                    let temporary = try await ShareFiles.prepare([shot], roll: roll, format: .tiff)
                     try Task.checkCancellation()
-                    file = target
+                    batch = temporary
                 } catch {
-                    try? FileManager.default.removeItem(at: root)
                     if !Task.isCancelled { problem = error.localizedDescription }
                 }
-            }
-            .onDisappear {
-                if let file { try? FileManager.default.removeItem(at: file.deletingLastPathComponent()) }
             }
     }
 }

@@ -91,7 +91,9 @@ public actor EditPreview {
     private var original: CIImage?
     private let renderer = FilmRenderer.shared
     public init() {}
-    public func render(url: URL, recipe: Recipe, date: Date, compare: Bool = false) throws -> CGImage {
+    public func render(url: URL, recipe: Recipe, date: Date, compare: Bool = false, tracking: Bool = false) throws
+        -> CGImage
+    {
         try Task.checkCancellation()
         let source: CIImage
         let flash = compare ? nil : recipe.flashBalance
@@ -115,7 +117,17 @@ public actor EditPreview {
         if compare {
             return try renderer.cgImage(source.cropped(to: recipe.renderArea(in: source.extent)))
         }
-        let image = try renderer.process(source, recipe: recipe, date: date)
+        // Reuse the same developed frame during scrubbing. Only the working image
+        // is reduced, never the held original or the final rendering.
+        let longest = max(source.extent.width, source.extent.height)
+        let frame: CIImage
+        if tracking && longest > 960 {
+            let factor = 960 / longest
+            frame = source.transformed(by: .init(scaleX: factor, y: factor))
+        } else {
+            frame = source
+        }
+        let image = try renderer.process(frame, recipe: recipe, date: date)
         try Task.checkCancellation()
         return try renderer.cgImage(image)
     }

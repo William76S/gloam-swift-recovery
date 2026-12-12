@@ -69,12 +69,14 @@ public struct Recipe: Codable, Equatable, Sendable {
 }
 
 public struct EditHistory: Sendable {
+    public let baseline: Recipe
     public private(set) var current: Recipe
     private var prior: [Recipe] = []
     private var later: [Recipe] = []
     public var canUndo: Bool { !prior.isEmpty }
     public var canRedo: Bool { !later.isEmpty }
-    public init(_ recipe: Recipe) { current = recipe }
+    public init(_ recipe: Recipe) { current = recipe; baseline = recipe }
+    public mutating func reset() { apply(baseline) }
     public mutating func apply(_ next: Recipe) {
         guard next != current else { return }
         prior.append(current)

@@ -32,13 +32,7 @@ struct DiskImage: View {
         }.task(id: url) {
             photo = nil
             guard let url else { return }
-            let limit = maxSize
-            let result = await Task.detached(priority: .utility) { () -> CGImage? in
-                guard let data = try? Data(contentsOf: url, options: .mappedIfSafe) else { return nil }
-                let renderer = FilmRenderer.shared
-                guard let im = try? renderer.decode(data, maxSide: limit) else { return nil }
-                return try? renderer.cgImage(im)
-            }.value
+            let result = try? await AlbumImages.shared.image(url, limit: maxSize)
             if !Task.isCancelled { photo = result }
         }
     }
@@ -121,7 +115,10 @@ public struct Viewfinder: View {
         .onAppear { model.activate() }
         .onChange(of: phase) { value in
             if value == .active { model.activate() }
-            if value == .background { model.pause() }
+            if value == .background {
+                model.pause()
+                Task { await AlbumImages.shared.removeAll() }
+            }
         }
         .onChange(of: model.selection) { panel in
             dial = nil; model.panelChanged(panel)

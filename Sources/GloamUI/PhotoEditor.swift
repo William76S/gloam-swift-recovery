@@ -35,6 +35,9 @@ struct PhotoEditor: View {
     @State private var source: CGImage?
     @GestureState private var comparing = false
     @State private var drawing = false
+    @State private var activeDial: DevelopControl?
+    @State private var toastDial: DevelopControl?
+    @State private var hideValue: Task<Void, Never>?
     @State private var busy = false
     @State private var failure: String?
     @State private var confirmCamera: CameraStyle?
@@ -79,8 +82,8 @@ struct PhotoEditor: View {
                     x: photoX, y: horizontal ? g.height - 42 : g.toolbarY)
                 EditorChoices(
                     recipe: $recipe, tab: activeTab, tone: $tone, texture: $texture, showDate: $datePanel,
-                    baseline: start,
-                    cameras: variants, selectCamera: requestCamera, commit: record
+                    baseline: history.baseline,
+                    cameras: variants, selectCamera: requestCamera, commit: record, tracking: track
                 )
                 .frame(width: panelWidth, height: 170).position(
                     x: controlsX, y: horizontal ? g.height / 2 - 26 : g.controlsY)
@@ -101,7 +104,11 @@ struct PhotoEditor: View {
         #if os(iOS)
             .toolbar(.hidden, for: .navigationBar)
         #endif
-        .task(id: recipe) { await redraw(recipe) }
+        .task(id: previewKey) {
+            if activeDial != nil { await scrub() } else { await redraw(recipe) }
+        }
+        .onChange(of: activeTab) { _ in clearToast() }
+        .onDisappear { clearToast() }
         .task(id: comparisonKey) {
             let style = recipe
             do {
@@ -129,6 +136,42 @@ struct PhotoEditor: View {
             Button(localized("继续编辑", "Keep Editing"), role: .cancel) {}
         }
     }
+    private var previewKey: Recipe? { activeDial == nil ? recipe : nil }
+    private func clearToast() {
+        hideValue?.cancel()
+        toastDial = nil
+    }
+    private func track(_ tool: DevelopControl?) {
+        hideValue?.cancel()
+        activeDial = tool
+        if let tool { toastDial = tool; return }
+        hideValue = Task {
+            try? await Task.sleep(nanoseconds: 480_000_000)
+            guard !Task.isCancelled else { return }
+            withAnimation(.easeOut(duration: 0.14)) { toastDial = nil }
+        }
+    }
+    /// Sample the newest recipe after each render, without queuing a frame for
+    /// every touch. Releasing the ruler cancels this loop and renders at full size.
+    private func scrub() async {
+        var previous: Recipe?
+        while activeDial != nil && !Task.isCancelled {
+            let style = recipe
+            if previous != style {
+                previous = style
+                do {
+                    let image = try await buffer.render(
+                        url: model.roll.editSource(shot, recipe: style), recipe: style, date: shot.date,
+                        tracking: true)
+                    guard !Task.isCancelled, activeDial != nil else { return }
+                    rendered = image
+                    drawing = false
+                    failure = nil
+                } catch { return }
+            }
+            try? await Task.sleep(nanoseconds: 16_000_000)
+        }
+    }
     private var comparisonKey: String {
         model.roll.editSource(shot, recipe: recipe).lastPathComponent + recipe.crop.rawValue
     }
@@ -154,6 +197,14 @@ struct PhotoEditor: View {
                     Button(localized("重试", "Retry")) { Task { await redraw(recipe) } }
                 }.padding(15).background(.black.opacity(0.85), in: RoundedRectangle(cornerRadius: 16))
             }
+        }.overlay(alignment: .top) {
+            if let dial = toastDial, !comparing, failure == nil {
+                Text(String(dial.position(recipe))).monospacedDigit()
+                    .font(.system(size: 18, weight: .semibold))
+                    .padding(.horizontal, 16).padding(.vertical, 7)
+                    .background(.black.opacity(0.62), in: Capsule()).padding(.top, 14)
+                    .accessibilityHidden(true).allowsHitTesting(false)
+            }
         }.contentShape(Rectangle())
             .compareWhileHeld($comparing)
             .accessibilityLabel(localized("按住对比原图", "Hold to compare with the original"))
@@ -166,21 +217,23 @@ struct PhotoEditor: View {
                 Image(systemName: "arrow.uturn.backward").frame(width: 44, height: 44)
             }
             .disabled(!history.canUndo).opacity(history.canUndo ? 1 : 0.19).accessibilityLabel(
-                label("editor.undo", "Undo"))
+                label("editor.undo", "Undo")
+            ).accessibilityIdentifier("editor.undo")
             Button {
                 history.redo(); syncHistory()
             } label: {
                 Image(systemName: "arrow.uturn.forward").frame(width: 44, height: 44)
             }
             .disabled(!history.canRedo).opacity(history.canRedo ? 1 : 0.19).accessibilityLabel(
-                label("editor.redo", "Redo"))
+                label("editor.redo", "Redo")
+            ).accessibilityIdentifier("editor.redo")
             Spacer()
             Button {
-                recipe = start; record(); validateSelection()
+                history.reset(); syncHistory()
             } label: {
                 Image(systemName: "arrow.counterclockwise").frame(width: 44, height: 44)
             }
-            .accessibilityLabel(label("editor.reset", "Reset adjustments"))
+            .accessibilityIdentifier("editor.reset").accessibilityLabel(label("editor.reset", "Reset adjustments"))
             .contextMenu {
                 if shot.hasRaw && shot.hasOriginal {
                     Button(
@@ -207,18 +260,22 @@ struct PhotoEditor: View {
     }
     private func changeCamera(_ item: CameraStyle) {
         guard shot.canSwitchCamera else { return }
-        recipe = .initial(for: item)
-        recipe.flashFired = start.flashFired
-        recipe.rawZoom = start.rawZoom
-        recipe.calibration = start.calibration
-        recipe.appleProRAW = start.appleProRAW ?? shot.isMax
-        recipe.rawDevelopment = shot.hasRaw
+        if item.id == start.camera.id {
+            recipe = start
+        } else {
+            recipe = .initial(for: item)
+            recipe.flashFired = start.flashFired
+            recipe.rawZoom = start.rawZoom
+            recipe.calibration = start.calibration
+            recipe.appleProRAW = start.appleProRAW ?? shot.isMax
+            recipe.rawDevelopment = shot.hasRaw
+        }
         history = EditHistory(recipe)
         tone = .exposure; texture = .sharpness; datePanel = false
         selectedTab = .camera
     }
     private func record() { history.apply(recipe) }
-    private func syncHistory() { recipe = history.current; validateSelection() }
+    private func syncHistory() { clearToast(); recipe = history.current; validateSelection() }
     private func validateSelection() {
         selectedTab = activeTab
         if !DevelopControl.textures(recipe.camera).contains(texture) { texture = .sharpness }

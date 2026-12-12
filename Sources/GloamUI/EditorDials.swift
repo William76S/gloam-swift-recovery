@@ -95,6 +95,7 @@ struct CenterStrip<Item: Hashable, Cell: View>: View {
     let active: Item
     let spacing: CGFloat
     let select: (Item) -> Void
+    var selectable: (Item) -> Bool = { _ in true }
     @ViewBuilder let cell: (Item) -> Cell
     @GestureState private var travel: CGFloat = 0
     @Environment(\.accessibilityReduceMotion) private var reduced
@@ -107,7 +108,8 @@ struct CenterStrip<Item: Hashable, Cell: View>: View {
                         if active != item { tickFeedback() }; select(item)
                     } label: {
                         cell(item).frame(width: spacing, height: g.size.height).contentShape(Rectangle())
-                    }.buttonStyle(.plain).accessibilityAddTraits(item == active ? .isSelected : [])
+                    }.buttonStyle(.plain).disabled(!selectable(item)).accessibilityAddTraits(
+                        item == active ? .isSelected : [])
                 }
             }.fixedSize()
                 .offset(x: g.size.width / 2 - spacing * (CGFloat(idx) + 0.5) + travel)
@@ -123,7 +125,9 @@ struct CenterStrip<Item: Hashable, Cell: View>: View {
                     abs(value.translation.width) > abs(value.translation.height)
                 else { return }
                 let proposed = Int((value.predictedEndTranslation.width / spacing).rounded())
-                let next = max(0, min(items.count - 1, i - proposed))
+                let target = max(0, min(items.count - 1, i - proposed))
+                let valid = items.indices.filter { selectable(items[$0]) }
+                guard let next = valid.min(by: { abs($0 - target) < abs($1 - target) }) else { return }
                 if next != i { tickFeedback(); select(items[next]) }
             })
     }
@@ -176,18 +180,28 @@ struct EditorNavigation: View {
 struct EditorDialIcon: View {
     let tool: DevelopControl
     let value: Int
-    let changed: Bool
+    let accented: Bool
+    private var arc: LinearGradient {
+        let colors: [Color]
+        switch tool {
+        case .temperature: colors = [.indigo, .gray, .orange]
+        case .tint: colors = [.green, .gray, .pink]
+        default: colors = [accented ? Brand.orange : Color.white, accented ? Brand.orange : Color.white]
+        }
+        return .init(colors: colors, startPoint: .leading, endPoint: .trailing)
+    }
     var body: some View {
         let fraction = CGFloat(value) / 100
         let travel = min(1, abs(fraction))
-        let ink: Color = changed ? Brand.orange : .white
+        let ink: Color = accented ? Brand.orange : .white
         ZStack {
             Circle().fill(Color(white: 0.125))
-            Circle().strokeBorder(ink.opacity(changed ? 0.27 : 0.17), lineWidth: 2)
+            Circle().strokeBorder(ink.opacity(accented ? 0.27 : 0.17), lineWidth: 2)
             if travel > 0.001 {
                 Circle().inset(by: 1).trim(from: 0, to: travel)
-                    .stroke(ink, lineWidth: 2).rotationEffect(.degrees(-90))
-                    .scaleEffect(x: fraction < 0 ? -1 : 1, y: 1)
+                    .rotation(.degrees(-90))
+                    .scale(x: fraction < 0 ? -1 : 1, y: 1)
+                    .stroke(arc, style: StrokeStyle(lineWidth: 2, lineCap: .round))
             }
             switch tool {
             case .temperature: Artwork(name: "WhiteBalanceThermometer").frame(width: 20, height: 21)
@@ -212,7 +226,16 @@ struct DevelopRuler: View {
     let baseline: Int
     let update: (Int) -> Void
     let finished: () -> Void
+    let tracking: (DevelopControl?) -> Void
     @State private var dragBase: Int?
+    @GestureState private var dragging = false
+    @Environment(\.layoutDirection) private var direction
+    private func finish() {
+        guard dragBase != nil else { return }
+        dragBase = nil
+        finished()
+        tracking(nil)
+    }
     private var step: CGFloat { 9 / CGFloat(tool.unitsPerTick) }
     private func set(_ next: Int) {
         let clamped = min(tool.bounds.upperBound, max(tool.bounds.lowerBound, next))
@@ -229,7 +252,7 @@ struct DevelopRuler: View {
             Canvas { ctx, size in
                 let mid = size.width / 2
                 let y = size.height - 1
-                let active = baseline != value
+                let active = value > tool.neutral || (baseline != value && value == tool.neutral)
                 for tick in stride(
                     from: tool.bounds.lowerBound, through: tool.bounds.upperBound, by: tool.unitsPerTick)
                 {
@@ -253,21 +276,26 @@ struct DevelopRuler: View {
                 ctx.fill(
                     Path(roundedRect: CGRect(x: mid - 1, y: y - 28, width: 2, height: 28), cornerRadius: 1),
                     with: .color(active ? Brand.orange : .white))
-            }.frame(height: 31)
+            }.frame(height: 31).scaleEffect(x: direction == .rightToLeft ? -1 : 1, y: 1)
         }.padding(.vertical, 6).contentShape(Rectangle())
             .gesture(
-                DragGesture(minimumDistance: 1).onChanged { v in
-                    if dragBase == nil { dragBase = value }
-                    set((dragBase ?? value) - Int((v.translation.width / step).rounded()))
-                }.onEnded { _ in
-                    dragBase = nil; finished()
-                }
+                DragGesture(minimumDistance: 1)
+                    .updating($dragging) { _, active, _ in active = true }
+                    .onChanged { v in
+                        if dragBase == nil { dragBase = value; tracking(tool) }
+                        let offset = direction == .rightToLeft ? -v.translation.width : v.translation.width
+                        set((dragBase ?? value) - Int((offset / step).rounded()))
+                    }.onEnded { _ in finish() }
             )
+            .onChange(of: dragging) { active in if !active { finish() } }
+            .onDisappear { finish() }
             .onTapGesture(count: 2) {
                 set(tool.neutral); finished()
             }
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(tool.title).accessibilityValue(String(value))
+            .accessibilityIdentifier("editor.ruler").accessibilityLabel(tool.title).accessibilityValue(
+                String(value)
+            )
             .accessibilityAdjustableAction { d in
                 set(value + (d == .increment ? 1 : -1)); finished()
             }
@@ -280,21 +308,22 @@ struct ToolStrip: View {
     let tools: [DevelopControl]
     @Binding var selection: DevelopControl
     let saveStep: () -> Void
+    let tracking: (DevelopControl?) -> Void
     var body: some View {
         let current = tools.contains(selection) && selection.available(for: recipe) ? selection : tools[0]
         VStack(spacing: 6) {
             CenterStrip(
                 items: tools, active: current, spacing: 80,
-                select: { candidate in
-                    if candidate.available(for: recipe) { selection = candidate }
-                }
+                select: { selection = $0 }, selectable: { $0.available(for: recipe) }
             ) { item in
                 VStack(spacing: 5) {
                     EditorDialIcon(
                         tool: item, value: item.position(recipe),
-                        changed: item.position(original) != item.position(recipe))
+                        accented: item.position(recipe) > item.neutral
+                            || (item == current && item.position(recipe) == item.neutral))
                     Text(item.title).font(.system(size: 12, weight: current == item ? .medium : .regular))
-                        .lineLimit(1).foregroundStyle(current == item ? Brand.orange : Color(white: 0.86))
+                        .lineLimit(1).minimumScaleFactor(0.76).foregroundStyle(
+                            current == item ? Brand.orange : Color(white: 0.86))
                 }.opacity(item.available(for: recipe) ? 1 : 0.18)
             }.frame(height: 68)
             DevelopRuler(
@@ -303,7 +332,7 @@ struct ToolStrip: View {
                     var next = recipe
                     current.set(number, in: &next)
                     recipe = next
-                }, finished: saveStep
+                }, finished: saveStep, tracking: tracking
             )
             .padding(.horizontal, 40).id(current)
         }
