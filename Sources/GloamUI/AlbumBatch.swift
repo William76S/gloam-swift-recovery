@@ -55,12 +55,13 @@ struct AlbumBatchView: View {
                 request.items.count - done, failed)
         }
         let different = plan?.skipped[.differentCamera] ?? 0
-        if failed == 0 && request.items.count - done == different {
+        let versions = plan?.skipped[.differentPipeline] ?? 0
+        if failed == 0 && request.items.count - done == different + versions {
             return String(
                 format: label(
                     "album.paste.result-summary",
                     "Applied %1$lld · Different cameras %2$lld · Different versions %3$lld"), Int64(done),
-                Int64(different), Int64(0))
+                Int64(different), Int64(versions))
         }
         return localized(
             "已处理 \(done-failed) 张，跳过 \(request.items.count-done) 张，失败 \(failed) 张",
@@ -117,7 +118,8 @@ struct AlbumBatchView: View {
                 }
                 .confirmationDialog(
                     request.settings == nil
-                        ? label("album.cameraSwitch.batch.confirmTitle", "Confirm Camera Effect Change") : title,
+                        ? label("album.cameraSwitch.batch.confirmTitle", "Confirm Camera Effect Change")
+                        : CountMessage.paste.string(changes.count),
                     isPresented: $confirm, titleVisibility: .visible
                 ) {
                     Button(title + " (\(changes.count))") { run() }
@@ -168,7 +170,12 @@ struct AlbumBatchView: View {
                                 skip("sameCamera", plan.skipped[.unchanged])
                                 skip("otherUnsupported", plan.skipped[.unsupported])
                             } else {
-                                count(localized("相机不同", "Different cameras"), plan.skipped[.differentCamera])
+                                if let count = plan.skipped[.differentCamera] {
+                                    Text(CountMessage.otherCamera.string(count))
+                                }
+                                if let count = plan.skipped[.differentPipeline] {
+                                    Text(CountMessage.otherVersion.string(count))
+                                }
                                 count(localized("缺少原片", "Missing originals"), plan.skipped[.noRaw])
                                 count(localized("无需更改", "Unchanged"), plan.skipped[.unchanged])
                                 count(localized("不支持", "Unsupported"), plan.skipped[.unsupported])

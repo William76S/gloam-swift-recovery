@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>album.delete.confirmation-title</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@value@</string>
+		<key>value</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>Delete %1$lld Photo</string>
+			<key>other</key>
+			<string>Delete %1$lld Photos</string>
+		</dict>
+	</dict>
+	<key>album.paste.camera-source-mismatch</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@value@</string>
+		<key>value</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>Settings weren’t applied to %1$lld photo because it was taken with a different camera.</string>
+			<key>other</key>
+			<string>Settings weren’t applied to %1$lld photos because they were taken with a different camera.</string>
+		</dict>
+	</dict>
+	<key>album.paste.confirmation-title</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@value@</string>
+		<key>value</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>Paste Settings into %1$lld Photo</string>
+			<key>other</key>
+			<string>Paste Settings into %1$lld Photos</string>
+		</dict>
+	</dict>
+	<key>album.paste.pipeline-mismatch</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@value@</string>
+		<key>value</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>Settings weren’t applied to %1$lld photo because it uses a different image processing version.</string>
+			<key>other</key>
+			<string>Settings weren’t applied to %1$lld photos because they use a different image processing version.</string>
+		</dict>
+	</dict>
+	<key>album.selected-count</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@value@</string>
+		<key>value</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%1$lld selected</string>
+			<key>other</key>
+			<string>%1$lld selected</string>
+		</dict>
+	</dict>
+	<key>storage.photo-count</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@value@</string>
+		<key>value</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%1$lld photo</string>
+			<key>other</key>
+			<string>%1$lld photos</string>
+		</dict>
+	</dict>
+	<key>storage.raw-count</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@value@</string>
+		<key>value</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%1$lld RAW file</string>
+			<key>other</key>
+			<string>%1$lld RAW files</string>
+		</dict>
+	</dict>
+</dict>
+</plist>

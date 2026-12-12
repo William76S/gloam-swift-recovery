@@ -106,10 +106,11 @@ public struct EditHistory: Sendable {
 }
 
 public enum CameraProblem: LocalizedError {
-    case incompatibleCamera, rawUnavailable
+    case incompatibleCamera, incompatiblePipeline, rawUnavailable
     case cannotDecode, cannotRender, noPermission, noCamera, failedToSave, busy, brokenCube, missingResource
     public var errorDescription: String? {
         switch self {
+        case .incompatiblePipeline: return CountMessage.otherVersion.string(1)
         case .incompatibleCamera:
             return Resources.text("album.paste.camera-mismatch", "The selected photo uses a different camera.")
         case .rawUnavailable: return "此设备无法读取这份 RAW 底片，请切回原始照片。"

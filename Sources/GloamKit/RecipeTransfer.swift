@@ -29,10 +29,18 @@ public struct RecipeTransfer: Sendable, Equatable {
         selection = fields
     }
 
+    /// Only mark a known legacy/pipeline mismatch. Archives from older
+    /// reconstruction builds did not identify the original pipeline.
+    public func usesDifferentPipeline(than target: Recipe) -> Bool {
+        guard let lhs = source.opticalModel, let rhs = target.opticalModel else { return false }
+        return lhs != rhs
+    }
+
     public func apply(to target: Recipe) throws -> Recipe {
         guard !selection.isEmpty, source.camera.id == target.camera.id else {
             throw CameraProblem.incompatibleCamera
         }
+        guard !usesDifferentPipeline(than: target) else { throw CameraProblem.incompatiblePipeline }
         var result = target
         if selection.contains(.profile) { result.filmID = source.filmID; result.sharpness = target.sharpness }
         for field in selection {
@@ -62,13 +70,14 @@ public struct RecipeTransfer: Sendable, Equatable {
 
 public enum BatchOperation: Sendable {
     public enum Skip: Hashable, Sendable {
-        case differentCamera, noRaw, maxCapture, unsupported, unchanged
+        case differentCamera, differentPipeline, noRaw, maxCapture, unsupported, unchanged
     }
     public func skipReason(for shot: Shot) -> Skip? {
         guard shot.kind == .photo else { return .unsupported }
         switch self {
         case .transfer(let transfer):
             if shot.recipe.camera.id != transfer.source.camera.id { return .differentCamera }
+            if transfer.usesDifferentPipeline(than: shot.recipe) { return .differentPipeline }
             if !shot.hasOriginal && !shot.hasRaw { return .noRaw }
             if (try? transfer.apply(to: shot.recipe)) == shot.recipe { return .unchanged }
         case .camera(let camera):

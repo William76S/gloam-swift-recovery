@@ -214,11 +214,13 @@ struct LibraryView: View {
             .photosPicker(isPresented: $picking, selection: $imports, maxSelectionCount: 12, matching: .images)
             .onChange(of: imports) { items in if !items.isEmpty { importImages(items) } }
             .confirmationDialog(
-                label("album.delete.confirmation-message", "Delete selected photos?"), isPresented: $showDelete,
+                CountMessage.delete.string(chosen.count), isPresented: $showDelete,
                 titleVisibility: .visible
             ) {
                 Button(localized("删除本地文件", "Delete from this app"), role: .destructive) { removeSelected() }
                 Button(localized("取消", "Cancel"), role: .cancel) {}
+            } message: {
+                Text(label("album.delete.confirmation-message", "Delete selected photos?"))
             }
             .alert("Gloam", isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) {
                 Button("OK") {}
@@ -293,12 +295,10 @@ struct LibraryView: View {
             Button {
                 selected = selected.count == visible.count ? [] : Set(visible.map(\.id))
             } label: {
-                Text(
-                    Locale.preferredLanguages.first?.hasPrefix("zh") == true
-                        ? "已选 \(chosen.count) 项" : "\(chosen.count) selected"
-                )
-                .font(.system(size: 15, weight: .semibold)).padding(.horizontal, 9).frame(height: 38).background(
-                    Brand.orange, in: Capsule())
+                Text(CountMessage.selected.string(chosen.count))
+                    .font(.system(size: 15, weight: .semibold)).padding(.horizontal, 9).frame(height: 38)
+                    .background(
+                        Brand.orange, in: Capsule())
             }
             Button {
                 showDelete = true
@@ -680,7 +680,7 @@ struct DetailView: View {
             .navigationDestination(isPresented: $editing) { PhotoEditor(model: model, shot: shot) }
             .albumDestination(shot.id, in: transitions)
             .confirmationDialog(
-                localized("从本地相册删除？", "Delete from this app?"), isPresented: $deleting, titleVisibility: .visible
+                CountMessage.delete.string(1), isPresented: $deleting, titleVisibility: .visible
             ) {
                 Button(localized("删除本地文件", "Delete from this app"), role: .destructive) {
                     Task {
@@ -692,6 +692,8 @@ struct DetailView: View {
                     }
                 }
                 Button(localized("取消", "Cancel"), role: .cancel) {}
+            } message: {
+                Text(label("album.delete.confirmation-message", "Delete from this app?"))
             }
     }
 }

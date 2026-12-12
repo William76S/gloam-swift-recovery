@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>album.delete.confirmation-title</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@value@</string>
+		<key>value</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>many</key>
+			<string>Apagar %1$lld fotos</string>
+			<key>one</key>
+			<string>Apagar %1$lld foto</string>
+			<key>other</key>
+			<string>Apagar %1$lld fotos</string>
+		</dict>
+	</dict>
+	<key>album.paste.camera-source-mismatch</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@value@</string>
+		<key>value</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>many</key>
+			<string>Os ajustes não foram colados em %1$lld fotos porque elas foram tiradas com outra câmera.</string>
+			<key>one</key>
+			<string>Os ajustes não foram colados em %1$lld foto porque ela foi tirada com outra câmera.</string>
+			<key>other</key>
+			<string>Os ajustes não foram colados em %1$lld fotos porque elas foram tiradas com outra câmera.</string>
+		</dict>
+	</dict>
+	<key>album.paste.confirmation-title</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@value@</string>
+		<key>value</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>many</key>
+			<string>Colar ajustes em %1$lld fotos</string>
+			<key>one</key>
+			<string>Colar ajustes em %1$lld foto</string>
+			<key>other</key>
+			<string>Colar ajustes em %1$lld fotos</string>
+		</dict>
+	</dict>
+	<key>album.paste.pipeline-mismatch</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@value@</string>
+		<key>value</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>many</key>
+			<string>Os ajustes não foram colados em %1$lld fotos porque elas usam outra versão do processamento de imagem.</string>
+			<key>one</key>
+			<string>Os ajustes não foram colados em %1$lld foto porque ela usa outra versão do processamento de imagem.</string>
+			<key>other</key>
+			<string>Os ajustes não foram colados em %1$lld fotos porque elas usam outra versão do processamento de imagem.</string>
+		</dict>
+	</dict>
+	<key>album.selected-count</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@value@</string>
+		<key>value</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>many</key>
+			<string>%1$lld selecionadas</string>
+			<key>one</key>
+			<string>%1$lld selecionada</string>
+			<key>other</key>
+			<string>%1$lld selecionadas</string>
+		</dict>
+	</dict>
+	<key>storage.photo-count</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@value@</string>
+		<key>value</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>many</key>
+			<string>%1$lld fotos</string>
+			<key>one</key>
+			<string>%1$lld foto</string>
+			<key>other</key>
+			<string>%1$lld fotos</string>
+		</dict>
+	</dict>
+	<key>storage.raw-count</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@value@</string>
+		<key>value</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>many</key>
+			<string>%1$lld arquivos RAW</string>
+			<key>one</key>
+			<string>%1$lld arquivo RAW</string>
+			<key>other</key>
+			<string>%1$lld arquivos RAW</string>
+		</dict>
+	</dict>
+</dict>
+</plist>

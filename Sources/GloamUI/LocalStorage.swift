@@ -23,8 +23,8 @@ struct LocalStorageView: View {
                         ?? text("calculating", "Calculating…"))
                 LabeledContent(
                     text("photo-count-title", "Photos"),
-                    value: String(model.shots.filter { $0.kind != .movie }.count))
-                LabeledContent(text("raw-count-title", "RAW Files"), value: String(rawShots.count))
+                    value: CountMessage.photos.string(model.shots.filter { $0.kind != .movie }.count))
+                LabeledContent(text("raw-count-title", "RAW Files"), value: CountMessage.raw.string(rawShots.count))
                 LabeledContent(
                     label("photo_details.live_badge", "LIVE"),
                     value: String(model.shots.filter { $0.kind == .livePhoto }.count))

@@ -23,7 +23,8 @@ private struct LockedFinder: View {
             } label: {
                 VStack(spacing: 18) {
                     Image(systemName: "camera.fill").font(.largeTitle)
-                    Text(failed ? "Open Gloam" : "Gloam").font(.headline)
+                    Text(failed ? LocalizedStringKey("解锁以快速打开 Gloam 相机") : LocalizedStringKey("Gloam 相机"))
+                        .font(.headline).multilineTextAlignment(.center)
                 }.foregroundStyle(.white)
             }.disabled(opening)
         }.task { await launch() }

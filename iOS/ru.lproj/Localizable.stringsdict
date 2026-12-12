@@ -1,0 +1,146 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>album.delete.confirmation-title</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@value@</string>
+		<key>value</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>few</key>
+			<string>Удалить %1$lld фото</string>
+			<key>many</key>
+			<string>Удалить %1$lld фото</string>
+			<key>one</key>
+			<string>Удалить %1$lld фото</string>
+			<key>other</key>
+			<string>Удалить %1$lld фото</string>
+		</dict>
+	</dict>
+	<key>album.paste.camera-source-mismatch</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@value@</string>
+		<key>value</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>few</key>
+			<string>%1$lld фото не обработаны, так как сняты другой камерой.</string>
+			<key>many</key>
+			<string>%1$lld фото не обработано, так как снято другой камерой.</string>
+			<key>one</key>
+			<string>%1$lld фото не обработано, так как снято другой камерой.</string>
+			<key>other</key>
+			<string>%1$lld фото не обработаны, так как сняты другой камерой.</string>
+		</dict>
+	</dict>
+	<key>album.paste.confirmation-title</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@value@</string>
+		<key>value</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>few</key>
+			<string>Вставить настройки в %1$lld фото</string>
+			<key>many</key>
+			<string>Вставить настройки в %1$lld фото</string>
+			<key>one</key>
+			<string>Вставить настройки в %1$lld фото</string>
+			<key>other</key>
+			<string>Вставить настройки в %1$lld фото</string>
+		</dict>
+	</dict>
+	<key>album.paste.pipeline-mismatch</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@value@</string>
+		<key>value</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>few</key>
+			<string>Настройки не применены к %1$lld фото из-за другой версии обработки изображения.</string>
+			<key>many</key>
+			<string>Настройки не применены к %1$lld фото из-за другой версии обработки изображения.</string>
+			<key>one</key>
+			<string>Настройки не применены к %1$lld фото из-за другой версии обработки изображения.</string>
+			<key>other</key>
+			<string>Настройки не применены к %1$lld фото из-за другой версии обработки изображения.</string>
+		</dict>
+	</dict>
+	<key>album.selected-count</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@value@</string>
+		<key>value</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>few</key>
+			<string>Выбрано: %1$lld</string>
+			<key>many</key>
+			<string>Выбрано: %1$lld</string>
+			<key>one</key>
+			<string>Выбрано: %1$lld</string>
+			<key>other</key>
+			<string>Выбрано: %1$lld</string>
+		</dict>
+	</dict>
+	<key>storage.photo-count</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@value@</string>
+		<key>value</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>few</key>
+			<string>%1$lld фотографии</string>
+			<key>many</key>
+			<string>%1$lld фотографий</string>
+			<key>one</key>
+			<string>%1$lld фотография</string>
+			<key>other</key>
+			<string>%1$lld фотографии</string>
+		</dict>
+	</dict>
+	<key>storage.raw-count</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@value@</string>
+		<key>value</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>few</key>
+			<string>%1$lld файла RAW</string>
+			<key>many</key>
+			<string>%1$lld файлов RAW</string>
+			<key>one</key>
+			<string>%1$lld файл RAW</string>
+			<key>other</key>
+			<string>%1$lld файла RAW</string>
+		</dict>
+	</dict>
+</dict>
+</plist>
