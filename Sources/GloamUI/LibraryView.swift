@@ -531,6 +531,11 @@ struct DetailView: View {
                 Spacer()
                 Menu {
                     Button(label("settings.export-to-photos", "Export")) { Task { await model.export(shot) } }
+                    if shot.kind == .movie && shot.hasSourceMovie == true {
+                        Button(localized("分享源视频", "Share Original Video")) {
+                            sharing.open([shot], .sourceVideo)
+                        }.accessibilityIdentifier("photo.share.source")
+                    }
                     if shot.hasRaw {
                         Button {
                             sharing.open([shot], .raw)

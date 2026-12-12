@@ -30,7 +30,10 @@ public enum CameraEvent {
     case photo(Data, raw: Data?, maxCapture: Bool, proRAW: Bool, zoom: Double)
     case livePhoto(Data, URL, CMTime)
     case recording(Bool)
-    case movie(URL)
+    case movie(CapturedMovie)
+    case soundInterrupted
+    case liveProgress(Double)
+    case videoStill(VideoStill)
     case problem(String)
     case unavailable(String)
 }
@@ -42,7 +45,16 @@ public final class CameraSessionManager: NSObject, @unchecked Sendable {
     private let frames = DispatchQueue(label: "Gloam.Frames", qos: .userInitiated)
     private let videoFrames = AVCaptureVideoDataOutput()
     private let photos = AVCapturePhotoOutput()
-    private let movies = AVCaptureMovieFileOutput()
+    private let audioSamples = AVCaptureAudioDataOutput()
+    // The graph and its lifecycle belong to control. Only the frame queue
+    // handles a live writer and the corresponding sample buffers.
+    private var requestedStill: (id: UUID, settings: VideoTakeSettings)?
+    private var take: VideoTake?
+    private var takeIdentity: UUID?
+    private var recordingID: UUID?
+    private var closingMovie = false
+    private var hasStarted = false
+    private var movieInProgress: Bool { recordingID != nil }
     private var device: AVCaptureDevice?
     private var rotation: CaptureRotation = .portrait
     public func rotate(_ to: CaptureRotation) {
@@ -53,7 +65,7 @@ public final class CameraSessionManager: NSObject, @unchecked Sendable {
     private func applyRotation() {
         #if os(iOS)
             for output in session.outputs {
-                if output === movies && movieInProgress { continue }
+                if output === videoFrames && movieInProgress { continue }
                 if output === photos && pending != nil { continue }
                 guard let connection = output.connection(with: .video), connection.isVideoOrientationSupported
                 else { continue }
@@ -69,7 +81,6 @@ public final class CameraSessionManager: NSObject, @unchecked Sendable {
     private var selected: CaptureOptions?
     private var recipe = Recipe()
     private var pending: PhotoReceiver?
-    private var movieInProgress = false
     private var desired: CaptureOptions?
     private var needsRestart = false
     private var recoveredOnce = false
@@ -83,6 +94,7 @@ public final class CameraSessionManager: NSObject, @unchecked Sendable {
         videoFrames.alwaysDiscardsLateVideoFrames = true
         videoFrames.videoSettings = [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA]
         videoFrames.setSampleBufferDelegate(self, queue: frames)
+        audioSamples.setSampleBufferDelegate(self, queue: frames)
         NotificationCenter.default.addObserver(
             self, selector: #selector(runtimeFailure), name: AVCaptureSession.runtimeErrorNotification,
             object: session)
@@ -104,8 +116,13 @@ public final class CameraSessionManager: NSObject, @unchecked Sendable {
     @objc private func interrupted() {
         control.async { [self] in
             guard desired != nil else { return }
-            if movies.isRecording { movies.stopRecording() }
-            emit(.unavailable(Resources.text("camera.mode-switching", "Camera interrupted")))
+            if movieInProgress { endTake() }
+            emit(
+                .unavailable(
+                    Resources.text(
+                        selected?.video == true
+                            ? "error.video-session-interrupted.message" : "camera.mode-switching",
+                        "Camera interrupted")))
         }
     }
     @objc private func interruptionEnded() {
@@ -122,7 +139,7 @@ public final class CameraSessionManager: NSObject, @unchecked Sendable {
             recoveredOnce = true
             selected = nil
             needsRestart = true
-            if movies.isRecording { movies.stopRecording() }
+            if movieInProgress { endTake() }
             emit(.unavailable(Resources.text("video.retrying", "Reinitializing camera")))
             resumeIfNeeded()
         }
@@ -135,7 +152,10 @@ public final class CameraSessionManager: NSObject, @unchecked Sendable {
             control.async { [self] in
                 guard let configuration = desired, configuration.sound else { return }
                 if type == .began {
-                    if movies.isRecording { movies.stopRecording() }
+                    if movieInProgress {
+                        frames.async { [self] in take?.silence() }
+                        emit(.soundInterrupted)
+                    }
                 } else {
                     selected = nil
                     needsRestart = true
@@ -162,7 +182,13 @@ public final class CameraSessionManager: NSObject, @unchecked Sendable {
     public func stop() {
         control.async { [self] in
             desired = nil; needsRestart = false
-            if movies.isRecording { movies.stopRecording() }
+            if movieInProgress { endTake() }
+            frames.async { [self] in
+                if requestedStill != nil {
+                    requestedStill = nil
+                    emit(.problem(CameraProblem.cannotRender.localizedDescription))
+                }
+            }
             if session.isRunning { session.stopRunning() }
         }
     }
@@ -227,17 +253,25 @@ public final class CameraSessionManager: NSObject, @unchecked Sendable {
             let fps = device?.activeVideoMinFrameDuration.seconds ?? 0
             let dimensions = device?.activeFormat.formatDescription.dimensions
             if options.video, let device {
-                emit(.videoOptions(.scan(device, audio: movies.connection(with: .audio) != nil)))
+                emit(
+                    .videoOptions(
+                        .scan(
+                            device,
+                            audio: session.outputs.contains(where: { $0 === audioSamples })
+                                && audioSamples.connection(with: .audio) != nil,
+                            stabilization: videoFrames.connection(with: .video)?.preferredVideoStabilizationMode
+                                ?? .off)))
             }
             emit(
                 .format(
-                    live: !options.video && photos.isLivePhotoCaptureSupported, maxCapture: maxAvailable,
+                    live: options.video ? options.live : photos.isLivePhotoCaptureSupported,
+                    maxCapture: maxAvailable,
                     fps: fps.isFinite && fps > 0 ? Int((1 / fps).rounded()) : 0,
                     shortEdge: Int(dimensions?.height ?? 0)))
             emit(
                 .started(
                     raw: !options.video && !photos.availableRawPhotoPixelFormatTypes.isEmpty,
-                    flash: device?.hasFlash == true))
+                    flash: options.video ? device?.hasTorch == true : device?.hasFlash == true))
         #else
             emit(.started(raw: false, flash: false))
         #endif
@@ -302,11 +336,24 @@ public final class CameraSessionManager: NSObject, @unchecked Sendable {
         {
             session.addInput(audio)
         }
+        #if os(iOS)
+            // Request full buffers for recording, not the automatically reduced
+            // preview buffers a photo session can supply.
+            if o.video {
+                videoFrames.automaticallyConfiguresOutputBufferDimensions = false
+                videoFrames.deliversPreviewSizedOutputBuffers = false
+            } else {
+                videoFrames.automaticallyConfiguresOutputBufferDimensions = true
+            }
+        #endif
         guard session.canAddOutput(videoFrames) else { throw CameraProblem.noCamera }
         session.addOutput(videoFrames)
-        let target: AVCaptureOutput = o.video ? movies : photos
-        guard session.canAddOutput(target) else { throw CameraProblem.noCamera }
-        session.addOutput(target)
+        if o.video {
+            if o.sound && session.canAddOutput(audioSamples) { session.addOutput(audioSamples) }
+        } else {
+            guard session.canAddOutput(photos) else { throw CameraProblem.noCamera }
+            session.addOutput(photos)
+        }
         #if os(iOS)
             if !o.video {
                 photos.maxPhotoQualityPrioritization = .quality
@@ -324,19 +371,15 @@ public final class CameraSessionManager: NSObject, @unchecked Sendable {
         #endif
         #if os(iOS)
             if o.video {
-                let dimensions = source.activeFormat.formatDescription.dimensions
-                let candidates = source.formats.filter {
-                    $0.formatDescription.dimensions.height == dimensions.height
-                        && $0.formatDescription.dimensions.width == dimensions.width
-                        && VideoCapabilities.supports($0, fps: o.fps, range: o.dynamicRange)
-                }
-                let format = candidates.first { !$0.isVideoBinned } ?? candidates.first
-                let useCustom = format != nil && session.canSetSessionPreset(.inputPriority)
-                if useCustom { session.sessionPreset = .inputPriority }
+                let options = VideoCapabilities.supportedModes(source)
+                let target = VideoModeOption.best(in: options, request: o)
+                let custom = target != nil && session.canSetSessionPreset(.inputPriority)
+                if custom { session.sessionPreset = .inputPriority }
                 try source.lockForConfiguration()
-                if useCustom, let format { source.activeFormat = format }
+                if custom, let target { source.activeFormat = source.formats[target.formatIndex] }
                 let current = source.activeFormat
-                let requested = useCustom ? o.dynamicRange : VideoRange.sdr
+                let requested = custom ? (target?.range ?? .sdr) : .sdr
+                let frameRate = custom ? (target?.fps ?? o.fps) : o.fps
                 if let space = requested.colorSpace, current.supportedColorSpaces.contains(space) {
                     source.activeColorSpace = space
                 }
@@ -344,26 +387,23 @@ public final class CameraSessionManager: NSObject, @unchecked Sendable {
                     source.isGlobalToneMappingEnabled = o.globalMapping
                 }
                 if current.videoSupportedFrameRateRanges.contains(where: {
-                    $0.minFrameRate <= Double(o.fps) && Double(o.fps) <= $0.maxFrameRate
+                    $0.minFrameRate <= Double(frameRate) && Double(frameRate) <= $0.maxFrameRate
                 }) {
-                    let interval = CMTime(value: 1, timescale: CMTimeScale(o.fps))
+                    let interval = CMTime(value: 1, timescale: CMTimeScale(frameRate))
                     source.activeVideoMinFrameDuration = interval
                     source.activeVideoMaxFrameDuration = interval
                 }
                 source.unlockForConfiguration()
-                if let link = movies.connection(with: .video) {
+                if let link = videoFrames.connection(with: .video) {
                     if link.isVideoStabilizationSupported {
                         let mode = VideoCapabilities.stabilizationModes[min(3, max(0, o.stabilization))]
                         link.preferredVideoStabilizationMode =
                             current.isVideoStabilizationModeSupported(mode) ? mode : .off
                     }
-                    if requested != .sdr && movies.availableVideoCodecTypes.contains(.hevc) {
-                        movies.setOutputSettings([AVVideoCodecKey: AVVideoCodecType.hevc], for: link)
-                    }
                 }
             }
         #endif
-        for output in [videoFrames as AVCaptureOutput, target] {
+        for output in session.outputs {
             guard let link = output.connection(with: .video) else { continue }
             if link.isVideoMirroringSupported {
                 link.automaticallyAdjustsVideoMirroring = false
@@ -373,7 +413,8 @@ public final class CameraSessionManager: NSObject, @unchecked Sendable {
         #if os(iOS)
             let tenBit = kCVPixelFormatType_420YpCbCr10BiPlanarVideoRange
             let preferTen =
-                o.video && o.dynamicRange != .sdr && videoFrames.availableVideoPixelFormatTypes.contains(tenBit)
+                o.video && source.activeColorSpace != .sRGB
+                && videoFrames.availableVideoPixelFormatTypes.contains(tenBit)
             videoFrames.videoSettings = [
                 kCVPixelBufferPixelFormatTypeKey as String: preferTen ? tenBit : kCVPixelFormatType_32BGRA
             ]
@@ -537,74 +578,163 @@ public final class CameraSessionManager: NSObject, @unchecked Sendable {
             photos.capturePhoto(with: settings, delegate: receiver)
         }
     }
-    public func record() {
+    public func captureVideoStill(_ settings: VideoTakeSettings) {
         control.async { [self] in
-            if movies.isRecording { movies.stopRecording(); return }
+            guard !movieInProgress, selected?.video == true, session.isRunning else {
+                emit(.problem(Resources.text("video.not-ready", "The camera is not ready."))); return
+            }
+            frames.async { [self] in
+                guard requestedStill == nil, take == nil else {
+                    emit(.problem(CameraProblem.busy.localizedDescription)); return
+                }
+                let token = UUID()
+                requestedStill = (token, settings)
+                frames.asyncAfter(deadline: .now() + 2) { [weak self] in
+                    guard let self, self.requestedStill?.id == token else { return }
+                    self.requestedStill = nil
+                    self.emit(.problem(Resources.text("error.video-unavailable.message", "Camera unavailable.")))
+                }
+            }
+        }
+    }
+    public func record(_ settings: VideoTakeSettings) {
+        control.async { [self] in
             guard !movieInProgress, session.isRunning, selected?.video == true,
-                movies.connection(with: .video) != nil
-            else { emit(.problem(CameraProblem.busy.localizedDescription)); return }
-            let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".mov")
-            if selected?.lockWhiteBalance == true, let device, device.isWhiteBalanceModeSupported(.locked) {
-                do {
+                videoFrames.connection(with: .video) != nil
+            else {
+                emit(.problem(Resources.text("video.not-ready", "The camera is not ready.")))
+                return
+            }
+            do {
+                let writer = try VideoTake(settings)
+                if selected?.lockWhiteBalance == true, let device, device.isWhiteBalanceModeSupported(.locked) {
                     try device.lockForConfiguration()
                     balanceWasAutomatic = device.whiteBalanceMode != .locked
                     device.whiteBalanceMode = .locked
                     device.unlockForConfiguration()
-                } catch { emit(.problem(error.localizedDescription)); return }
-            }
-            movieInProgress = true
-            movies.startRecording(to: url, recordingDelegate: self)
+                }
+                let token = UUID()
+                recordingID = token; closingMovie = false; hasStarted = false
+                frames.async { [self] in
+                    take = writer
+                    takeIdentity = token
+                }
+                if settings.live {
+                    control.asyncAfter(deadline: .now() + VideoTakeSettings.liveDuration + 3) { [weak self] in
+                        guard let self, self.recordingID == token else { return }
+                        self.endTake()
+                    }
+                }
+                control.asyncAfter(deadline: .now() + 4) { [weak self] in
+                    guard let self, self.recordingID == token, !self.hasStarted, !self.closingMovie else { return }
+                    self.endTake()
+                }
+            } catch { emit(.problem(error.localizedDescription)) }
         }
+    }
+    public func stopRecording() {
+        control.async { [self] in endTake() }
+    }
+    private func endTake() {
+        guard let id = recordingID, !closingMovie else { return }
+        closingMovie = true
+        frames.async { [self] in
+            guard let writer = take, takeIdentity == id else { return }
+            take = nil; takeIdentity = nil
+            Task {
+                do {
+                    let clip = try await writer.finish()
+                    control.async { [self] in complete(id, clip: clip, failure: nil) }
+                } catch {
+                    control.async { [self] in complete(id, clip: nil, failure: error.localizedDescription) }
+                }
+            }
+        }
+    }
+    private func complete(_ token: UUID, clip: CapturedMovie?, failure: String?) {
+        guard recordingID == token else { return }
+        recordingID = nil; closingMovie = false; hasStarted = false
+        if balanceWasAutomatic, let device, device.isWhiteBalanceModeSupported(.continuousAutoWhiteBalance),
+            (try? device.lockForConfiguration()) != nil
+        {
+            device.whiteBalanceMode = .continuousAutoWhiteBalance
+            device.unlockForConfiguration()
+        }
+        balanceWasAutomatic = false
+        applyRotation()
+        if let clip {
+            emit(.movie(clip))
+        } else {
+            emit(.recording(false))
+            emit(.problem(failure ?? CameraProblem.cannotRender.localizedDescription))
+        }
+        resumeIfNeeded()
+    }
+    private func rejectTake(_ error: Error) {
+        guard let id = takeIdentity else { return }
+        take?.cancel()
+        take = nil; takeIdentity = nil
+        control.async { [self] in complete(id, clip: nil, failure: error.localizedDescription) }
     }
 }
 
-extension CameraSessionManager: AVCaptureVideoDataOutputSampleBufferDelegate {
+extension CameraSessionManager: AVCaptureVideoDataOutputSampleBufferDelegate,
+    AVCaptureAudioDataOutputSampleBufferDelegate
+{
     public func captureOutput(
         _ output: AVCaptureOutput, didOutput buffer: CMSampleBuffer, from connection: AVCaptureConnection
     ) {
-        let t = CMSampleBufferGetPresentationTimeStamp(buffer).seconds
-        guard pacer.accepts(t),
-            let pixel = CMSampleBufferGetImageBuffer(buffer)
-        else { return }
+        if output === audioSamples {
+            do { try take?.audio(buffer) } catch { rejectTake(error) }
+            return
+        }
+        let time = CMSampleBufferGetPresentationTimeStamp(buffer)
+        guard let pixel = CMSampleBufferGetImageBuffer(buffer) else { return }
         autoreleasepool {
-            let source = CIImage(cvPixelBuffer: pixel)
-            let scale = min(1, 1080 / max(source.extent.width, source.extent.height))
-            let input = source.transformed(by: .init(scaleX: scale, y: scale))
-            let r = FilmRenderer.shared
-            let preview = (try? r.process(input, recipe: recipe, preview: true, time: t)) ?? input
-            if let image = try? r.cgImage(preview) { emit(.frame(image)) }
+            let due = pacer.accepts(time.seconds)
+            if let still = requestedStill {
+                requestedStill = nil
+                do {
+                    let frame = try VideoStill(buffer: pixel, settings: still.settings)
+                    emit(.videoStill(frame))
+                } catch { emit(.problem(error.localizedDescription)) }
+            }
+            if let take, let id = takeIdentity {
+                let wasStarted = take.started
+                do {
+                    let accepted = try take.video(
+                        pixel, time: time, preview: due ? { [self] frame in showPreview(frame) } : nil)
+                    guard accepted else { return }
+                    if !wasStarted {
+                        let isMovie = take.liveProgress == nil
+                        control.async { [self] in
+                            guard recordingID == id, !closingMovie else { return }
+                            hasStarted = true
+                            if isMovie { emit(.recording(true)) }
+                        }
+                    }
+                    if let fraction = take.liveProgress {
+                        if due || fraction >= 1 { emit(.liveProgress(fraction)) }
+                        if fraction >= 1 {
+                            control.async { [self] in if recordingID == id { endTake() } }
+                        }
+                    }
+                } catch { rejectTake(error) }
+                return
+            }
+            guard due else { return }
+            let input = resizePreview(CIImage(cvPixelBuffer: pixel))
+            let renderer = FilmRenderer.shared
+            let preview = (try? renderer.process(input, recipe: recipe, preview: true, time: time.seconds)) ?? input
+            showPreview(preview)
         }
     }
-}
-
-extension CameraSessionManager: AVCaptureFileOutputRecordingDelegate {
-    public func fileOutput(
-        _ output: AVCaptureFileOutput, didStartRecordingTo fileURL: URL, from connections: [AVCaptureConnection]
-    ) {
-        emit(.recording(true))
+    private func resizePreview(_ frame: CIImage) -> CIImage {
+        let scale = min(1, 1080 / max(frame.extent.width, frame.extent.height))
+        return frame.transformed(by: .init(scaleX: scale, y: scale))
     }
-    public func fileOutput(
-        _ output: AVCaptureFileOutput, didFinishRecordingTo fileURL: URL, from connections: [AVCaptureConnection],
-        error: Error?
-    ) {
-        control.async { [self] in
-            movieInProgress = false
-            if balanceWasAutomatic, let device, device.isWhiteBalanceModeSupported(.continuousAutoWhiteBalance) {
-                if (try? device.lockForConfiguration()) != nil {
-                    device.whiteBalanceMode = .continuousAutoWhiteBalance
-                    device.unlockForConfiguration()
-                }
-            }
-            balanceWasAutomatic = false
-            defer { resumeIfNeeded() }
-            applyRotation()
-            if let error, (error as NSError).userInfo[AVErrorRecordingSuccessfullyFinishedKey] as? Bool != true {
-                try? FileManager.default.removeItem(at: fileURL)
-                emit(.recording(false)); emit(.problem(error.localizedDescription))
-            } else {
-                emit(.movie(fileURL))
-            }
-        }
+    private func showPreview(_ frame: CIImage) {
+        if let image = try? FilmRenderer.shared.cgImage(resizePreview(frame)) { emit(.frame(image)) }
     }
 }
 

@@ -19,6 +19,14 @@ public struct MovieDetails: Codable, Equatable, Sendable {
     public let framesPerSecond: Double
     public let hasAudio: Bool
     public let sourceRange: VideoRange
+    public var front: Bool?
+    public var mirrored: Bool?
+    public var zoom: Double?
+    public var droppedFrames: Int?
+    public var requestedFPS: Int?
+    public var outputRange: VideoRange?
+    public var pairingIdentifier: String?
+    public var photoTimeSeconds: Double?
     public static func read(_ url: URL, range: VideoRange) async throws -> Self {
         let asset = AVURLAsset(url: url)
         guard let track = try await asset.loadTracks(withMediaType: .video).first else {
@@ -42,6 +50,8 @@ public struct VideoCapabilities: Sendable {
     public var heights: [Int] = [1080]
     public var stabilizers: [Int] = [0]
     public var effectiveRange: VideoRange = .sdr
+    public var effectiveStabilization = 0
+    public var effectiveMapping = false
     public var globalMapping = false
     public var audio = false
     public var lockSupported = false
@@ -56,6 +66,46 @@ public enum ZoomRocker {
         -> Double
     {
         min(limits.upperBound, max(limits.lowerBound, scale * pow(2, velocity * min(0.08, max(0, elapsed)))))
+    }
+}
+
+/// One entry describes a combination the device can actually deliver. Never
+/// form the Cartesian product of independently observed frame rates and ranges.
+public struct VideoModeOption: Equatable, Sendable {
+    public let formatIndex: Int
+    public let shortEdge: Int
+    public let fps: Int
+    public let range: VideoRange
+    public let stabilizers: [Int]
+    public let globalMapping: Bool
+    public let binned: Bool
+    public init(
+        formatIndex: Int, shortEdge: Int, fps: Int, range: VideoRange, stabilizers: [Int], globalMapping: Bool,
+        binned: Bool
+    ) {
+        self.formatIndex = formatIndex; self.shortEdge = shortEdge; self.fps = fps; self.range = range;
+        self.stabilizers = stabilizers
+        self.globalMapping = globalMapping && range == .sdr; self.binned = binned
+    }
+    public static func best(in choices: [Self], request: CaptureOptions) -> Self? {
+        func cost(_ option: Self) -> [Int] {
+            [
+                option.shortEdge == request.shortEdge ? 0 : 1,
+                option.range == request.dynamicRange ? 0 : 1,
+                option.fps == request.fps ? 0 : 1,
+                option.shortEdge > request.shortEdge ? 1 : 0,
+                abs(option.shortEdge - request.shortEdge),
+                option.range == .sdr ? 0 : 1,
+                abs(option.fps - request.fps),
+                option.stabilizers.contains(request.stabilization) ? 0 : 1,
+                request.globalMapping && !option.globalMapping ? 1 : 0,
+                option.binned ? 1 : 0,
+                option.formatIndex,
+            ]
+        }
+        return choices.filter { $0.range == request.dynamicRange || $0.range == .sdr }.min {
+            cost($0).lexicographicallyPrecedes(cost($1))
+        }
     }
 }
 
@@ -79,8 +129,7 @@ public enum ZoomRocker {
         static let allowedHeights = [720, 1080, 2160]
         static func supports(_ format: AVCaptureDevice.Format, fps: Int, range: VideoRange) -> Bool {
             if format.unsupportedCaptureOutputClasses.contains(where: { kind in
-                ObjectIdentifier(kind) == ObjectIdentifier(AVCaptureMovieFileOutput.self)
-                    || ObjectIdentifier(kind) == ObjectIdentifier(AVCaptureVideoDataOutput.self)
+                ObjectIdentifier(kind) == ObjectIdentifier(AVCaptureVideoDataOutput.self)
             }) {
                 return false
             }
@@ -96,7 +145,30 @@ public enum ZoomRocker {
             }
             return true
         }
-        static func scan(_ device: AVCaptureDevice, audio: Bool) -> Self {
+        static func supportedModes(_ device: AVCaptureDevice) -> [VideoModeOption] {
+            var combinations = [VideoModeOption]()
+            for (index, format) in device.formats.enumerated() {
+                let dimensions = format.formatDescription.dimensions
+                let edge = Int(dimensions.height)
+                guard allowedHeights.contains(edge), Int(dimensions.width) == edge * 16 / 9 else { continue }
+                let stabilization = stabilizationModes.indices.filter {
+                    $0 == 0 || format.isVideoStabilizationModeSupported(stabilizationModes[$0])
+                }
+                for rate in rates {
+                    for type in VideoRange.allCases where supports(format, fps: rate, range: type) {
+                        combinations.append(
+                            VideoModeOption(
+                                formatIndex: index, shortEdge: edge, fps: rate, range: type,
+                                stabilizers: stabilization, globalMapping: format.isGlobalToneMappingSupported,
+                                binned: format.isVideoBinned))
+                    }
+                }
+            }
+            return combinations
+        }
+        static func scan(_ device: AVCaptureDevice, audio: Bool, stabilization: AVCaptureVideoStabilizationMode)
+            -> Self
+        {
             let current = device.activeFormat
             let dimensions = current.formatDescription.dimensions
             let formats = device.formats.filter {
@@ -124,6 +196,8 @@ public enum ZoomRocker {
                 $0 == 0 || current.isVideoStabilizationModeSupported(stabilizationModes[$0])
             }
             result.globalMapping = current.isGlobalToneMappingSupported && result.effectiveRange == .sdr
+            result.effectiveMapping = result.globalMapping && device.isGlobalToneMappingEnabled
+            result.effectiveStabilization = stabilizationModes.firstIndex(of: stabilization) ?? 0
             result.audio = audio
             result.lockSupported = device.isWhiteBalanceModeSupported(.locked)
             return result

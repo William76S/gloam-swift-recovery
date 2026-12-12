@@ -85,8 +85,10 @@ public final class CameraStore: ObservableObject {
     @Published var canMax = false
     @Published var videoOptions = VideoCapabilities()
     @Published var effectiveRate = 30
-    private var recordingRange: VideoRange = .sdr
-    private var saveMovieSource = false
+    @Published var liveProgress: Double?
+    var videoGraph: Bool { movie || recipe.camera.id == "HF20" }
+    @Published var pendingVideos = 0
+    private var videoLocation: CLLocation?
     @Published var effectiveEdge = 1080
     var supportsMaxCamera: Bool { ["M72", "GRD"].contains(recipe.camera.id) && !movie && !live }
     var useMax: Bool { canMax && supportsMaxCamera && options.more.maxCameras?.contains(recipe.camera.id) == true }
@@ -106,8 +108,8 @@ public final class CameraStore: ObservableObject {
         options.more.maxCameras = selection
     }
     func toggleFlash() {
-        if movie {
-            guard canFlash && !live else { show(label("video.torch-unavailable", "Light unavailable")); return }
+        if videoGraph {
+            guard canFlash else { show(label("video.torch-unavailable", "Light unavailable")); return }
             flash.toggle(); engine.torch(flash); return
         }
         guard canFlash && !live else { show(label("camera.format-fallback", "Flash unavailable")); return }
@@ -192,7 +194,7 @@ public final class CameraStore: ObservableObject {
     var effective: Recipe {
         var r = recipe
         r.calibration = .local
-        if movie || live { r.dateStamp = false; r.border = false; r.leak = nil; r.dust = nil }
+        if videoGraph || live { r.dateStamp = false; r.border = false; r.leak = nil; r.dust = nil }
         return r
     }
     var available: [CameraStyle] { CameraStyle.menuOrder.filter { !options.hiddenCameras.contains($0.id) } }
@@ -264,19 +266,20 @@ public final class CameraStore: ObservableObject {
         if selection != .roll && selection != .cameras { prepare() }
     }
     func pause() {
-        if movie && flash { engine.torch(false); flash = false }
+        if videoGraph && flash { engine.torch(false); flash = false }
         active = false; geo.refresh(false); cancelTimer(); startup?.cancel(); engine.stop(); ready = false
     }
     func panelChanged(_ panel: Panel?) {
         if panel != nil && albumTip { dismissAlbumTip() }
         if panel == .roll || panel == .cameras {
-            if movie && flash { engine.torch(false); flash = false }
+            if videoGraph && flash { engine.torch(false); flash = false }
             startup?.cancel(); engine.stop(); ready = false
         } else if panel == nil && active && !recording {
             prepare()
         }
     }
     func prepare() {
+        guard active else { return }
         startup?.cancel()
         ready = false
         unavailable = nil
@@ -285,7 +288,7 @@ public final class CameraStore: ObservableObject {
             guard let self, !Task.isCancelled, self.active else { return }
             guard granted else { self.unavailable = CameraProblem.noPermission.localizedDescription; return }
             var opt = CaptureOptions()
-            opt.video = self.movie
+            opt.video = self.videoGraph
             opt.live = self.live
             opt.fps = self.options.more.videoFPS ?? 30
             opt.shortEdge = self.requestedEdge
@@ -299,10 +302,10 @@ public final class CameraStore: ObservableObject {
                 opt.lensScale = Framing.lens(
                     at: self.zoom, wide: wide, telephoto: self.telephoto, front: self.front)
             #endif
-            opt.highQuality = self.movie && self.recipe.retroVideo == false
+            opt.highQuality = self.videoGraph && self.recipe.retroVideo == false
             opt.front = self.front
             opt.mirror = self.options.mirror
-            if (opt.video || opt.live) && self.options.sound {
+            if (self.movie || self.live) && self.options.sound {
                 opt.sound = await AVCaptureDevice.requestAccess(for: .audio)
                 if !opt.sound && !Task.isCancelled {
                     self.options.sound = false
@@ -332,6 +335,7 @@ public final class CameraStore: ObservableObject {
         guard !locked else { return }
         options.hiddenCameras.remove(camera.id)
         guard camera.id != recipe.camera.id else { return }
+        if videoGraph && flash { engine.torch(false) }
         if let saved = try? JSONEncoder().encode(recipe) {
             defaults.set(saved, forKey: "Gloam.perCamera." + recipe.camera.id)
         }
@@ -364,7 +368,7 @@ public final class CameraStore: ObservableObject {
     }
     func changeMode() {
         guard !locked else { return }
-        if movie && flash { engine.torch(false) }
+        if videoGraph && flash { engine.torch(false) }
         movie.toggle(); live = false
         if recipe.camera.id == "HF20" { options.more.hfMode = movie ? "video" : "photo" }
         flash = false; collage = false; firstHalf = nil; delay = 0
@@ -372,7 +376,7 @@ public final class CameraStore: ObservableObject {
     }
     func setMode(video: Bool, livePhoto: Bool = false) {
         guard !locked && (video != movie || livePhoto != live) else { return }
-        if movie && flash { engine.torch(false) }
+        if videoGraph && flash { engine.torch(false) }
         movie = video; live = livePhoto && !video
         if recipe.camera.id == "HF20" { options.more.hfMode = video ? "video" : live ? "livePhoto" : "photo" }
         flash = false; collage = false; firstHalf = nil; delay = 0
@@ -416,7 +420,8 @@ public final class CameraStore: ObservableObject {
     func focus(_ point: CGPoint) {
         engine.focus(
             at: Framing.focus(
-                point, crop: effective.crop, mirror: front && options.mirror, video: movie, rotation: rotation))
+                point, crop: effective.crop, mirror: front && options.mirror, video: videoGraph, rotation: rotation)
+        )
     }
     func recoverPhotos(manual: Bool = false) {
         guard !recovering else { return }
@@ -443,6 +448,12 @@ public final class CameraStore: ObservableObject {
     func cancelTimer() {
         nextCapture = nil; repeating = false; timer?.cancel(); timer = nil; countdown = 0
     }
+    private func videoRequest(live: Bool = false) -> VideoTakeSettings {
+        VideoTakeSettings(
+            recipe: effective, fps: effectiveRate > 0 ? effectiveRate : 30, range: videoOptions.effectiveRange,
+            audio: videoOptions.audio && options.sound, keepSource: options.keepOriginal, front: front,
+            mirrored: options.mirror, zoom: zoom, live: live)
+    }
     func shutter() {
         if albumTip { dismissAlbumTip() }
         guard !maxNotice else { return }
@@ -450,12 +461,13 @@ public final class CameraStore: ObservableObject {
         guard ready, !busy else { return }
         if movie {
             busy = true
-            if !recording {
-                captureRecipe = effective
-                recordingRange = videoOptions.effectiveRange
-                saveMovieSource = options.keepOriginal
+            if recording {
+                engine.stopRecording()
+            } else {
+                videoLocation = options.more.location ? geo.snapshot : nil
+                if options.more.location { geo.refresh(true) }
+                engine.record(videoRequest())
             }
-            engine.record()
         } else {
             savedFrames = 0
             repeating = delay == -1
@@ -497,6 +509,15 @@ public final class CameraStore: ObservableObject {
             self.captureRecipe = captured
             self.currentCoordinate = self.options.more.location ? self.geo.snapshot : nil
             if self.options.more.location { self.geo.refresh(true) }
+            if self.videoGraph {
+                if self.live {
+                    self.liveProgress = 0
+                    self.engine.record(self.videoRequest(live: true))
+                } else {
+                    self.engine.captureVideoStill(self.videoRequest())
+                }
+                return
+            }
             self.engine.shutter(
                 raw: self.canRAW && self.options.saveRaw && !self.collage && !self.live, flash: self.flash,
                 highQuality: self.options.highQuality, silent: self.options.more.silent, maxMode: self.useMax)
@@ -517,6 +538,13 @@ public final class CameraStore: ObservableObject {
         case .format(let supported, let maxCapture, let fps, let shortEdge):
             canMax = maxCapture; effectiveRate = fps; effectiveEdge = shortEdge
             if live && !supported { live = false; show(label("camera.format-fallback", "Live Photo unavailable")) }
+            if videoGraph
+                && ((options.more.videoFPS != nil && fps != options.more.videoFPS)
+                    || (options.more.videoEdge != nil && shortEdge != options.more.videoEdge))
+            {
+                let rate = String(format: label("camera.video.frame-rate", "%1$lld fps"), Int64(fps))
+                show(localized("当前镜头使用 ", "Using ") + "\(shortEdge)p · " + rate)
+            }
             if useMax { flash = false }
         case .capabilities(let wide, let lens, let maximum, let choices, let actual, let silent):
             lensScale = lens
@@ -530,22 +558,64 @@ public final class CameraStore: ObservableObject {
             engine.setZoom(zoom); engine.bias(Float(exposure)); if !stops.isEmpty { engine.aperture(aperture) }
         case .frame(let image): if active && selection != .roll && selection != .cameras { preview = image }
         case .unavailable(let why):
+            liveProgress = nil
             log("camera unavailable"); unavailable = why; ready = false; busy = false; cancelTimer()
-        case .problem(let why): log("capture failed"); busy = false; cancelTimer(); show(why)
+        case .problem(let why): liveProgress = nil; log("capture failed"); busy = false; cancelTimer(); show(why)
         case .recording(let value):
             recording = value; busy = false; recordingStarted = value ? Date() : nil
-        case .movie(let url):
-            recording = false; recordingStarted = nil; busy = true
-            let style = captureRecipe ?? effective
+        case .liveProgress(let value):
+            if live && busy { liveProgress = value }
+        case .videoStill(let frame):
+            let location = currentCoordinate
+            currentCoordinate = nil
             Task {
-                defer { try? FileManager.default.removeItem(at: url); busy = false }
+                defer { busy = false; continueSequence() }
                 do {
-                    try await finish(
-                        MovieLab.develop(
-                            url, recipe: style, into: roll, keepSource: saveMovieSource, range: recordingRange))
-                } catch {
-                    show(error.localizedDescription)
+                    let shot = try await roll.saveVideoStill(frame)
+                    await finish(shot, location: location)
+                } catch { cancelTimer(); show(error.localizedDescription) }
+            }
+        case .soundInterrupted:
+            show(localized("录音已中断，视频将继续录制。", "Audio interrupted. Video recording continues."))
+        case .movie(let clip):
+            recording = false; recordingStarted = nil
+            if clip.settings.live {
+                liveProgress = 1
+                let location = currentCoordinate
+                currentCoordinate = nil
+                Task {
+                    defer { liveProgress = nil; busy = false; continueSequence() }
+                    do {
+                        let shot = try await clip.save(into: roll)
+                        await finish(shot, location: location)
+                    } catch {
+                        if let frame = clip.liveFrame, let fallback = try? await roll.saveVideoStill(frame) {
+                            await finish(fallback, location: location)
+                            show(
+                                localized(
+                                    "实况片段不可用，已保留静态照片。", "The movie was unavailable. The still photo was saved."))
+                        } else {
+                            cancelTimer(); show(error.localizedDescription)
+                        }
+                    }
                 }
+                return
+            }
+            busy = false
+            let location = videoLocation
+            videoLocation = nil
+            pendingVideos += 1
+            Task {
+                defer { pendingVideos -= 1 }
+                do {
+                    let shot = try await clip.save(into: roll)
+                    await finish(shot, location: location)
+                    if clip.sourceFailed {
+                        show(localized("已保存成片，源视频写入失败。", "Saved the video without its source clip."))
+                    } else if !options.exportToPhotos {
+                        show(label("video.recording-completed", "Video Recorded"))
+                    }
+                } catch { show(error.localizedDescription) }
             }
         case .livePhoto(let data, let movieURL, let time):
             let style = captureRecipe ?? effective

@@ -35,6 +35,11 @@ struct AlbumButton: View {
                 }
             }.frame(width: size, height: size).contentShape(Rectangle())
         }
+        .overlay {
+            if model.pendingVideos > 0 {
+                ProgressView().padding(7).background(.black.opacity(0.6), in: Circle()).allowsHitTesting(false)
+            }
+        }
         .accessibilityLabel(label("album.filter.all-photos", "Photos"))
         .accessibilityIdentifier("camera.album")
         .accessibilityHint(label("album.quick-preview.tip.title", "Hold to preview the latest photo."))

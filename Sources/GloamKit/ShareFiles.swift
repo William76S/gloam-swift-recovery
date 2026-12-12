@@ -3,7 +3,7 @@ import Foundation
 /// One selection is prepared at a time. A recipient can change or rename a
 /// shared file without modifying the in-app photo or its original.
 public final class ShareFiles: Sendable {
-    public enum Format: Sendable { case processed, jpeg, raw, tiff }
+    public enum Format: Sendable { case processed, jpeg, raw, tiff, sourceVideo }
     public struct Item: Sendable {
         public let url: URL
         public let pairedVideo: URL?
@@ -37,6 +37,10 @@ public final class ShareFiles: Sendable {
                 let url: URL
                 var pair: URL?
                 switch format {
+                case .sourceVideo:
+                    guard shot.kind == .movie, shot.hasSourceMovie == true else { continue }
+                    url = directory.appendingPathComponent(name + "-Source.mov")
+                    try fm.copyItem(at: roll.sourceMovie(shot), to: url)
                 case .raw:
                     guard shot.hasRaw else { continue }
                     url = file.appendingPathExtension("dng")

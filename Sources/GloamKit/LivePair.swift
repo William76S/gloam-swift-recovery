@@ -25,19 +25,20 @@ public enum LivePair {
             photo: photo, movie: paired, identifier: id, recipe: style, date: date, keepOriginal: keepOriginal)
     }
 
-    static func writeStill(_ image: CGImage, to url: URL, identifier: String) throws {
+    static func writeStill(_ image: CGImage, to url: URL, identifier: String, properties: [CFString: Any] = [:])
+        throws
+    {
         guard
             let destination = CGImageDestinationCreateWithURL(
                 url as CFURL, UTType.jpeg.identifier as CFString, 1, nil)
         else { throw CameraProblem.failedToSave }
-        let details: [CFString: Any] = [
-            kCGImagePropertyMakerAppleDictionary: ["17": identifier],
-            kCGImageDestinationLossyCompressionQuality: 0.96,
-        ]
+        var details = properties
+        details[kCGImagePropertyMakerAppleDictionary] = ["17": identifier]
+        details[kCGImageDestinationLossyCompressionQuality] = 0.96
         CGImageDestinationAddImage(destination, image, details as CFDictionary)
         guard CGImageDestinationFinalize(destination) else { throw CameraProblem.failedToSave }
     }
-    private static func tagMovie(_ source: URL, output: URL, identifier: String, time: CMTime) async throws {
+    static func tagMovie(_ source: URL, output: URL, identifier: String, time: CMTime, fps: Int = 30) async throws {
         let asset = AVURLAsset(url: source)
         let duration = try await asset.load(.duration).seconds
         guard duration.isFinite, duration > 0 else { throw CameraProblem.cannotDecode }
@@ -89,9 +90,11 @@ public enum LivePair {
         item.key = key as NSString
         item.value = NSNumber(value: Int8(0))
         item.dataType = kCMMetadataBaseDataType_SInt8 as String
-        let seconds = min(max(0, duration - 1.0 / 30), max(0, time.seconds.isFinite ? time.seconds : duration / 2))
+        let rate = CMTimeScale(min(120, max(1, fps)))
+        let seconds = min(
+            max(0, duration - 1.0 / Double(rate)), max(0, time.seconds.isFinite ? time.seconds : duration / 2))
         let range = CMTimeRange(
-            start: CMTime(seconds: seconds, preferredTimescale: 600), duration: CMTime(value: 1, timescale: 30))
+            start: CMTime(seconds: seconds, preferredTimescale: 600), duration: CMTime(value: 1, timescale: rate))
         guard adaptor.append(AVTimedMetadataGroup(items: [item], timeRange: range)) else {
             throw CameraProblem.failedToSave
         }

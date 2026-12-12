@@ -12,13 +12,17 @@ struct CaptureModes: View {
         HStack(spacing: 20) {
             Button(localized("照片", "PHOTO")) { model.setMode(video: false) }
                 .foregroundStyle(!model.movie && !model.live ? Brand.orange : .white)
+                .accessibilityIdentifier("capture.still").accessibilityAddTraits(
+                    !model.movie && !model.live ? .isSelected : [])
             Button {
                 model.setMode(video: false, livePhoto: true)
             } label: {
                 Label(label("photo_details.live_badge", "LIVE"), systemImage: "livephoto")
             }.foregroundStyle(model.live ? Brand.orange : .white)
+                .accessibilityIdentifier("capture.live").accessibilityAddTraits(model.live ? .isSelected : [])
             Button(label("camera.mode.video", "Video").uppercased()) { model.setMode(video: true) }
                 .foregroundStyle(model.movie ? Brand.orange : .white)
+                .accessibilityIdentifier("capture.video").accessibilityAddTraits(model.movie ? .isSelected : [])
         }.font(.system(size: 12, weight: .semibold)).padding(.horizontal, 12).frame(height: 32)
             .background(Color.black.opacity(0.62), in: Capsule()).disabled(model.locked)
     }
@@ -63,7 +67,7 @@ struct MovieControls: View {
                     Button {
                         apply { $0.stabilization = i }
                     } label: {
-                        option(names[i], on: (model.options.more.stabilization ?? 1) == i)
+                        option(names[i], on: model.videoOptions.effectiveStabilization == i)
                     }
                 }
             }
@@ -99,20 +103,23 @@ struct MovieControls: View {
                     Button {
                         apply { $0.globalMapping = false }
                     } label: {
-                        option(localized("局部自适应", "Local Adaptive"), on: model.options.more.globalMapping != true)
+                        option(localized("局部自适应", "Local Adaptive"), on: !model.videoOptions.effectiveMapping)
                     }
                     Button {
                         apply { $0.globalMapping = true }
                     } label: {
-                        option(localized("全局", "Global"), on: model.options.more.globalMapping == true)
+                        option(localized("全局", "Global"), on: model.videoOptions.effectiveMapping)
                     }
                 }
             }
-            Button {
-                model.options.sound.toggle()
-                model.prepare()
-            } label: {
-                Label(localized("录音", "Audio"), systemImage: model.options.sound ? "mic.fill" : "mic.slash.fill")
+            if model.movie || model.live {
+                Button {
+                    model.options.sound.toggle()
+                    model.prepare()
+                } label: {
+                    Label(
+                        localized("录音", "Audio"), systemImage: model.options.sound ? "mic.fill" : "mic.slash.fill")
+                }
             }
         } label: {
             HStack(spacing: 8) {
@@ -122,10 +129,10 @@ struct MovieControls: View {
                 if model.videoOptions.effectiveRange != .sdr {
                     Text(model.videoOptions.effectiveRange == .appleLog ? "LOG" : "HDR")
                 }
-                if !model.videoOptions.audio { Image(systemName: "mic.slash.fill") }
+                if (model.movie || model.live) && !model.videoOptions.audio { Image(systemName: "mic.slash.fill") }
             }.font(.system(size: 12, weight: .semibold)).padding(.horizontal, 12).frame(height: 36)
                 .background(.black.opacity(0.48), in: Capsule())
-        }.disabled(model.locked || !model.ready)
+        }.accessibilityIdentifier("capture.video.settings").disabled(model.locked || !model.ready)
     }
     @ViewBuilder func option(_ title: String, on: Bool) -> some View {
         if on { Label(title, systemImage: "checkmark") } else { Text(title) }
@@ -250,5 +257,32 @@ struct WhiteBalancePad: View {
                         })
             }.frame(height: 142)
         }.padding(18).background(Brand.panel, in: RoundedRectangle(cornerRadius: 24))
+    }
+}
+
+/// A live exposure runs to the movie timeline, not an independent UI timer.
+struct LiveShutter: View {
+    let scale: CGFloat
+    let progress: Double?
+    private var diameter: CGFloat { 80 * scale }
+    var body: some View {
+        ZStack {
+            Circle().strokeBorder(.white.opacity(0.48), lineWidth: 1.6)
+            ForEach(0..<36, id: \.self) { n in
+                Capsule().fill(.white.opacity(n.isMultiple(of: 3) ? 0.95 : 0.55))
+                    .frame(width: 1.3 * scale, height: (n.isMultiple(of: 3) ? 4 : 2) * scale)
+                    .offset(y: -diameter * 0.426).rotationEffect(.degrees(Double(n) * 10))
+            }
+            if let progress {
+                Circle().inset(by: 1.8).trim(from: 0, to: CGFloat(min(1, max(0, progress))))
+                    .stroke(Brand.orange, style: StrokeStyle(lineWidth: 3.6, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+            }
+            Circle().fill(progress == nil ? Color.white : Brand.orange).frame(
+                width: diameter * 0.74, height: diameter * 0.74)
+            Image(systemName: progress == 1 ? "checkmark" : "livephoto")
+                .font(.system(size: 25 * scale, weight: .medium))
+                .foregroundStyle(progress == nil ? .black : Color.white)
+        }.frame(width: diameter, height: diameter).contentShape(Circle())
     }
 }

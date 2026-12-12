@@ -330,11 +330,17 @@ private struct CameraBody: View {
                             Circle().fill(.red).frame(width: 8, height: 8)
                             Text(t, style: .timer).monospacedDigit().fixedSize()
                         }.padding(9).background(.black.opacity(0.6), in: Capsule())
-                    } else if model.movie {
-                        MovieControls(model: model)
-                    } else if model.live {
-                        Label("LIVE", systemImage: "livephoto").font(.caption.bold()).foregroundStyle(orange)
-                            .padding(9).background(.black.opacity(0.5), in: Capsule())
+                    } else if model.videoGraph {
+                        if let fraction = model.liveProgress {
+                            Label(
+                                String(format: "%.1f", VideoTakeSettings.liveDuration * (1 - fraction)),
+                                systemImage: "livephoto"
+                            )
+                            .monospacedDigit().font(.subheadline.bold()).foregroundStyle(orange).padding(9)
+                            .background(.black.opacity(0.5), in: Capsule())
+                        } else {
+                            MovieControls(model: model)
+                        }
                     } else if model.supportsMaxCamera {
                         Button {
                             model.setMax(!model.useMax)
@@ -368,7 +374,9 @@ private struct CameraBody: View {
                         .background(
                             .black.opacity(0.5), in: Capsule())
                 }
-                if model.busy { ProgressView().padding(9).background(.black.opacity(0.54), in: Circle()) }
+                if model.busy && model.liveProgress == nil {
+                    ProgressView().padding(9).background(.black.opacity(0.54), in: Circle())
+                }
                 ZStack {
                     if model.movie && model.recipe.camera.id == "HF20" {
                         VideoZoomRocker(model: model)
@@ -376,7 +384,7 @@ private struct CameraBody: View {
                         focalPanel(maxWidth: size.width)
                     }
                     HStack {
-                        if !model.movie && !model.live {
+                        if !model.videoGraph && !model.live {
                             Button {
                                 if model.canRAW && !model.collage {
                                     if model.useMax {
@@ -525,7 +533,8 @@ private struct CameraBody: View {
                                 : String(format: "%.0f", 5500 + model.recipe.temperature * 2300)
                         ).font(.system(size: 10, weight: .semibold))
                     }.circleButton(diameter)
-                }.frame(width: vertical ? diameter : slot, height: vertical ? slot : nil)
+                }.accessibilityIdentifier("camera.whiteBalance").frame(
+                    width: vertical ? diameter : slot, height: vertical ? slot : nil)
             }
             Button {
                 dial = .exposure
@@ -609,13 +618,17 @@ private struct CameraBody: View {
             Button {
                 model.shutter()
             } label: {
-                ZStack {
-                    Circle().strokeBorder(.white, lineWidth: 1.65).frame(width: 80 * scale, height: 80 * scale)
-                    if model.recording || model.repeating || model.countdown > 0 {
-                        RoundedRectangle(cornerRadius: 6).fill(.red).frame(width: 30, height: 30)
-                    } else {
-                        Circle().fill(model.movie ? Color.red : .white).frame(
-                            width: 73.5 * scale, height: 73.5 * scale)
+                if model.live && model.countdown == 0 && !model.repeating {
+                    LiveShutter(scale: scale, progress: model.liveProgress)
+                } else {
+                    ZStack {
+                        Circle().strokeBorder(.white, lineWidth: 1.65).frame(width: 80 * scale, height: 80 * scale)
+                        if model.recording || model.repeating || model.countdown > 0 {
+                            RoundedRectangle(cornerRadius: 6).fill(.red).frame(width: 30, height: 30)
+                        } else {
+                            Circle().fill(model.movie ? Color.red : .white).frame(
+                                width: 73.5 * scale, height: 73.5 * scale)
+                        }
                     }
                 }
             }.contextMenu {
@@ -630,7 +643,11 @@ private struct CameraBody: View {
                         ? localized("停止录像", "Stop")
                         : model.repeating
                             ? label("camera.interval.stop", "Stop interval shooting")
-                            : model.movie ? localized("录制", "Record") : label("camera.interval.shutter", "Capture"))
+                            : model.movie
+                                ? localized("录制", "Record")
+                                : model.live
+                                    ? localized("拍摄实况照片", "Take Live Photo")
+                                    : label("camera.interval.shutter", "Capture"))
             Spacer()
             Button {
                 model.selection = .cameras

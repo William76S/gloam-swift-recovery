@@ -79,6 +79,18 @@ struct ShotDetails: View {
                         LabeledContent(
                             localized("帧率", "Frame Rate"), value: String(format: "%.2f fps", clip.framesPerSecond))
                         LabeledContent(localized("源视频动态范围", "Source Dynamic Range"), value: clip.sourceRange.title)
+                        if let range = clip.outputRange {
+                            LabeledContent(localized("成片动态范围", "Output Dynamic Range"), value: range.title)
+                        }
+                        if let stamp = clip.photoTimeSeconds {
+                            LabeledContent(localized("实况静帧", "Still Frame"), value: String(format: "%.2f s", stamp))
+                        }
+                        if let zoom = clip.zoom {
+                            LabeledContent(localized("起始倍率", "Starting Zoom"), value: String(format: "%.2f×", zoom))
+                        }
+                        if let count = clip.droppedFrames, count > 0 {
+                            LabeledContent(localized("跳过帧数", "Skipped Frames"), value: String(count))
+                        }
                         LabeledContent(
                             localized("音频", "Audio"),
                             value: clip.hasAudio ? localized("有", "Yes") : localized("无", "No"))

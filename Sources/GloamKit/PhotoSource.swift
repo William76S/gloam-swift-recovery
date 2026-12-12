@@ -23,7 +23,7 @@ public struct PhotoMetadata: Equatable, Codable, Sendable {
         self.zoom = zoom
         self.front = front
         self.mirrored = mirrored
-        guard let src = CGImageSourceCreateWithData(data as CFData, nil),
+        guard !data.isEmpty, let src = CGImageSourceCreateWithData(data as CFData, nil),
             let fields = CGImageSourceCopyPropertiesAtIndex(src, 0, nil) as? [CFString: Any]
         else { return }
         let tiff = fields[kCGImagePropertyTIFFDictionary] as? [CFString: Any] ?? [:]
