@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "entries": [
+    {
+      "keyID": 1279983873,
+      "slot": 0,
+      "paths": [
+        "Matrix/01_T3/08_T3U400L/U400L_Light(+1).CUBE"
+      ]
+    },
+    {
+      "keyID": 1279983874,
+      "slot": 0,
+      "paths": [
+        "Matrix/01_T3/08_T3U400L/U400L_Light(-1).CUBE"
+      ]
+    },
+    {
+      "keyID": 1279983878,
+      "slot": 0,
+      "paths": [
+        "Matrix/07_CCD2008/03_CCD2008IP5/2_5200K.CUBE"
+      ]
+    },
+    {
+      "keyID": 1279983879,
+      "slot": 0,
+      "paths": [
+        "Matrix/07_CCD2008/03_CCD2008IP5/IP5_HighlightWarm_v1.cube"
+      ]
+    }
+  ]
+}
