@@ -270,13 +270,7 @@ struct PhotoEditor: View {
         if item.id == start.camera.id {
             recipe = start
         } else {
-            recipe = .initial(for: item)
-            recipe.flashFired = start.flashFired
-            recipe.rawZoom = start.rawZoom
-            recipe.negativeGeometry = start.negativeGeometry
-            recipe.calibration = start.calibration
-            recipe.appleProRAW = start.appleProRAW ?? shot.isMax
-            recipe.rawDevelopment = shot.hasRaw
+            recipe = .switching(shot, to: item)
         }
         history = EditHistory(recipe)
         tone = .exposure; texture = .sharpness; datePanel = false

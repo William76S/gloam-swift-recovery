@@ -37,10 +37,29 @@ public struct PhotoMetadata: Equatable, Codable, Sendable {
         equivalentMM = (exif[kCGImagePropertyExifFocalLenIn35mmFilm] as? NSNumber)?.intValue
         shutter = value(kCGImagePropertyExifExposureTime)
         aperture = value(kCGImagePropertyExifFNumber)
+        if shutter == nil, let av = value(kCGImagePropertyExifShutterSpeedValue), (-30...30).contains(av) {
+            shutter = exp2(-av)
+        }
+        if aperture == nil, let av = value(kCGImagePropertyExifApertureValue), (-10...30).contains(av) {
+            aperture = exp2(av / 2)
+        }
         iso = (exif[kCGImagePropertyExifISOSpeedRatings] as? [NSNumber])?.first?.intValue
+        if iso == nil, let speed = value(kCGImagePropertyExifISOSpeed), let number = Int(exactly: speed), number > 0
+        {
+            iso = number
+        }
         flash = (exif[kCGImagePropertyExifFlash] as? NSNumber)?.intValue
         compensation = value(kCGImagePropertyExifExposureBiasValue)
         if let date = exif[kCGImagePropertyExifDateTimeOriginal] as? String, date.count == 19 { time = date }
+    }
+    mutating func fillMissingExposure(from data: Data) {
+        guard shutter == nil || aperture == nil || iso == nil || flash == nil || model == nil else { return }
+        let negative = PhotoMetadata(data: data)
+        shutter = shutter ?? negative.shutter
+        aperture = aperture ?? negative.aperture
+        iso = iso ?? negative.iso
+        flash = flash ?? negative.flash
+        model = model ?? negative.model
     }
     public var captureDate: Date? {
         guard let time else { return nil }
@@ -89,12 +108,16 @@ extension FilmRenderer {
         development: RawDevelopment? = nil
     ) throws -> CIImage {
         guard let raw else { throw CameraProblem.rawUnavailable }
+        development?.selectDecoder(raw)
         let size = raw.nativeSize
         guard size.width > 0, size.height > 0, size.width.isFinite, size.height.isFinite else {
             throw CameraProblem.rawUnavailable
         }
+        let nativeScale = development?.scaleFactor ?? 1
         if let maxSide {
-            raw.scaleFactor = Float(min(1, CGFloat(maxSide) / max(1, size.width, size.height)))
+            raw.scaleFactor = min(nativeScale, Float(max(1, CGFloat(maxSide)) / max(size.width, size.height)))
+        } else if development?.scaleFactor != nil {
+            raw.scaleFactor = nativeScale
         }
         if let flash {
             raw.neutralTemperature = flash.temperature

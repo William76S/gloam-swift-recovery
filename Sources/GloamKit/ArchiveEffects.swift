@@ -140,6 +140,9 @@ struct ArchiveEffects {
             }
         }
         style.savedRaw = RawDevelopment(archive: raw)
+        if let tag = adjustments["sourceCalibrationID"] as? String {
+            style.calibration = DeviceCalibration.fromArchive(tag)
+        }
         if let n = Self.number(raw["exposure"]), (-5...5).contains(n) { style.ev = n }
         if let n = Self.number(raw["neutralTemperature"]), (2000...9000).contains(n) {
             style.temperature = (n - 5500) / 3500

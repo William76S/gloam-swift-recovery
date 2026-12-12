@@ -112,14 +112,16 @@ public final class FilmRenderer: @unchecked Sendable {
         let f = r.film
         let short = min(area.width, area.height)
         var image = base
-        if r.appleProRAW == true, r.rawDevelopment == true, ["M72", "GRD", "FX"].contains(r.camera.id) {
+        if r.appleProRAW == true, r.rawDevelopment == true,
+            ["M72", "GRD", "FX"].contains(r.camera.id) || (r.usesMeter && r.camera.id == "G1")
+        {
             image = apply(try cube("01_ProRaw2BayerRaw"), to: image)
         }
         // On a negative the RAW decoder has already applied exposure and
         // neutral balance. JPEG and live inputs need their own colour pass.
         let adjustedRaw = r.usesToneResponse && r.rawDevelopment == true
-        if !adjustedRaw && r.ev != 0 {
-            image = image.applyingFilter("CIExposureAdjust", parameters: ["inputEV": r.ev])
+        if !adjustedRaw && r.effectiveExposure != 0 {
+            image = image.applyingFilter("CIExposureAdjust", parameters: ["inputEV": r.effectiveExposure])
         }
         if r.usesToneResponse {
             if !adjustedRaw {
@@ -146,7 +148,7 @@ public final class FilmRenderer: @unchecked Sendable {
                 image = effect.apply(to: image)
             } else if let grade = r.halation {
                 if let effect = FilmHalation.grade(grade) { image = effect.apply(to: image) }
-            } else if let effect = FilmHalation.stock(r.filmID) {
+            } else if !(r.usesMeter && r.usesU2V2), let effect = FilmHalation.stock(r.filmID) {
                 image = effect.apply(to: image)
             }
             if let edge = r.savedEdgeHalation ?? (r.filmID == "G1.250D" ? EdgeHalation.g1 : nil) {
@@ -155,7 +157,7 @@ public final class FilmRenderer: @unchecked Sendable {
         }
         if r.strength > 0 {
             let table = try stockTable(f)
-            if let calibration = r.calibration, calibration != .fifteen {
+            if r.appliesDeviceCalibration, let calibration = r.calibration, calibration != .fifteen {
                 image = apply(try self.calibration(calibration), to: image)
             }
             if r.usesToneResponse {

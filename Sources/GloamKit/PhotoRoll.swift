@@ -86,10 +86,11 @@ public actor PhotoRoll {
         imported: Bool = false, metadata: PhotoMetadata? = nil, appleProRAW: Bool = false, staged: URL? = nil
     ) throws -> Shot {
         let r = FilmRenderer.shared
-        let info = metadata ?? PhotoMetadata(data: photo)
+        var info = metadata ?? PhotoMetadata(data: photo)
         var recipe = requested
         let importedRAW = imported && FilmRenderer.isRawImage(photo)
         let negative = importedRAW ? photo : raw
+        if let negative, !importedRAW, recipe.usesMeter { info.fillMissingExposure(from: negative) }
         if recipe.calibration == nil, let model = info.model { recipe.calibration = DeviceCalibration.match(model) }
         recipe.appleProRAW = appleProRAW || isMax
         recipe.flashFired = info.flash.map { $0 & 1 == 1 } ?? requested.flashFired
@@ -108,13 +109,21 @@ public actor PhotoRoll {
             recipe.halfFramePair = true
             recipe.crop = .full
             recipe.rawDevelopment = false
-        } else if let negative,
-            let frame = try? r.rawSource(negative, flash: recipe.flashBalance, development: recipe.negativeSettings)
-        {
-            original = frame
-            recipe.rawDevelopment = true
+        } else if let negative {
+            var rawRecipe = recipe
+            rawRecipe.meterNegative(info)
+            if let frame = try? r.rawSource(
+                negative, flash: rawRecipe.flashBalance, development: rawRecipe.negativeSettings)
+            {
+                original = frame
+                recipe = rawRecipe
+                recipe.rawDevelopment = true
+            } else {
+                if importedRAW { throw CameraProblem.rawUnavailable }
+                original = try r.decode(photo)
+                recipe.rawDevelopment = false
+            }
         } else {
-            if importedRAW { throw CameraProblem.rawUnavailable }
             original = try r.decode(photo)
             recipe.rawDevelopment = false
         }

@@ -283,6 +283,9 @@ extension Recipe {
             if old.contrast != old.defaultContrast { contrast = old.contrast }
             shadows = old.shadows; grain = old.grain
             filmID = f.id
+            flashFired = old.flashFired
+            appleProRAW = old.appleProRAW
+            if usesMeter, let meter = old.captureMeter { applyMeter(meter) }
             if old.sharpness != (old.optics?.sharpen?.amount ?? 0) {
                 sharpness = old.sharpness / old.maximumSharpness * maximumSharpness
             }

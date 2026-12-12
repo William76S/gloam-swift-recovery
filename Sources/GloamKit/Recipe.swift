@@ -27,21 +27,30 @@ public struct Recipe: Codable, Equatable, Sendable {
     public var opticalModel: OpticalModel?
     /// Absent on previously saved photos. Only the capture preferences migrate.
     public var processingRevision: Int?
+    var archiveVariant: FilmVariant?
     public var filmID: String {
         didSet {
             guard oldValue != filmID, let opticalModel else { return }
+            archiveVariant = nil
             savedHalation = nil
             savedDiffusion = nil
             savedEdgeHalation = nil
             savedShoulder = nil
             savedFilmTone = nil
+            if usesMeter {
+                savedRaw?.scaleFactor = nil
+                if let captureMeter { applyMeter(captureMeter) }
+            }
             let previous = ProfileOptics.profile(oldValue, model: opticalModel).sharpen?.amount ?? 0
             if sharpness == previous { sharpness = optics?.sharpen?.amount ?? 0 }
         }
     }
     public var strength = 1.0
     public var crop = Crop.full
-    public var ev = 0.0
+    var captureMeter: RawMeter?
+    public var ev = 0.0 {
+        didSet { if ev != oldValue { captureMeter = nil } }
+    }
     public var temperature = 0.0
     public var tint = 0.0
     public var saturation = 1.0
@@ -71,7 +80,7 @@ public struct Recipe: Codable, Equatable, Sendable {
     var savedFilmTone: ToneLayer?
     var savedShoulder: HighlightShoulder?
     var usesRecoveredLight: Bool {
-        opticalModel == .pipeline && (processingRevision == 3 || processingRevision == 4)
+        opticalModel == .pipeline && (processingRevision == 3 || processingRevision == 4 || processingRevision == 5)
     }
     public var useCCDNoise: Bool?
     public var retroVideo: Bool?

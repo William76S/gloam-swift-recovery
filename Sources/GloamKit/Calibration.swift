@@ -37,10 +37,24 @@ public enum DeviceCalibration: String, Codable, CaseIterable, Sendable {
     case thirteen = "13", thirteenS = "13s", fifteen = "15", sixteen = "16", seventeen = "17"
     public static func match(_ camera: String) -> DeviceCalibration? {
         let name = camera.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        if ["iphone18,1", "iphone18,2", "iphone18,3", "iphone18,4"].contains(name) { return .seventeen }
-        guard name.hasPrefix("iphone ") else { return nil }
-        let model = String(name.dropFirst(7).prefix(while: { $0 != " " }))
-        return DeviceCalibration(rawValue: model)
+        if name.contains("iphone 13s") { return .thirteenS }
+        if name.contains("iphone 13") { return .thirteen }
+        if name.contains("iphone 15") { return .fifteen }
+        if name.contains("iphone 16") { return .sixteen }
+        if name.contains("iphone 17") || name.contains("iphone17")
+            || ["iphone18,1", "iphone18,2", "iphone18,3", "iphone18,4"].contains(name)
+        {
+            return .seventeen
+        }
+        return nil
+    }
+
+    static func fromArchive(_ value: String) -> Self? {
+        let id = value.lowercased()
+        return Self.allCases.first { model in
+            let asset = model.rawValue + "_calibration"
+            return [model.rawValue, asset, "calibration/" + asset, "device.calibration/" + asset].contains(id)
+        } ?? match(id)
     }
     /// Never infer the capture hardware of an imported file from the editing device.
     public static let local: DeviceCalibration? = {

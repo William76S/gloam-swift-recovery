@@ -52,6 +52,7 @@ extension Shot {
         next.sharpness = wasDefault ? next.optics?.sharpen?.amount ?? 0 : min(1, max(0, relative))
         next.rawDevelopment = hasRaw
         next.appleProRAW = recipe.appleProRAW ?? isMax
+        if hasRaw { next.meterNegative(metadata) }
         return next
     }
 }

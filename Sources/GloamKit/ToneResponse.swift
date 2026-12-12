@@ -170,7 +170,8 @@ enum ToneResponse {
 
 extension Recipe {
     var usesToneResponse: Bool {
-        opticalModel == .pipeline && processingRevision == 4 && !filmID.hasPrefix("HF20.")
+        opticalModel == .pipeline && (processingRevision == 4 || processingRevision == 5)
+            && !filmID.hasPrefix("HF20.")
     }
     var contrastDial: Double { (contrast - 1) / (contrast < 1 ? 0.45 : 0.6) }
     var shadowDial: Double { shadows / (shadows < 0 ? 0.6 : 0.9) }
@@ -281,6 +282,7 @@ extension Recipe {
     }
     var filmTone: ToneLayer? {
         if let savedFilmTone { return savedFilmTone }
+        if let variantTone = variant?.tone { return variantTone }
         guard let stock = DevelopProfile.lookup(filmID) else { return nil }
         var result = ToneLayer()
         result.warmth = stock.warmth

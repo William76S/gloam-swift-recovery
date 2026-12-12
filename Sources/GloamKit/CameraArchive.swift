@@ -67,6 +67,9 @@ public struct CameraArchive: Sendable {
         }
         if let selected = Self.resolve(keys, in: body) {
             style.filmID = selected.id
+            style.archiveVariant = FilmVariant.allCases.first {
+                $0.filmID == selected.id && keys.contains(Self.normalize($0.rawValue))
+            }
         } else if body.films.count > 1
             && [meta["colorProfileName"], meta["colorProfileID"], param["colorProfileCode"], profile["code"]]
                 .compactMap(parse).isEmpty == false
@@ -353,9 +356,13 @@ extension PhotoRoll {
             legacy.date ?? tags?.captureDate ?? CameraArchive.date(directory.lastPathComponent) ?? creation
             ?? Date()
         var style = legacy.recipe
+        if let raw, let data = try? Data(contentsOf: raw, options: .mappedIfSafe) {
+            tags?.fillMissingExposure(from: data)
+        }
         style.flashFired = tags?.flash.map { $0 & 1 == 1 }
         style.rawDevelopment = raw != nil
-        if let model = tags?.model { style.calibration = DeviceCalibration.match(model) }
+        if let model = tags?.model, style.calibration == nil { style.calibration = DeviceCalibration.match(model) }
+        if raw != nil { style.meterNegative(tags) }
         let details: MovieDetails?
         if kind == .movie { details = try await MovieDetails.read(primary, range: .sdr) } else { details = nil }
         let shot = Shot(

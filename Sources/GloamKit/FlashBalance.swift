@@ -44,6 +44,8 @@ public struct FlashBalance: Equatable, Sendable {
 
 extension Recipe {
     public var flashBalance: FlashBalance? {
-        flashFired == true ? FlashBalance.forFilm(film.id, model: opticalModel) : nil
+        guard flashFired == true else { return nil }
+        if variant == .halfTungsten { return FlashBalance(4750, 6) }
+        return FlashBalance.forFilm(film.id, model: opticalModel)
     }
 }

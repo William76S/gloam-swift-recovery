@@ -42,10 +42,23 @@ public struct RecipeTransfer: Sendable, Equatable {
         }
         guard !usesDifferentPipeline(than: target) else { throw CameraProblem.incompatiblePipeline }
         var result = target
-        if selection.contains(.profile) { result.filmID = source.filmID; result.sharpness = target.sharpness }
+        if selection.contains(.profile) {
+            if result.filmID == source.filmID && result.archiveVariant != source.archiveVariant {
+                result.savedFilmTone = nil
+                result.savedShoulder = nil
+                result.savedHalation = nil
+                result.savedEdgeHalation = nil
+                result.savedDiffusion = nil
+                result.savedRaw?.scaleFactor = nil
+            }
+            result.filmID = source.filmID
+            result.archiveVariant = source.archiveVariant
+            if let meter = result.captureMeter { result.applyMeter(meter) }
+            result.sharpness = target.sharpness
+        }
         for field in selection {
             switch field {
-            case .exposure: result.ev = source.ev
+            case .exposure: result.ev = source.effectiveExposure; result.captureMeter = nil
             case .highlights: result.highlights = source.highlights
             case .shadows: result.shadows = source.shadows
             case .contrast: result.contrast = source.contrast
@@ -105,19 +118,26 @@ public enum BatchOperation: Sendable {
             guard let update = try? transfer.apply(to: style) else { return nil }
             style = update
         case .camera(let camera):
-            style = .initial(for: camera)
-            style.flashFired = shot.recipe.flashFired
-            style.rawZoom = shot.recipe.rawZoom
-            style.negativeGeometry = shot.recipe.negativeGeometry
-            style.calibration = shot.recipe.calibration
-            style.appleProRAW = shot.recipe.appleProRAW ?? shot.isMax
-            style.rawDevelopment = true
+            style = .switching(shot, to: camera)
         }
         return style == shot.recipe ? nil : style
     }
 }
 
 public extension Recipe {
+    /// Single and batch switches use the same capture facts. A manual
+    /// exposure from one camera is not a default for another camera.
+    static func switching(_ shot: Shot, to camera: CameraStyle) -> Self {
+        var style = Recipe.initial(for: camera)
+        style.flashFired = shot.recipe.flashFired
+        style.rawZoom = shot.recipe.rawZoom
+        style.negativeGeometry = shot.recipe.negativeGeometry
+        style.calibration = shot.recipe.calibration
+        style.appleProRAW = shot.recipe.appleProRAW ?? shot.isMax
+        style.rawDevelopment = shot.hasRaw
+        if shot.hasRaw { style.meterNegative(shot.metadata) }
+        return style
+    }
     static func editing(_ shot: Shot) -> Self {
         if shot.hasOriginal || shot.hasRaw { return shot.recipe }
         // A flattened photo already contains its look. Start with a literal pass through.

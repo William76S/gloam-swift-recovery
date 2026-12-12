@@ -47,7 +47,7 @@ public enum DevelopControl: String, Identifiable, CaseIterable, Sendable {
     public func position(_ r: Recipe) -> Int {
         let v: Double
         switch self {
-        case .exposure: v = r.ev / 5
+        case .exposure: v = r.effectiveExposure / 5
         case .temperature: v = r.temperature
         case .tint: v = r.tint
         case .highlights: v = r.highlights / 0.9
@@ -74,7 +74,7 @@ public enum DevelopControl: String, Identifiable, CaseIterable, Sendable {
     public func set(_ raw: Int, in r: inout Recipe) {
         let v = Double(max(bounds.lowerBound, min(bounds.upperBound, raw))) / Double(maximumPosition)
         switch self {
-        case .exposure: r.ev = v * 5
+        case .exposure: r.ev = v * 5; r.captureMeter = nil
         case .temperature: r.temperature = v
         case .tint: r.tint = v
         case .highlights: r.highlights = v * 0.9
