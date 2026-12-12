@@ -48,6 +48,7 @@ public struct Recipe: Codable, Equatable, Sendable {
     public var strength = 1.0
     public var crop = Crop.full
     var captureMeter: RawMeter?
+    var balanceInput: RawWhiteBalance?
     public var ev = 0.0 {
         didSet { if ev != oldValue { captureMeter = nil } }
     }
@@ -80,7 +81,7 @@ public struct Recipe: Codable, Equatable, Sendable {
     var savedFilmTone: ToneLayer?
     var savedShoulder: HighlightShoulder?
     var usesRecoveredLight: Bool {
-        opticalModel == .pipeline && (processingRevision == 3 || processingRevision == 4 || processingRevision == 5)
+        opticalModel == .pipeline && (processingRevision == 3 || usesToneResponse)
     }
     public var useCCDNoise: Bool?
     public var retroVideo: Bool?

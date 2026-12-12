@@ -48,8 +48,8 @@ public enum DevelopControl: String, Identifiable, CaseIterable, Sendable {
         let v: Double
         switch self {
         case .exposure: v = r.effectiveExposure / 5
-        case .temperature: v = r.temperature
-        case .tint: v = r.tint
+        case .temperature: v = r.displayedTemperature
+        case .tint: v = r.displayedTint
         case .highlights: v = r.highlights / 0.9
         case .shadows: v = r.shadowDial
         case .contrast: v = r.contrastDial
@@ -75,8 +75,8 @@ public enum DevelopControl: String, Identifiable, CaseIterable, Sendable {
         let v = Double(max(bounds.lowerBound, min(bounds.upperBound, raw))) / Double(maximumPosition)
         switch self {
         case .exposure: r.ev = v * 5; r.captureMeter = nil
-        case .temperature: r.temperature = v
-        case .tint: r.tint = v
+        case .temperature: r.editTemperature(v)
+        case .tint: r.editTint(v)
         case .highlights: r.highlights = v * 0.9
         case .shadows: r.shadows = v * (v < 0 ? 0.6 : 0.9)
         case .contrast: r.contrast = 1 + v * (v < 0 ? 0.45 : 0.6)

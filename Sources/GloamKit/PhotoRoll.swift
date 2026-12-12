@@ -112,8 +112,11 @@ public actor PhotoRoll {
         } else if let negative {
             var rawRecipe = recipe
             rawRecipe.meterNegative(info)
+            let decoder =
+                negative.count > 8 ? CIRAWFilter(imageData: negative, identifierHint: "com.adobe.raw-image") : nil
+            rawRecipe.readWhiteBalance(decoder, metadata: info)
             if let frame = try? r.rawSource(
-                negative, flash: rawRecipe.flashBalance, development: rawRecipe.negativeSettings)
+                decoder, flash: rawRecipe.flashBalance, development: rawRecipe.negativeSettings)
             {
                 original = frame
                 recipe = rawRecipe
@@ -221,6 +224,7 @@ public actor PhotoRoll {
         recipe.rawDevelopment = useRaw
         recipe.appleProRAW = source.recipe.appleProRAW ?? source.isMax
         recipe.calibration = source.recipe.calibration
+        recipe.balanceInput = source.recipe.balanceInput ?? input.balanceInput
         let base = editSource(source, recipe: recipe)
         let renderer = FilmRenderer.shared
         let frame = try renderer.developSource(

@@ -276,6 +276,7 @@ extension Recipe {
             let old = self
             self = .initial(for: next)
             negativeGeometry = old.negativeGeometry
+            balanceInput = old.balanceInput
             rawZoom = old.rawZoom; calibration = old.calibration; rawDevelopment = old.rawDevelopment;
             negativeExposure = old.negativeExposure
             ev = old.ev; temperature = old.temperature; tint = old.tint

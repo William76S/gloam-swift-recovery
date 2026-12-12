@@ -156,10 +156,13 @@ extension Recipe {
         }
         guard opticalModel == .pipeline else { return }
         let initial = processingRevision == nil
-        guard initial || processingRevision == 2 || processingRevision == 3 || processingRevision == 4 else {
+        guard
+            initial || processingRevision == 2 || processingRevision == 3 || processingRevision == 4
+                || processingRevision == 5
+        else {
             return
         }
-        processingRevision = 5
+        processingRevision = 6
         if initial && contrast == 1 { contrast = defaultContrast }
     }
 }

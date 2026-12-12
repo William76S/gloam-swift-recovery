@@ -119,7 +119,10 @@ struct RawMeter: Codable, Equatable, Sendable {
 }
 
 extension Recipe {
-    var usesMeter: Bool { opticalModel == .pipeline && processingRevision == 5 && !filmID.hasPrefix("HF20.") }
+    var usesMeter: Bool {
+        opticalModel == .pipeline && (processingRevision == 5 || processingRevision == 6)
+            && !filmID.hasPrefix("HF20.")
+    }
 
     /// Meter only at capture or when switching camera. A stored exposure,
     /// including explicit zero, is always authoritative on reopening.

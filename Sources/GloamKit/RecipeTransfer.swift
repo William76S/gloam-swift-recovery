@@ -66,8 +66,8 @@ public struct RecipeTransfer: Sendable, Equatable {
             case .whitePoint: result.whitePoint = source.whitePoint
             case .profile: break
             case .negative: result.negativeExposure = source.negativeExposure
-            case .temperature: result.temperature = source.temperature
-            case .tint: result.tint = source.tint
+            case .temperature: result.editTemperature(source.displayedTemperature)
+            case .tint: result.editTint(source.displayedTint)
             case .vibrance: result.vibrance = source.vibrance
             case .border: result.border = source.border; result.borderID = source.borderID
             case .mist: result.mist = source.mist; result.mistQuality = source.mistQuality
@@ -135,6 +135,7 @@ public extension Recipe {
         style.calibration = shot.recipe.calibration
         style.appleProRAW = shot.recipe.appleProRAW ?? shot.isMax
         style.rawDevelopment = shot.hasRaw
+        style.balanceInput = shot.recipe.balanceInput
         if shot.hasRaw { style.meterNegative(shot.metadata) }
         return style
     }

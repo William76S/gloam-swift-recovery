@@ -61,7 +61,10 @@ extension PhotoRoll {
     public func prepareEffectUpgrade(_ source: Shot) async throws -> PhotoUpgradeDraft {
         try Task.checkCancellation()
         try verifyCurrent(source)
-        let style = try source.upgradedRecipe()
+        var style = try source.upgradedRecipe()
+        if source.hasRaw {
+            style.readWhiteBalance(CIRAWFilter(imageURL: raw(source)), metadata: source.metadata)
+        }
         let preview = EditPreview()
         let image: CGImage
         do {

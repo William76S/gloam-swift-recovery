@@ -101,6 +101,7 @@ extension Recipe {
             settings.neutralTemperature = Float(colorTemperature)
         }
         if settings.neutralTint != nil || tint != 0 { settings.neutralTint = Float(tint * 100) }
+        fillWhiteBalance(&settings)
         return settings == RawDevelopment() ? nil : settings
     }
 }

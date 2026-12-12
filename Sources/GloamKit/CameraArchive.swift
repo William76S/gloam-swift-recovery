@@ -362,7 +362,10 @@ extension PhotoRoll {
         style.flashFired = tags?.flash.map { $0 & 1 == 1 }
         style.rawDevelopment = raw != nil
         if let model = tags?.model, style.calibration == nil { style.calibration = DeviceCalibration.match(model) }
-        if raw != nil { style.meterNegative(tags) }
+        if let raw {
+            style.meterNegative(tags)
+            if style.usesWhiteBalanceProfiles { style.readWhiteBalance(CIRAWFilter(imageURL: raw), metadata: tags) }
+        }
         let details: MovieDetails?
         if kind == .movie { details = try await MovieDetails.read(primary, range: .sdr) } else { details = nil }
         let shot = Shot(

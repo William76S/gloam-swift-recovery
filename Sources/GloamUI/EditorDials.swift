@@ -291,7 +291,13 @@ struct DevelopRuler: View {
             .onChange(of: dragging) { active in if !active { finish() } }
             .onDisappear { finish() }
             .onTapGesture(count: 2) {
-                set(tool.neutral); finished()
+                // A rounded automatic value can already appear at the center.
+                if tool == .temperature || tool == .tint {
+                    update(tool.neutral)
+                } else {
+                    set(tool.neutral)
+                }
+                finished()
             }
             .accessibilityElement(children: .ignore)
             .accessibilityIdentifier("editor.ruler").accessibilityLabel(tool.title).accessibilityValue(
