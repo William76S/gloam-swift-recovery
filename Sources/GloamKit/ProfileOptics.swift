@@ -54,7 +54,7 @@ struct ProfileOptics: Sendable {
 
     /// Recovered resource associations and scalar defaults. Unresolved
     /// encodings keep the reconstruction's fallback for the relevant stage.
-    static func profile(_ id: String, model: OpticalModel) -> Self {
+    static func profile(_ id: String, model: OpticalModel, sensorResponse: Bool = false) -> Self {
         let camera = String(id.prefix(while: { $0 != "." }))
         let t3Lens = LensProfile.Kind.measured("05_T3_Vignette.png")
         let light = LensProfile.Kind.table(.light)
@@ -101,7 +101,7 @@ struct ProfileOptics: Sendable {
             }
         case "CCD12":
             output.sharpen = Sharpen(0.9, 0.12)
-            output.lens = LensProfile(light, 0.42, 0.30, 1, 1)
+            output.lens = LensProfile(sensorResponse ? .radial : light, 0.42, 0.30, 1, 1)
             output.usesBaseGrain = false
         case "T3":
             output.sharpen = Sharpen(2.6, id == "T3.400TX" ? 0.62 : 0.36, beforeTexture: true)
@@ -145,7 +145,9 @@ struct ProfileOptics: Sendable {
 }
 
 extension Recipe {
-    var optics: ProfileOptics? { opticalModel.map { ProfileOptics.profile(filmID, model: $0) } }
+    var optics: ProfileOptics? {
+        opticalModel.map { ProfileOptics.profile(filmID, model: $0, sensorResponse: usesSensorResponse) }
+    }
     public var maximumSharpness: Double { opticalModel == nil ? 1.5 : 1 }
     public mutating func adoptCaptureOptics() {
         if opticalModel == nil {
