@@ -35,7 +35,8 @@ public struct RecoveryReport: Sendable {
 extension PhotoRoll {
     public func save(
         photo: Data, recipe: Recipe, date: Date = Date(), keepOriginal: Bool = true,
-        firstFrame: Data? = nil, raw: Data? = nil, quality: Double = 0.94, isMax: Bool = false,
+        firstFrame: Data? = nil, raw: Data? = nil, quality: Double = PhotoRoll.captureJPEGQuality,
+        isMax: Bool = false,
         imported: Bool = false, metadata: PhotoMetadata? = nil, appleProRAW: Bool = false
     ) throws -> Shot {
         let id = UUID()

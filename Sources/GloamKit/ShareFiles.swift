@@ -54,12 +54,7 @@ public final class ShareFiles: Sendable {
                     }
                 case .jpeg where shot.kind != .movie && source.pathExtension.lowercased() != "jpg":
                     url = file.appendingPathExtension("jpg")
-                    try autoreleasepool {
-                        let renderer = FilmRenderer.shared
-                        let frame = try renderer.developSource(source)
-                        let props = shot.metadata?.properties(date: shot.date, recipe: shot.recipe) ?? [:]
-                        try renderer.jpeg(frame, quality: 0.98, properties: props).write(to: url)
-                    }
+                    try roll.writeJPEG(shot, to: url)
                 case .processed, .jpeg:
                     url = file.appendingPathExtension(source.pathExtension)
                     try fm.copyItem(at: source, to: url)

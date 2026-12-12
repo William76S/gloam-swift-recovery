@@ -653,7 +653,8 @@ public final class CameraStore: ObservableObject {
                 do {
                     let shot = try await roll.save(
                         photo: data, recipe: style, keepOriginal: options.keepOriginal,
-                        firstFrame: firstHalf, raw: raw, quality: usedMax && options.highQuality ? 0.99 : 0.94,
+                        firstFrame: firstHalf, raw: raw,
+                        quality: usedMax ? (options.highQuality ? 0.99 : 0.94) : PhotoRoll.captureJPEGQuality,
                         isMax: usedMax,
                         metadata: PhotoMetadata(
                             data: data, zoom: zoom, front: front, mirrored: front && options.mirror),

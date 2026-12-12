@@ -128,7 +128,8 @@ public struct Viewfinder: View {
         }
         #if os(iOS)
             .background(
-                RotationReader(changed: { rotation in
+                RotationReader(changed: { rotation, pixels in
+                    Task { await model.roll.setAlbumWidth(pixels: pixels) }
                     focusPoint = nil
                     model.rotate(rotation)
                 }).ignoresSafeArea().allowsHitTesting(false)
@@ -530,7 +531,7 @@ private struct CameraBody: View {
                         Text(
                             abs(model.recipe.temperature) < 0.01 && abs(model.recipe.tint) < 0.01
                                 ? label("camera.aperture.auto", "Auto")
-                                : String(format: "%.0f", 5500 + model.recipe.temperature * 2300)
+                                : String(format: "%.0f", model.recipe.colorTemperature)
                         ).font(.system(size: 10, weight: .semibold))
                     }.circleButton(diameter)
                 }.accessibilityIdentifier("camera.whiteBalance").frame(
@@ -566,7 +567,7 @@ private struct CameraBody: View {
                 if wb {
                     dialTitle(
                         label("camera.white-balance.temperature", "Color Temperature"),
-                        String(format: "%.0f K", 5500 + model.recipe.temperature * 2300))
+                        String(format: "%.0f K", model.recipe.colorTemperature))
                     ExposureRail(value: $model.recipe.temperature, limit: 1)
                         .accessibilityLabel(label("camera.white-balance.temperature", "Temperature"))
                     dialTitle(

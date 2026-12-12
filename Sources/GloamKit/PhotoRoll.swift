@@ -17,6 +17,7 @@ public struct Shot: Codable, Identifiable, Sendable, Equatable {
     public var legacyCapture: Bool?
     public var movieDetails: MovieDetails?
     public var hasSourceMovie: Bool?
+    var encoding: PhotoEncoding?
     public var editable: Bool { kind == .photo && (hasRaw || hasOriginal) }
     public var canSwitchCamera: Bool {
         editable && (hasRaw || imported == true) && isMax != true && recipe.halfFramePair != true
@@ -28,6 +29,7 @@ public struct Shot: Codable, Identifiable, Sendable, Equatable {
 public actor PhotoRoll {
     public nonisolated let root: URL
     private let fm = FileManager.default
+    var thumbnailSide: CGFloat = 540
     public init(root: URL? = nil) {
         self.root =
             root
@@ -44,7 +46,7 @@ public actor PhotoRoll {
     public nonisolated func output(_ shot: Shot) -> URL {
         renderFolder(shot).appendingPathComponent(
             shot.kind == .movie
-                ? "Video.mov" : (shot.heic == true && shot.revision == nil ? "Photo.heic" : "Photo.jpg"))
+                ? "Video.mov" : (shot.isHEIC ? "Photo.heic" : "Photo.jpg"))
     }
     public nonisolated func preview(_ shot: Shot) -> URL {
         renderFolder(shot).appendingPathComponent("Preview.jpg")
@@ -70,9 +72,7 @@ public actor PhotoRoll {
         let stage = root.appendingPathComponent(".pending-" + shot.id.uuidString, isDirectory: true)
         try fm.createDirectory(at: stage, withIntermediateDirectories: true)
         defer { if fm.fileExists(atPath: stage.path) { try? fm.removeItem(at: stage) } }
-        let scale = min(1, 540 / max(previewImage.extent.width, previewImage.extent.height))
-        let small = previewImage.transformed(by: .init(scaleX: scale, y: scale))
-        try FilmRenderer.shared.jpeg(small, quality: 0.82).write(to: stage.appendingPathComponent("Preview.jpg"))
+        try savePreview(previewImage, at: stage.appendingPathComponent("Preview.jpg"))
         try content(stage)
         try JSONEncoder().encode(shot).write(to: stage.appendingPathComponent("Shot.json"))
         try fm.moveItem(at: stage, to: folder(shot))
@@ -81,7 +81,8 @@ public actor PhotoRoll {
 
     func developPhoto(
         id: UUID, photo: Data, recipe requested: Recipe, date: Date = Date(), keepOriginal: Bool = true,
-        firstFrame: Data? = nil, raw: Data? = nil, quality: Double = 0.94, isMax: Bool = false,
+        firstFrame: Data? = nil, raw: Data? = nil, quality: Double = PhotoRoll.captureJPEGQuality,
+        isMax: Bool = false,
         imported: Bool = false, metadata: PhotoMetadata? = nil, appleProRAW: Bool = false, staged: URL? = nil
     ) throws -> Shot {
         let r = FilmRenderer.shared
@@ -107,7 +108,9 @@ public actor PhotoRoll {
             recipe.halfFramePair = true
             recipe.crop = .full
             recipe.rawDevelopment = false
-        } else if let negative, let frame = try? r.rawSource(negative, flash: recipe.flashBalance) {
+        } else if let negative,
+            let frame = try? r.rawSource(negative, flash: recipe.flashBalance, development: recipe.negativeSettings)
+        {
             original = frame
             recipe.rawDevelopment = true
         } else {
@@ -116,13 +119,14 @@ public actor PhotoRoll {
             recipe.rawDevelopment = false
         }
         let developed = try r.process(original, recipe: recipe, date: captured)
-        let result = try r.jpeg(
-            developed, quality: quality, properties: info.properties(date: captured, recipe: recipe))
+        let encoding = PhotoEncoding(quality: quality)
+        let result = try r.encodePhoto(
+            developed, as: encoding, properties: info.properties(date: captured, recipe: recipe))
         let storeJPEG = keepOriginal && !importedRAW
         let shot = Shot(
             id: id, date: captured, recipe: recipe, kind: .photo, hasOriginal: storeJPEG,
             hasRaw: negative != nil, metadata: info,
-            isMax: isMax, imported: imported)
+            isMax: isMax, imported: imported, encoding: encoding)
         return try store(shot, previewImage: developed) { directory in
             try result.write(to: directory.appendingPathComponent("Photo.jpg"))
             if storeJPEG {
@@ -181,7 +185,8 @@ public actor PhotoRoll {
         let replacement = Shot(
             id: source.id, date: source.date, recipe: recipe, kind: source.kind, hasOriginal: source.hasOriginal,
             hasRaw: false, metadata: source.metadata, isMax: source.isMax, revision: source.revision,
-            imported: source.imported, heic: source.heic, legacyCapture: source.legacyCapture)
+            imported: source.imported, heic: source.heic, legacyCapture: source.legacyCapture,
+            encoding: source.encoding)
         let manifest = folder(source).appendingPathComponent("Shot.json")
         let previous = try Data(contentsOf: manifest)
         try JSONEncoder().encode(replacement).write(to: manifest, options: .atomic)
@@ -191,7 +196,7 @@ public actor PhotoRoll {
         return replacement
     }
 
-    public func saveEdit(of source: Shot, recipe input: Recipe, quality: Double = 0.96) throws -> Shot {
+    public func saveEdit(of source: Shot, recipe input: Recipe, quality: Double? = nil) throws -> Shot {
         guard source.editable else { throw CameraProblem.cannotDecode }
         try verifyCurrent(source)
         if input.camera.id != source.recipe.camera.id && !source.canSwitchCamera {
@@ -209,11 +214,13 @@ public actor PhotoRoll {
         recipe.calibration = source.recipe.calibration
         let base = editSource(source, recipe: recipe)
         let renderer = FilmRenderer.shared
-        let frame = try renderer.developSource(base, flash: recipe.flashBalance, geometry: recipe.negativeGeometry)
+        let frame = try renderer.developSource(
+            base, flash: recipe.flashBalance, geometry: recipe.negativeGeometry, recipe: recipe)
         try Task.checkCancellation()
         let rendered = try renderer.process(frame, recipe: recipe, date: source.date)
-        let result = try renderer.jpeg(
-            rendered, quality: quality,
+        let encoding = PhotoEncoding(heic: source.isHEIC, quality: quality ?? source.encoding?.quality)
+        let result = try renderer.encodePhoto(
+            rendered, as: encoding,
             properties: source.metadata?.properties(date: source.date, recipe: recipe) ?? [:])
         try Task.checkCancellation()
         let shot = Shot(
@@ -221,14 +228,12 @@ public actor PhotoRoll {
             hasRaw: source.hasRaw, metadata: source.metadata, isMax: source.isMax, revision: UUID(),
             imported: source.imported, heic: source.heic,
             legacyCapture: recipe.opticalModel == .pipeline && source.legacyCapture == true
-                ? false : source.legacyCapture)
+                ? false : source.legacyCapture, encoding: encoding)
         let next = renderFolder(shot)
         try fm.createDirectory(at: next, withIntermediateDirectories: false)
         do {
             try result.write(to: output(shot))
-            let scale = min(1, 540 / max(rendered.extent.width, rendered.extent.height))
-            let small = rendered.transformed(by: .init(scaleX: scale, y: scale))
-            try renderer.jpeg(small, quality: 0.82).write(to: preview(shot))
+            try savePreview(rendered, at: preview(shot))
             try Task.checkCancellation()
             try verifyCurrent(source)
             try JSONEncoder().encode(shot).write(

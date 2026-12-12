@@ -152,7 +152,11 @@ public actor PhotoLibraryOutput {
         let current = ExportedAsset(photoID: shot.id, identifier: link.identifier, revision: shot.revision)
         output.adjustmentData = PHAdjustmentData(
             formatIdentifier: owner, formatVersion: "1", data: try JSONEncoder().encode(current))
-        try FileManager.default.copyItem(at: roll.output(shot), to: output.renderedContentURL)
+        if shot.isHEIC && !["heic", "heif"].contains(output.renderedContentURL.pathExtension.lowercased()) {
+            try roll.writeJPEG(shot, to: output.renderedContentURL)
+        } else {
+            try FileManager.default.copyItem(at: roll.output(shot), to: output.renderedContentURL)
+        }
         try Task.checkCancellation()
         guard link == (await roll.pendingSync(shot)) else { return }
         try await PHPhotoLibrary.shared().performChanges {

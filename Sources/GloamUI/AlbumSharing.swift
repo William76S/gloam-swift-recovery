@@ -18,8 +18,7 @@ struct AlbumShareState {
     var request: ShareSelection?
     mutating func prepare(_ items: [Shot]) {
         guard !items.isEmpty else { return }
-        if items.contains(where: { $0.hasRaw || $0.kind == .livePhoto || ($0.heic == true && $0.revision == nil) })
-        {
+        if items.contains(where: { $0.hasRaw || $0.kind == .livePhoto || $0.isHEIC }) {
             selection = items
         } else {
             open(items, .processed)

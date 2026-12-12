@@ -33,6 +33,8 @@ public struct Recipe: Codable, Equatable, Sendable {
             savedHalation = nil
             savedDiffusion = nil
             savedEdgeHalation = nil
+            savedShoulder = nil
+            savedFilmTone = nil
             let previous = ProfileOptics.profile(oldValue, model: opticalModel).sharpen?.amount ?? 0
             if sharpness == previous { sharpness = optics?.sharpen?.amount ?? 0 }
         }
@@ -64,7 +66,13 @@ public struct Recipe: Codable, Equatable, Sendable {
     var savedHalation: FilmHalation?
     var savedEdgeHalation: EdgeHalation?
     var savedDiffusion: HighlightDiffusion?
-    var usesRecoveredLight: Bool { opticalModel == .pipeline && processingRevision == 3 }
+    var savedRaw: RawDevelopment?
+    var savedBaseTone: ToneLayer?
+    var savedFilmTone: ToneLayer?
+    var savedShoulder: HighlightShoulder?
+    var usesRecoveredLight: Bool {
+        opticalModel == .pipeline && (processingRevision == 3 || processingRevision == 4)
+    }
     public var useCCDNoise: Bool?
     public var retroVideo: Bool?
     public var redShift: Int?

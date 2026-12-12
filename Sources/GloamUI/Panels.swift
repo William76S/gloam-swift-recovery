@@ -267,7 +267,7 @@ struct Adjustments: View {
     var body: some View {
         Group {
             slider(localized("滤镜强度", "Intensity"), $recipe.strength, 0...1)
-            slider(label("editor.parameter.exposure", "曝光"), $recipe.ev, -2...2)
+            slider(label("editor.parameter.exposure", "曝光"), $recipe.ev, -5...5)
             slider(label("editor.parameter.temperature", "色温"), $recipe.temperature, -1...1)
             slider(label("editor.parameter.tint", "色调"), $recipe.tint, -1...1)
             slider(localized("饱和度", "Saturation"), $recipe.saturation, 0...2)

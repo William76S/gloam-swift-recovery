@@ -21,7 +21,18 @@ public enum DevelopControl: String, Identifiable, CaseIterable, Sendable {
         default: return [.sharpness]
         }
     }
-    public var bounds: ClosedRange<Int> { Self.tone.contains(self) ? -100...100 : 0...100 }
+    public var bounds: ClosedRange<Int> {
+        switch self {
+        case .temperature: return -70...70
+        case .blackPoint, .whitePoint: return -50...50
+        default: return Self.tone.contains(self) ? -100...100 : 0...100
+        }
+    }
+    public var maximumPosition: Int { bounds.upperBound }
+    public func displayValue(_ position: Int) -> String {
+        let step = min(bounds.upperBound, max(bounds.lowerBound, position))
+        return self == .temperature ? String(5500 + 50 * step) + "K" : String(step)
+    }
     public var neutral: Int {
         switch self {
         case .grain, .intensity: return 100
@@ -30,16 +41,18 @@ public enum DevelopControl: String, Identifiable, CaseIterable, Sendable {
         default: return 0
         }
     }
-    public var unitsPerTick: Int { bounds.lowerBound < 0 ? 5 : 3 }
+    public var unitsPerTick: Int {
+        max(1, Int((Double(bounds.upperBound - bounds.lowerBound) / 40).rounded()))
+    }
     public func position(_ r: Recipe) -> Int {
         let v: Double
         switch self {
-        case .exposure: v = r.ev / 2
+        case .exposure: v = r.ev / 5
         case .temperature: v = r.temperature
         case .tint: v = r.tint
         case .highlights: v = r.highlights / 0.9
-        case .shadows: v = r.shadows / (r.shadows < 0 ? 0.6 : 0.9)
-        case .contrast: v = (r.contrast - 1) / (r.contrast < 1 ? 0.45 : 0.6)
+        case .shadows: v = r.shadowDial
+        case .contrast: v = r.contrastDial
         case .blackPoint: v = (r.blackPoint ?? 0) / 0.15
         case .whitePoint: v = ((r.whitePoint ?? 1) - 1) / 0.25
         case .vibrance: v = r.vibrance ?? 0
@@ -55,12 +68,13 @@ public enum DevelopControl: String, Identifiable, CaseIterable, Sendable {
         case .dust: v = r.dust ?? 0
         case .intensity: v = r.strength
         }
-        return max(bounds.lowerBound, min(bounds.upperBound, Int((v * 100).rounded())))
+        guard v.isFinite else { return neutral }
+        return Int((min(1, max(bounds.lowerBound < 0 ? -1 : 0, v)) * Double(maximumPosition)).rounded())
     }
     public func set(_ raw: Int, in r: inout Recipe) {
-        let v = Double(max(bounds.lowerBound, min(bounds.upperBound, raw))) / 100
+        let v = Double(max(bounds.lowerBound, min(bounds.upperBound, raw))) / Double(maximumPosition)
         switch self {
-        case .exposure: r.ev = v * 2
+        case .exposure: r.ev = v * 5
         case .temperature: r.temperature = v
         case .tint: r.tint = v
         case .highlights: r.highlights = v * 0.9
@@ -89,6 +103,7 @@ public actor EditPreview {
     private var cachedURL: URL?
     private var cachedFlash: FlashBalance?
     private var cachedGeometry: NegativeGeometry?
+    private var cachedRaw: RawDevelopment?
     private var original: CIImage?
     private let renderer = FilmRenderer.shared
     public init() {}
@@ -98,12 +113,14 @@ public actor EditPreview {
         try Task.checkCancellation()
         let source: CIImage
         let flash = compare ? nil : recipe.flashBalance
-        if let cached = original, cachedURL == url, cachedFlash == flash, cachedGeometry == recipe.negativeGeometry
+        let raw = compare || url.pathExtension.lowercased() != "dng" ? nil : recipe.negativeSettings
+        if let cached = original, cachedURL == url, cachedFlash == flash, cachedGeometry == recipe.negativeGeometry,
+            cachedRaw == raw
         {
             source = cached
         } else {
             let decoded = try renderer.developSource(
-                url, maxSide: 1800, flash: flash, geometry: recipe.negativeGeometry)
+                url, maxSide: 1800, flash: flash, geometry: recipe.negativeGeometry, recipe: compare ? nil : recipe)
             // Materialize the decoded RAW once, without quantizing the picture to an 8-bit JPEG.
             if url.pathExtension.lowercased() == "dng",
                 let pixels = renderer.context.createCGImage(
@@ -114,7 +131,8 @@ public actor EditPreview {
             } else {
                 source = decoded
             }
-            original = source; cachedURL = url; cachedFlash = flash; cachedGeometry = recipe.negativeGeometry
+            original = source; cachedURL = url; cachedFlash = flash; cachedGeometry = recipe.negativeGeometry;
+            cachedRaw = raw
         }
         try Task.checkCancellation()
         if compare {

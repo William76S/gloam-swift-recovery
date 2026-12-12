@@ -8,7 +8,7 @@ import SwiftUI
 
     /// Use the scene that owns this view, including while orientation lock is active.
     struct RotationReader: UIViewRepresentable {
-        let changed: (CaptureRotation) -> Void
+        let changed: (CaptureRotation, CGFloat) -> Void
         func makeUIView(context: Context) -> WindowProbe {
             let view = WindowProbe()
             view.isUserInteractionEnabled = false
@@ -17,8 +17,9 @@ import SwiftUI
         }
         func updateUIView(_ view: WindowProbe, context: Context) { view.callback = changed; view.read() }
         final class WindowProbe: UIView {
-            var callback: ((CaptureRotation) -> Void)?
+            var callback: ((CaptureRotation, CGFloat) -> Void)?
             private var last: CaptureRotation?
+            private var lastWidth: CGFloat = 0
             override func didMoveToWindow() { super.didMoveToWindow(); read() }
             override func layoutSubviews() { super.layoutSubviews(); read() }
             func read() {
@@ -41,9 +42,10 @@ import SwiftUI
                 case .landscapeRight: value = .right
                 default: return
                 }
-                guard last != value else { return }
-                last = value
-                DispatchQueue.main.async { [weak self] in self?.callback?(value) }
+                let pixels = scene.screen.bounds.width * scene.screen.scale
+                guard last != value || pixels != lastWidth else { return }
+                last = value; lastWidth = pixels
+                DispatchQueue.main.async { [weak self] in self?.callback?(value, pixels) }
             }
         }
     }

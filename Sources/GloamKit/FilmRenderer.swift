@@ -115,8 +115,18 @@ public final class FilmRenderer: @unchecked Sendable {
         if r.appleProRAW == true, r.rawDevelopment == true, ["M72", "GRD", "FX"].contains(r.camera.id) {
             image = apply(try cube("01_ProRaw2BayerRaw"), to: image)
         }
-        if r.ev != 0 { image = image.applyingFilter("CIExposureAdjust", parameters: ["inputEV": r.ev]) }
-        if r.temperature != 0 || r.tint != 0 {
+        // On a negative the RAW decoder has already applied exposure and
+        // neutral balance. JPEG and live inputs need their own colour pass.
+        let adjustedRaw = r.usesToneResponse && r.rawDevelopment == true
+        if !adjustedRaw && r.ev != 0 {
+            image = image.applyingFilter("CIExposureAdjust", parameters: ["inputEV": r.ev])
+        }
+        if r.usesToneResponse {
+            if !adjustedRaw {
+                image = ToneResponse.balance(image, temperature: r.temperature * 100, tint: r.tint * 100)
+            }
+            image = r.baseTone.apply(to: image)
+        } else if r.temperature != 0 || r.tint != 0 {
             image = image.applyingFilter(
                 "CITemperatureAndTint",
                 parameters: [
@@ -148,14 +158,19 @@ public final class FilmRenderer: @unchecked Sendable {
             if let calibration = r.calibration, calibration != .fifteen {
                 image = apply(try self.calibration(calibration), to: image)
             }
-            if r.usesSensorResponse, let development = DevelopProfile.lookup(f.id) {
+            if r.usesToneResponse {
+                if let layer = r.filmTone { image = layer.apply(to: image) }
+            } else if r.usesSensorResponse, let development = DevelopProfile.lookup(f.id) {
                 image = development.apply(image)
             }
             image = try colorLayer(image, film: f, warmth: r.temperature)
             image = apply(table, to: image)
+            if r.usesToneResponse, let shoulder = r.savedShoulder ?? r.builtInShoulder {
+                image = shoulder.apply(to: image)
+            }
             image = blend(image, over: developed, amount: r.strength)
         }
-        if r.shadows > 0 || r.highlights < 0 {
+        if !r.usesToneResponse && (r.shadows > 0 || r.highlights < 0) {
             image = image.applyingFilter(
                 "CIHighlightShadowAdjust",
                 parameters: [
@@ -164,7 +179,7 @@ public final class FilmRenderer: @unchecked Sendable {
         }
         // The system filter only recovers highlights and lifts shadows. Apply the
         // opposite adjustments as masked exposure changes in linear light.
-        if r.highlights > 0 || r.shadows < 0 {
+        if !r.usesToneResponse && (r.highlights > 0 || r.shadows < 0) {
             let mask = image.applyingFilter("CIColorControls", parameters: ["inputSaturation": 0])
                 .applyingFilter("CIGammaAdjust", parameters: ["inputPower": 0.52])
             let light = image.applyingFilter("CIExposureAdjust", parameters: ["inputEV": max(0, r.highlights)])
@@ -172,9 +187,10 @@ public final class FilmRenderer: @unchecked Sendable {
             image = light.applyingFilter(
                 "CIBlendWithMask", parameters: ["inputMaskImage": mask, "inputBackgroundImage": dark])
         }
-        if r.saturation != 1 || r.contrast != 1 {
+        let finalContrast = r.usesToneResponse ? 1 : r.contrast
+        if r.saturation != 1 || finalContrast != 1 {
             image = image.applyingFilter(
-                "CIColorControls", parameters: ["inputSaturation": r.saturation, "inputContrast": r.contrast])
+                "CIColorControls", parameters: ["inputSaturation": r.saturation, "inputContrast": finalContrast])
         }
         if r.mist > 0, r.opticalModel != nil {
             image = blackMist(image, strength: r.mist, quality: r.mistQuality ?? (preview ? .preview : .balanced))
@@ -188,7 +204,7 @@ public final class FilmRenderer: @unchecked Sendable {
         }
         let sharpenLast = r.optics?.sharpen?.beforeTexture == false
         if !sharpenLast { image = sharpen(image, recipe: r) }
-        if let vibrance = r.vibrance, vibrance != 0 {
+        if !r.usesToneResponse, let vibrance = r.vibrance, vibrance != 0 {
             image = image.applyingFilter("CIVibrance", parameters: ["inputAmount": vibrance])
         }
         let white = r.whitePoint ?? 1, black = r.blackPoint ?? 0
@@ -217,10 +233,13 @@ public final class FilmRenderer: @unchecked Sendable {
     }
 
     public func developSource(
-        _ url: URL, maxSide: Int? = nil, flash: FlashBalance? = nil, geometry: NegativeGeometry? = nil
+        _ url: URL, maxSide: Int? = nil, flash: FlashBalance? = nil, geometry: NegativeGeometry? = nil,
+        recipe: Recipe? = nil
     ) throws -> CIImage {
         if url.pathExtension.lowercased() == "dng" {
-            return try rawSource(CIRAWFilter(imageURL: url), maxSide: maxSide, flash: flash, geometry: geometry)
+            return try rawSource(
+                CIRAWFilter(imageURL: url), maxSide: maxSide, flash: flash, geometry: geometry,
+                development: recipe?.negativeSettings)
         }
         return try decode(Data(contentsOf: url, options: .mappedIfSafe), maxSide: maxSide)
     }

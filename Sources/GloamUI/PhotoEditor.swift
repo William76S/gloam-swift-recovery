@@ -206,7 +206,7 @@ struct PhotoEditor: View {
             }
         }.overlay(alignment: .top) {
             if let dial = toastDial, !comparing, failure == nil {
-                Text(String(dial.position(recipe))).monospacedDigit()
+                Text(dial.displayValue(dial.position(recipe))).monospacedDigit()
                     .font(.system(size: 18, weight: .semibold))
                     .padding(.horizontal, 16).padding(.vertical, 7)
                     .background(.black.opacity(0.62), in: Capsule()).padding(.top, 14)

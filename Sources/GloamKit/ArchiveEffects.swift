@@ -116,22 +116,35 @@ struct ArchiveEffects {
         }
 
         if let base = Self.layer("baseDevelop", in: adjustments) {
-            func tune(_ field: DevelopControl, _ name: String) {
-                guard let n = Self.number(base[name]), (-100...100).contains(n) else { return }
-                field.set(Int(n.rounded()), in: &style)
+            let layer = ToneLayer(archive: base)
+            style.savedBaseTone = layer
+            style.contrast = 1 + (layer.contrast / 100) * (layer.contrast < 0 ? 0.45 : 0.6)
+            style.vibrance = layer.vibrance / 100
+            // The slider raises highlights, but a positive recovery amount
+            // compresses them. Keep sub-step values until the first edit.
+            style.highlights = -layer.recovery * 0.9
+            style.shadows = layer.shadow * (layer.shadow < 0 ? 0.6 : 0.9)
+        }
+        if let film = Self.layer("profileDevelop", in: adjustments) {
+            style.savedFilmTone = ToneLayer(archive: film)
+        }
+        if let shoulder = Self.layer("highlightShoulder", in: adjustments) {
+            style.savedShoulder = shoulder.isEmpty ? .off : HighlightShoulder(archive: shoulder)
+        }
+        if let endpoints = Self.layer("afterLUTAutoToneCurve", in: adjustments) {
+            if let x = Self.number(endpoints["blackPointX"]), (-50...50).contains(x) {
+                style.blackPoint = x * 0.003
             }
-            tune(.contrast, "contrastAmount")
-            tune(.temperature, "temperatureAmount")
-            tune(.tint, "tintAmount")
-            tune(.vibrance, "vibranceAmount")
-            if let n = Self.number(base["naturalHighlightAmount"]), (-1...1).contains(n) {
-                style.highlights = n * 0.9
-            }
-            if let n = Self.number(base["shadowAmount"]), (-1...1).contains(n) {
-                style.shadows = n * (n < 0 ? 0.6 : 0.9)
+            if let y = Self.number(endpoints["whitePointY"]), (-50...50).contains(y) {
+                style.whitePoint = 1 + y * 0.005
             }
         }
-        if let n = Self.number(raw["exposure"]), (-2...2).contains(n) { style.ev = n }
+        style.savedRaw = RawDevelopment(archive: raw)
+        if let n = Self.number(raw["exposure"]), (-5...5).contains(n) { style.ev = n }
+        if let n = Self.number(raw["neutralTemperature"]), (2000...9000).contains(n) {
+            style.temperature = (n - 5500) / 3500
+        }
+        if let n = Self.number(raw["neutralTint"]), (-100...100).contains(n) { style.tint = n / 100 }
         if let layer = Self.layer("sharpen", in: special) {
             if let n = Self.number(layer["amount"]), (0...1).contains(n) {
                 style.sharpness = n

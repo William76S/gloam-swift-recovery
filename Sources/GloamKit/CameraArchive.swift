@@ -338,13 +338,13 @@ extension PhotoRoll {
         var tags: PhotoMetadata?
         if let still {
             let data = try Data(contentsOf: still, options: .mappedIfSafe)
-            preview = try renderer.decode(data, maxSide: 540)
+            preview = try renderer.decode(data, maxSide: Int(thumbnailSide))
             tags = PhotoMetadata(
                 data: data, zoom: legacy.recipe.rawZoom, front: legacy.front, mirrored: legacy.mirror)
         } else {
             let generator = AVAssetImageGenerator(asset: AVURLAsset(url: primary))
             generator.appliesPreferredTrackTransform = true
-            generator.maximumSize = CGSize(width: 540, height: 540)
+            generator.maximumSize = CGSize(width: thumbnailSide, height: thumbnailSide)
             let poster = try await generator.image(at: .zero)
             preview = CIImage(cgImage: poster.image)
         }

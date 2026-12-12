@@ -56,7 +56,7 @@ struct DevelopProfile {
 
 extension Recipe {
     var usesSensorResponse: Bool {
-        opticalModel == .pipeline && (processingRevision == 2 || processingRevision == 3)
+        opticalModel == .pipeline && (processingRevision == 2 || usesRecoveredLight)
     }
     var defaultContrast: Double {
         guard usesSensorResponse && filmID.hasPrefix("CCD2008.") else { return 1 }

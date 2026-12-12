@@ -191,7 +191,7 @@ struct EditorDialIcon: View {
         return .init(colors: colors, startPoint: .leading, endPoint: .trailing)
     }
     var body: some View {
-        let fraction = CGFloat(value) / 100
+        let fraction = CGFloat(value) / CGFloat(tool.maximumPosition)
         let travel = min(1, abs(fraction))
         let ink: Color = accented ? Brand.orange : .white
         ZStack {
@@ -246,9 +246,10 @@ struct DevelopRuler: View {
     }
     var body: some View {
         VStack(spacing: 0) {
-            Text(String(value)).font(.system(size: 13, weight: .medium)).monospacedDigit().foregroundStyle(
-                Color(white: 0.5)
-            ).frame(height: 20)
+            Text(tool.displayValue(value)).font(.system(size: 13, weight: .medium)).monospacedDigit()
+                .foregroundStyle(
+                    Color(white: 0.5)
+                ).frame(height: 20)
             Canvas { ctx, size in
                 let mid = size.width / 2
                 let y = size.height - 1
@@ -294,7 +295,7 @@ struct DevelopRuler: View {
             }
             .accessibilityElement(children: .ignore)
             .accessibilityIdentifier("editor.ruler").accessibilityLabel(tool.title).accessibilityValue(
-                String(value)
+                tool.displayValue(value)
             )
             .accessibilityAdjustableAction { d in
                 set(value + (d == .increment ? 1 : -1)); finished()
