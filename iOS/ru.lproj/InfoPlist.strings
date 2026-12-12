@@ -1,0 +1,7 @@
+"CFBundleDisplayName" = "Gloam Cam";
+"NSCameraUsageDescription" = "Камере Gloam требуется доступ к камере для съемки фото и записи видео.";
+"NSLocationWhenInUseUsageDescription" = "Когда вы включаете сохранение геоданных, разрешите Камере Gloam добавлять геометки к фотографиям.";
+"NSMicrophoneUsageDescription" = "Камере Gloam требуется доступ к микрофону для записи звука в видео.";
+"NSMotionUsageDescription" = "Камера Gloam использует данные движения для уровня, ориентации устройства и коррекции ориентации фото.";
+"NSPhotoLibraryAddUsageDescription" = "Разрешите Камере Gloam сохранять фото и видео в медиатеку.";
+"NSPhotoLibraryUsageDescription" = "Разрешите Камере Gloam читать и управлять фотографиями в своем альбоме, а также синхронизировать результаты редактирования.";

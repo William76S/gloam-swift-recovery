@@ -1,0 +1,7 @@
+"CFBundleDisplayName" = "Gloam Cam";
+"NSCameraUsageDescription" = "O Gloam Camera precisa acessar a câmera para tirar fotos e gravar vídeos.";
+"NSLocationWhenInUseUsageDescription" = "Permita que o Gloam Camera adicione a localização às fotos quando essa opção estiver ativada.";
+"NSMicrophoneUsageDescription" = "O Gloam Camera precisa acessar o microfone para gravar vídeos com áudio.";
+"NSMotionUsageDescription" = "O Gloam Camera usa dados de movimento para o nível, a orientação do dispositivo e a correção da orientação das fotos.";
+"NSPhotoLibraryAddUsageDescription" = "Permita que o Gloam Camera salve fotos e vídeos na sua fototeca.";
+"NSPhotoLibraryUsageDescription" = "Permita que o Gloam Camera acesse a fototeca para ler e gerenciar as fotos do álbum do app e sincronizar as edições.";

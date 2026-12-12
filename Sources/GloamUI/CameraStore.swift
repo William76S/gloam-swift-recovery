@@ -155,7 +155,30 @@ public final class CameraStore: ObservableObject {
     @Published var supportsWide = false
     @Published var maxZoom: Double = 6
     let roll = PhotoRoll()
-    private let geo = GeoStamp()
+    private lazy var geo: GeoStamp = {
+        let stamp = GeoStamp()
+        stamp.denied = { [weak self] in
+            guard let self, self.options.more.location else { return }
+            self.options.more.location = false
+            self.permission = .location
+        }
+        return stamp
+    }()
+    private lazy var outputLibrary = PhotoLibraryOutput(roll: roll)
+    private var syncTask: Task<Void, Never>?
+    @Published var permission: PermissionNotice?
+    @Published var checkingExport = false
+    func setAutomaticExport(_ enabled: Bool) {
+        guard enabled else { options.exportToPhotos = false; return }
+        guard !checkingExport else { return }
+        checkingExport = true
+        Task {
+            defer { checkingExport = false }
+            let access = await PhotoLibraryOutput.destination(requestReadAccess: true)
+            if access == .denied { permission = .photos; return }
+            options.exportToPhotos = true
+        }
+    }
     private var currentCoordinate: CLLocation?
     private let defaults: UserDefaults
     private var timer: Task<Void, Never>?
@@ -260,7 +283,9 @@ public final class CameraStore: ObservableObject {
             opt.mirror = self.options.mirror
             if (opt.video || opt.live) && self.options.sound {
                 opt.sound = await AVCaptureDevice.requestAccess(for: .audio)
-                if !opt.sound {
+                if !opt.sound && !Task.isCancelled {
+                    self.options.sound = false
+                    self.permission = .microphone
                     self.show(
                         label(
                             "video.microphone-muted", "Microphone access is unavailable. Recording without audio."))
@@ -558,7 +583,24 @@ public final class CameraStore: ObservableObject {
     }
     func replaceShot(_ shot: Shot) {
         log("updated " + shot.kind.rawValue)
-        if let index = shots.firstIndex(where: { $0.id == shot.id }) { shots[index] = shot } else { reload() }
+        if let index = shots.firstIndex(where: { $0.id == shot.id }) {
+            let prior = shots[index]
+            shots[index] = shot
+            guard prior.revision != shot.revision, shot.kind == .photo, options.exportToPhotos else { return }
+            let earlier = syncTask
+            syncTask = Task { [weak self] in
+                await earlier?.value
+                guard let self, self.options.exportToPhotos else { return }
+                do {
+                    try await self.outputLibrary.sync(shot)
+                } catch {
+                    self.show(
+                        localized("已保存本地编辑，系统相册未更新。", "Saved locally. The copy in Photos could not be updated."))
+                }
+            }
+        } else {
+            reload()
+        }
     }
     func finish(_ shot: Shot, location: CLLocation? = nil) async {
         shots.removeAll { $0.id == shot.id }
@@ -574,20 +616,20 @@ public final class CameraStore: ObservableObject {
         if options.exportToPhotos { await export(shot, location: location) }
     }
     func export(_ shot: Shot, location: CLLocation? = nil) async {
-        let status = await PHPhotoLibrary.requestAuthorization(for: .addOnly)
-        guard status == .authorized || status == .limited else { show("未获相册写入权限，文件仍在本地相册。"); return }
-        let url = roll.output(shot)
-        let companion = shot.kind == .livePhoto ? roll.companion(shot) : nil
+        let access = await PhotoLibraryOutput.destination(requestReadAccess: false)
+        guard access != .denied else {
+            permission = .photos
+            options.exportToPhotos = false
+            return
+        }
         do {
-            try await PHPhotoLibrary.shared().performChanges {
-                let request = PHAssetCreationRequest.forAsset()
-                request.location = location
-                request.creationDate = shot.date
-                request.addResource(
-                    with: shot.kind == .movie ? .video : .photo, fileURL: url, options: nil)
-                if let companion { request.addResource(with: .pairedVideo, fileURL: companion, options: nil) }
+            let result = try await outputLibrary.export(shot, location: location, to: access)
+            switch result {
+            case .album: show(label("album.share.saved-to-app-album", "Saved to the app album"))
+            case .limited: show(label("album.share.saved-to-system-library-limited", "Saved to Photos"))
+            case .library: show(label("album.share.exported", "Exported"))
+            case .denied: permission = .photos
             }
-            show("已导出到系统相册")
         } catch { show(error.localizedDescription) }
     }
 }

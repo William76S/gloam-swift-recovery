@@ -1,0 +1,7 @@
+"CFBundleDisplayName" = "Gloam 相機";
+"NSCameraUsageDescription" = "Gloam 相機需要存取相機以拍攝相片和錄製影片。";
+"NSLocationWhenInUseUsageDescription" = "在您啟用保留位置資訊時，允許 Gloam 相機為相片加入位置中繼資料。";
+"NSMicrophoneUsageDescription" = "Gloam 相機需要存取麥克風以錄製影片的音訊。";
+"NSMotionUsageDescription" = "Gloam 相機會使用動作資料來提供水平儀、判斷裝置方向，以及校正照片方向。";
+"NSPhotoLibraryAddUsageDescription" = "允許 Gloam 相機將相片和影片儲存到您的照片圖庫。";
+"NSPhotoLibraryUsageDescription" = "允許 Gloam 相機讀取和管理其相簿中的相片，並同步已編輯的結果。";

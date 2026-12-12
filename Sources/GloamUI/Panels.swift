@@ -13,8 +13,7 @@ func localized(_ zh: String, _ en: String) -> String { useChinese ? zh : en }
 struct PreferencesView: View {
     @ObservedObject var model: CameraStore
     @Environment(\.dismiss) private var dismiss
-    @State private var altIcon: String?
-    @State private var error: String?
+    @State private var silentInfo = false
     private var version: String {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.5.1"
     }
@@ -23,13 +22,21 @@ struct PreferencesView: View {
         NavigationStack {
             List {
                 Section {
-                    Toggle(t("silent-capture.title", "Silent Capture"), isOn: $model.options.more.silent)
-                        .disabled(!model.canSilent)
+                    Toggle(
+                        t("silent-capture.title", "Silent Capture"),
+                        isOn: Binding(
+                            get: { model.canSilent && model.options.more.silent },
+                            set: { model.options.more.silent = $0 })
+                    )
+                    .disabled(!model.canSilent)
+                    .accessibilityHint(silentDescription)
+                    .contextMenu { Button(t("silent-capture.title", "Silent Capture")) { silentInfo = true } }
                     Toggle(t("mirror-front-camera", "Mirror Front Camera"), isOn: $model.options.mirror)
                     Toggle(t("grid-lines", "Grid Lines"), isOn: $model.options.grid)
                     Toggle(t("level-indicator", "Level Indicator"), isOn: $model.options.more.level)
                     Toggle(t("digital-zoom-frame", "Zoom Frame"), isOn: $model.options.more.zoomFrame)
-                    NavigationLink(t("preserve.title", "Preserve Settings")) { preserve }
+                    NavigationLink(t("preserve.title", "Preserve Settings")) { preserve }.accessibilityIdentifier(
+                        "settings.preserve")
                     NavigationLink {
                         quality
                     } label: {
@@ -47,7 +54,10 @@ struct PreferencesView: View {
                     Text(t("section.camera", "Camera")).textCase(nil)
                 }
                 Section {
-                    Toggle(t("export-to-photos", "Export to Photos"), isOn: $model.options.exportToPhotos)
+                    Toggle(
+                        t("export-to-photos", "Export to Photos"),
+                        isOn: Binding(get: { model.options.exportToPhotos }, set: model.setAutomaticExport)
+                    ).disabled(model.checkingExport)
                     Toggle(t("keep-original-photo", "Keep Original Photo"), isOn: $model.options.keepOriginal)
                     Toggle(t("keep-location-info", "Location Information"), isOn: $model.options.more.location)
                     Picker(t("album.sort-order", "Photo Order"), selection: $model.options.newestFirst) {
@@ -83,36 +93,23 @@ struct PreferencesView: View {
                     Text(t("section.debug", "Diagnostics")).textCase(nil)
                 }
                 Section {
-                    NavigationLink(t("app-icon.title", "App Icon Settings")) { icons }
-                    NavigationLink(t("privacy-policy", "Privacy Policy")) {
-                        info(
-                            t("privacy-policy", "Privacy Policy"),
-                            localized(
-                                "重建版在设备上处理照片和视频。选择从系统相册导入时，只读取你选中的照片。开启自动导出和位置权限后，新拍照片在导出到系统相册时会附带当时可用的位置。",
-                                "This build processes images on your device. The picker reads only photos you select. With export and location enabled, newly captured photos saved to Photos receive a location if available."
-                            ))
-                    }
-                    NavigationLink(t("help-support", "Help & Support")) {
-                        info(
-                            t("help-support", "Help & Support"),
-                            localized(
-                                "轻点右下角机身选择相机和胶片。取景时轻点对焦，上下滑动调曝光，双指缩放。进入相册后长按筛选按钮导入照片。G-HALF 支持双联拍摄，HF20 支持录制视频。",
-                                "Tap the camera body beside the shutter to select a camera and a film. Tap to focus, drag vertically for exposure, or pinch to zoom. Hold the album filter to import. G-HALF can pair two frames. HF20 records video."
-                            ))
-                    }
-                    NavigationLink(t("user-agreement", "Terms of Use")) {
-                        info(
-                            t("user-agreement", "Terms of Use"),
-                            localized(
-                                "这是独立重建版。照片保存在本机，移除应用前请先导出要保留的照片。",
-                                "This is an independent rebuild. Export your photos before removing the app."
-                            ))
+                    NavigationLink(t("app-icon.title", "App Icon Settings")) { IconSettings() }
+                        .accessibilityIdentifier("settings.icons")
+                    ForEach([AppInformation.privacy, .help, .terms]) { item in
+                        NavigationLink(item.title) { item.page }.accessibilityIdentifier(
+                            "settings." + item.rawValue)
                     }
                 } header: {
                     Text(t("section.about", "About")).textCase(nil)
                 }
                 Text("VERSION  " + version).font(.system(size: 11, design: .monospaced)).foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity).listRowBackground(Color.clear)
+            }
+            .permissionNotice($model.permission)
+            .alert(t("silent-capture.title", "Silent Capture"), isPresented: $silentInfo) {
+                Button(label("action.okay", "OK"), role: .cancel) {}
+            } message: {
+                Text(silentDescription)
             }
             .scrollContentBackground(.hidden).background(Color.black)
             .environment(\.defaultMinListRowHeight, 55)
@@ -126,23 +123,30 @@ struct PreferencesView: View {
                         dismiss()
                     } label: {
                         Image(systemName: "chevron.left")
-                    }
+                    }.accessibilityIdentifier("settings.close")
                 }
             }
         }.tint(Brand.orange).preferredColorScheme(.dark)
     }
 
-    private func info(_ title: String, _ body: String) -> some View {
-        ScrollView { Text(body).frame(maxWidth: .infinity, alignment: .leading).padding(20) }
-            .navigationTitle(title)
+    private var silentDescription: String {
+        if #available(iOS 18.0, *) {
+            return t(model.canSilent ? "silent-capture.description" : "silent-capture.restricted", "")
+        } else {
+            return t("silent-capture.requires-ios18", "")
+        }
     }
     private var preserve: some View {
         Form {
-            Toggle(t("preserve.white-balance", "Color Temperature"), isOn: $model.options.more.preserveWB)
-            Toggle(t("preserve.focal-length", "Focal Length"), isOn: $model.options.more.preserveZoom)
-            Toggle(
-                t("preserve.exposure-compensation", "Exposure Compensation"),
-                isOn: $model.options.more.preserveExposure)
+            Section {
+                Toggle(t("preserve.white-balance", "Color Temperature"), isOn: $model.options.more.preserveWB)
+                Toggle(t("preserve.focal-length", "Focal Length"), isOn: $model.options.more.preserveZoom)
+                Toggle(
+                    t("preserve.exposure-compensation", "Exposure Compensation"),
+                    isOn: $model.options.more.preserveExposure)
+            } footer: {
+                Text(t("preserve.description", ""))
+            }
         }.navigationTitle(t("preserve.title", "Preserve Settings"))
     }
     private var quality: some View {
@@ -170,39 +174,81 @@ struct PreferencesView: View {
             }
         }.navigationTitle(t("max-quality.title", "MAX Mode Quality"))
     }
-    private var icons: some View {
+}
+
+struct IconSettings: View {
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.scenePhase) private var phase
+    @State private var current: String?
+    @State private var selected: String?
+    @State private var allowed = false
+    @State private var saving = false
+    @State private var failed = false
+
+    private func text(_ key: String, _ fallback: String) -> String { label("settings.app-icon." + key, fallback) }
+    var body: some View {
         List {
-            iconRow(nil, "AppIconClassicPreview", "classic")
-            iconRow("AppIconBlack", "AppIcon1", "black")
-            iconRow("AppIconDimensional", "AppIcon2", "dimensional")
-            if let error { Text(error).font(.footnote) }
-        }.navigationTitle(t("app-icon.title", "App Icon Settings"))
-            #if os(iOS)
-                .onAppear { altIcon = UIApplication.shared.alternateIconName }
-            #endif
+            Section {
+                row("AppIconBlack", "AppIcon1", "black")
+                row("AppIconDimensional", "AppIcon2", "dimensional")
+                row(nil, "AppIconClassicPreview", "classic")
+            } footer: {
+                if !allowed { Text(text("unavailable", "Unavailable")) }
+            }
+        }.navigationTitle(text("title", "App Icon Settings"))
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(text("save", "Save"), action: save)
+                        .disabled(!allowed || saving || current == selected)
+                        .accessibilityIdentifier("icons.save")
+                }
+            }
+            .onAppear { refresh(reset: true) }
+            .onChange(of: phase) { value in if value == .active && !saving { refresh(reset: false) } }
+            .alert(text("error-title", "Unable to Change Icon"), isPresented: $failed) {
+                Button(label("action.okay", "OK"), role: .cancel) {}
+            } message: {
+                Text(text("error-message", "Please try again."))
+            }
     }
-    private func iconRow(_ name: String?, _ asset: String, _ text: String) -> some View {
+    private func refresh(reset: Bool) {
+        #if os(iOS)
+            allowed = UIApplication.shared.supportsAlternateIcons
+            let icon = UIApplication.shared.alternateIconName
+            if reset || current != icon { current = icon; selected = icon }
+        #endif
+    }
+    private func save() {
+        #if os(iOS)
+            guard allowed, !saving, selected != current else { return }
+            saving = true
+            let requested = selected
+            UIApplication.shared.setAlternateIconName(requested) { error in
+                DispatchQueue.main.async {
+                    saving = false
+                    if error != nil { failed = true; return }
+                    current = requested; dismiss()
+                }
+            }
+        #endif
+    }
+    private func row(_ name: String?, _ asset: String, _ key: String) -> some View {
         Button {
-            #if os(iOS)
-                guard UIApplication.shared.supportsAlternateIcons else {
-                    error = t("app-icon.unavailable", "Unavailable"); return
-                }
-                UIApplication.shared.setAlternateIconName(name) { issue in
-                    DispatchQueue.main.async {
-                        if let issue { error = issue.localizedDescription } else { altIcon = name; error = nil }
-                    }
-                }
-            #endif
+            selected = name
         } label: {
-            HStack {
-                Artwork(name: asset).frame(width: 58, height: 58).clipShape(RoundedRectangle(cornerRadius: 12))
-                Text(t("app-icon." + text, text.capitalized))
+            HStack(spacing: 14) {
+                Artwork(name: asset).frame(width: 60, height: 60).clipShape(
+                    RoundedRectangle(cornerRadius: 14, style: .continuous))
+                Text(text(key, key.capitalized))
                 Spacer()
-                if altIcon == name { Image(systemName: "checkmark").foregroundStyle(Brand.orange) }
-            }.contentShape(Rectangle())
-        }.buttonStyle(.plain)
+                if selected == name { Image(systemName: "checkmark").foregroundStyle(Brand.orange) }
+            }.padding(.vertical, 6).contentShape(Rectangle())
+        }.buttonStyle(.plain).disabled(saving || !allowed)
+            .accessibilityIdentifier("icons." + key)
+            .accessibilityAddTraits(selected == name ? .isSelected : [])
     }
 }
+
 struct Adjustments: View {
     @Binding var recipe: Recipe
     var showsFrame = true

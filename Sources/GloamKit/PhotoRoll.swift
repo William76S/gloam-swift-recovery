@@ -169,7 +169,7 @@ public actor PhotoRoll {
     }
 
     /// The manifest is the commit point. A failed render or cancelled update leaves the previous revision visible.
-    private func verifyCurrent(_ source: Shot) throws {
+    func verifyCurrent(_ source: Shot) throws {
         let data = try Data(contentsOf: folder(source).appendingPathComponent("Shot.json"))
         guard try JSONDecoder().decode(Shot.self, from: data) == source else { throw CameraProblem.failedToSave }
     }

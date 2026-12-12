@@ -112,6 +112,9 @@ public struct Viewfinder: View {
             }
         }
         .background(Color.black.ignoresSafeArea()).preferredColorScheme(.dark).tint(Brand.orange)
+        .permissionNotice(
+            Binding(get: { model.selection == .settings ? nil : model.permission }, set: { model.permission = $0 })
+        )
         .onAppear { model.activate() }
         .onChange(of: phase) { value in
             if value == .active { model.activate() }
@@ -123,7 +126,6 @@ public struct Viewfinder: View {
         .onChange(of: model.selection) { panel in
             dial = nil; model.panelChanged(panel)
         }
-        .onOpenURL { model.open($0) }
         #if os(iOS)
             .background(
                 RotationReader(changed: { rotation in
@@ -433,7 +435,7 @@ private struct CameraBody: View {
             Text(message).multilineTextAlignment(.center).font(.callout)
             Button(localized("重试", "Retry")) { model.prepare() }.foregroundStyle(orange)
             #if os(iOS)
-                Button(label("settings.title", "Settings")) {
+                Button(label("action.go-to-settings", "Open Settings")) {
                     if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
                 }
             #endif

@@ -1,0 +1,7 @@
+"CFBundleDisplayName" = "Gloam Cam";
+"NSCameraUsageDescription" = "Gloam 카메라가 사진을 찍고 비디오를 녹화하려면 카메라 접근 권한이 필요합니다.";
+"NSLocationWhenInUseUsageDescription" = "위치 정보 보존을 켜면 Gloam 카메라가 사진에 위치 메타데이터를 추가하도록 허용합니다.";
+"NSMicrophoneUsageDescription" = "Gloam 카메라가 비디오와 함께 오디오를 녹음하려면 마이크 접근 권한이 필요합니다.";
+"NSMotionUsageDescription" = "Gloam 카메라는 수평계, 기기 방향 및 사진 방향 보정에 동작 데이터를 사용합니다.";
+"NSPhotoLibraryAddUsageDescription" = "Gloam 카메라가 사진과 비디오를 사진 보관함에 저장하도록 허용합니다.";
+"NSPhotoLibraryUsageDescription" = "Gloam 카메라가 앨범의 사진을 읽고 관리하며 편집 결과를 동기화하도록 허용합니다.";

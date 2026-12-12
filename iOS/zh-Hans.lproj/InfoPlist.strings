@@ -1,0 +1,7 @@
+"CFBundleDisplayName" = "Gloam 相机";
+"NSCameraUsageDescription" = "这个App需要访问相机来拍摄和处理RAW照片，应用胶片滤镜效果";
+"NSLocationWhenInUseUsageDescription" = "这个App需要访问位置信息来为照片添加地理位置标签";
+"NSMicrophoneUsageDescription" = "这个App需要访问麦克风来录制视频";
+"NSMotionUsageDescription" = "用于相机水平仪、设备方向判断和照片方向校正。";
+"NSPhotoLibraryAddUsageDescription" = "这个App需要保存处理后的照片到相册";
+"NSPhotoLibraryUsageDescription" = "用于读取和管理“Gloam 相机”相册中的照片，并将编辑结果同步回相册。";

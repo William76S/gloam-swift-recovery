@@ -8,7 +8,7 @@ struct GloamApp: App {
 
     var body: some Scene {
         WindowGroup {
-            Viewfinder(model: camera)
+            CameraLaunch(model: camera)
                 .onReceive(NotificationCenter.default.publisher(for: Notification.Name("Gloam.OpenLastCamera"))) {
                     _ in
                     if !camera.locked { camera.selection = nil }

@@ -78,8 +78,6 @@ struct PhotoEditor: View {
                 Color.black
                 canvas.frame(width: photoWidth, height: horizontal ? max(96, g.height - 34) : g.displayHeight)
                     .position(x: photoX, y: horizontal ? g.height / 2 - 5 : g.top + g.displayHeight / 2)
-                buttons.frame(width: photoWidth - 24).position(
-                    x: photoX, y: horizontal ? g.height - 42 : g.toolbarY)
                 EditorChoices(
                     recipe: $recipe, tab: activeTab, tone: $tone, texture: $texture, showDate: $datePanel,
                     baseline: history.baseline,
@@ -92,6 +90,8 @@ struct PhotoEditor: View {
                     cancel: cancel, save: save, busy: busy
                 )
                 .frame(width: panelWidth).position(x: controlsX, y: horizontal ? g.height - 51 : g.buttonY)
+                buttons.frame(width: photoWidth - 24, height: 44).position(
+                    x: photoX, y: horizontal ? g.height - 42 : g.toolbarY)
                 if busy {
                     Color.black.opacity(0.32);
                     ProgressView().padding(15).background(.black.opacity(0.8), in: Circle())
@@ -214,7 +214,7 @@ struct PhotoEditor: View {
             Button {
                 history.undo(); syncHistory()
             } label: {
-                Image(systemName: "arrow.uturn.backward").frame(width: 44, height: 44)
+                Image(systemName: "arrow.uturn.backward").frame(width: 44, height: 44).contentShape(Rectangle())
             }
             .disabled(!history.canUndo).opacity(history.canUndo ? 1 : 0.19).accessibilityLabel(
                 label("editor.undo", "Undo")
@@ -222,7 +222,7 @@ struct PhotoEditor: View {
             Button {
                 history.redo(); syncHistory()
             } label: {
-                Image(systemName: "arrow.uturn.forward").frame(width: 44, height: 44)
+                Image(systemName: "arrow.uturn.forward").frame(width: 44, height: 44).contentShape(Rectangle())
             }
             .disabled(!history.canRedo).opacity(history.canRedo ? 1 : 0.19).accessibilityLabel(
                 label("editor.redo", "Redo")
@@ -231,7 +231,7 @@ struct PhotoEditor: View {
             Button {
                 history.reset(); syncHistory()
             } label: {
-                Image(systemName: "arrow.counterclockwise").frame(width: 44, height: 44)
+                Image(systemName: "arrow.counterclockwise").frame(width: 44, height: 44).contentShape(Rectangle())
             }
             .accessibilityIdentifier("editor.reset").accessibilityLabel(label("editor.reset", "Reset adjustments"))
             .contextMenu {

@@ -1,0 +1,7 @@
+"CFBundleDisplayName" = "Gloam Cam";
+"NSCameraUsageDescription" = "L’appareil photo Gloam a besoin d’accéder à l’appareil photo pour prendre des photos et enregistrer des vidéos.";
+"NSLocationWhenInUseUsageDescription" = "Lorsque vous activez la conservation de la position, autorisez l’appareil photo Gloam à ajouter des métadonnées de localisation aux photos.";
+"NSMicrophoneUsageDescription" = "L’appareil photo Gloam a besoin d’accéder au microphone pour enregistrer le son des vidéos.";
+"NSMotionUsageDescription" = "L’appareil photo Gloam utilise les données de mouvement pour le niveau, l’orientation de l’appareil et la correction de l’orientation des photos.";
+"NSPhotoLibraryAddUsageDescription" = "Autorisez l’appareil photo Gloam à enregistrer des photos et des vidéos dans votre photothèque.";
+"NSPhotoLibraryUsageDescription" = "Autorisez l’appareil photo Gloam à lire et gérer les photos de son album et à synchroniser les résultats des modifications.";

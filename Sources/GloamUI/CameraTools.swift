@@ -47,6 +47,7 @@ final class GeoStamp: NSObject, CLLocationManagerDelegate {
         instance.delegate = self
         return instance
     }()
+    var denied: (() -> Void)?
     private var active = false
     private var last: CLLocation?
     var snapshot: CLLocation? {
@@ -59,7 +60,11 @@ final class GeoStamp: NSObject, CLLocationManagerDelegate {
         switch manager.authorizationStatus {
         case .notDetermined: manager.requestWhenInUseAuthorization()
         case .authorizedWhenInUse, .authorizedAlways: manager.requestLocation()
-        default: last = nil
+        default:
+            last = nil
+            Task { @MainActor in
+                if active { denied?() }
+            }
         }
     }
     nonisolated func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
@@ -67,7 +72,9 @@ final class GeoStamp: NSObject, CLLocationManagerDelegate {
     }
     nonisolated func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
         let value = locations.last
-        Task { @MainActor in if self.active { self.last = value } }
+        Task { @MainActor in
+            if self.active, let value, value.horizontalAccuracy >= 0 { self.last = value }
+        }
     }
     nonisolated func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {}
 }

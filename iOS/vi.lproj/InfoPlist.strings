@@ -1,0 +1,7 @@
+"CFBundleDisplayName" = "Gloam Cam";
+"NSCameraUsageDescription" = "Gloam cần truy cập camera để chụp ảnh và quay video.";
+"NSLocationWhenInUseUsageDescription" = "Cho phép Gloam thêm thông tin vị trí vào ảnh khi bạn bật tính năng lưu vị trí.";
+"NSMicrophoneUsageDescription" = "Gloam cần truy cập micrô để ghi âm khi quay video.";
+"NSMotionUsageDescription" = "Gloam sử dụng dữ liệu chuyển động cho thước cân bằng, xác định hướng thiết bị và chỉnh hướng ảnh.";
+"NSPhotoLibraryAddUsageDescription" = "Cho phép Gloam lưu ảnh và video vào thư viện ảnh của bạn.";
+"NSPhotoLibraryUsageDescription" = "Cho phép Gloam đọc và quản lý ảnh trong album của ứng dụng, đồng thời đồng bộ kết quả chỉnh sửa.";

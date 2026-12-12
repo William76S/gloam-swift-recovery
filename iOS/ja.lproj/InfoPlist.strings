@@ -1,0 +1,7 @@
+"CFBundleDisplayName" = "Gloam Cam";
+"NSCameraUsageDescription" = "Gloam カメラが写真撮影とビデオ録画を行うためにカメラへのアクセスを許可します。";
+"NSLocationWhenInUseUsageDescription" = "位置情報を保持する設定を有効にした場合、Gloam カメラが写真に位置情報メタデータを追加することを許可します。";
+"NSMicrophoneUsageDescription" = "Gloam カメラがビデオとともに音声を録音するためにマイクへのアクセスを許可します。";
+"NSMotionUsageDescription" = "Gloam カメラは水平器、デバイスの向き、写真の向き補正のためにモーションデータを使用します。";
+"NSPhotoLibraryAddUsageDescription" = "Gloam カメラが写真とビデオを写真ライブラリに保存することを許可します。";
+"NSPhotoLibraryUsageDescription" = "Gloam カメラがアルバム内の写真を読み取り、管理し、編集結果を同期することを許可します。";
