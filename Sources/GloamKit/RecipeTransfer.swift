@@ -8,7 +8,7 @@ public struct RecipeTransfer: Sendable, Equatable {
         public var fields: [Field] {
             switch self {
             case .tone: return [.exposure, .highlights, .shadows, .contrast, .blackPoint, .whitePoint]
-            case .color: return [.profile, .vibrance, .temperature, .tint, .strength]
+            case .color: return [.profile, .vibrance, .temperature, .tint, .negative]
             case .advanced: return [.border, .mist, .halation, .diffusion, .shadowGrain, .sharpness]
             }
         }
@@ -16,7 +16,7 @@ public struct RecipeTransfer: Sendable, Equatable {
 
     public enum Field: String, CaseIterable, Hashable, Sendable, Identifiable {
         case exposure, highlights, shadows, contrast, blackPoint, whitePoint, profile
-        case strength, temperature, tint, vibrance
+        case negative, temperature, tint, vibrance
         case border, mist, halation, diffusion, shadowGrain, sharpness
         public var id: String { rawValue }
     }
@@ -52,7 +52,7 @@ public struct RecipeTransfer: Sendable, Equatable {
             case .blackPoint: result.blackPoint = source.blackPoint
             case .whitePoint: result.whitePoint = source.whitePoint
             case .profile: break
-            case .strength: result.strength = source.strength
+            case .negative: result.negativeExposure = source.negativeExposure
             case .temperature: result.temperature = source.temperature
             case .tint: result.tint = source.tint
             case .vibrance: result.vibrance = source.vibrance
@@ -103,6 +103,7 @@ public enum BatchOperation: Sendable {
             style = .initial(for: camera)
             style.flashFired = shot.recipe.flashFired
             style.rawZoom = shot.recipe.rawZoom
+            style.negativeGeometry = shot.recipe.negativeGeometry
             style.calibration = shot.recipe.calibration
             style.appleProRAW = shot.recipe.appleProRAW ?? shot.isMax
             style.rawDevelopment = true

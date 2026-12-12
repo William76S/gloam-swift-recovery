@@ -84,7 +84,9 @@ extension FilmRenderer {
         return type.conforms(to: .rawImage)
     }
 
-    func rawSource(_ raw: CIRAWFilter?, maxSide: Int? = nil, flash: FlashBalance? = nil) throws -> CIImage {
+    func rawSource(
+        _ raw: CIRAWFilter?, maxSide: Int? = nil, flash: FlashBalance? = nil, geometry: NegativeGeometry? = nil
+    ) throws -> CIImage {
         guard let raw else { throw CameraProblem.rawUnavailable }
         let size = raw.nativeSize
         guard size.width > 0, size.height > 0, size.width.isFinite, size.height.isFinite else {
@@ -97,11 +99,14 @@ extension FilmRenderer {
             raw.neutralTemperature = flash.temperature
             raw.neutralTint = flash.tint
         }
+        if let code = geometry?.orientation, let orientation = CGImagePropertyOrientation(rawValue: code) {
+            raw.orientation = orientation
+        }
         raw.isDraftModeEnabled = false
         guard let source = raw.outputImage, !source.extent.isEmpty, !source.extent.isInfinite else {
             throw CameraProblem.rawUnavailable
         }
-        return source
+        return geometry?.apply(to: source, decoded: raw.orientation) ?? source
     }
 
     func rawSource(_ data: Data, flash: FlashBalance? = nil) throws -> CIImage {

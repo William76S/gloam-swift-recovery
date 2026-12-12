@@ -24,6 +24,7 @@ public struct CameraArchive: Sendable {
         let profile = meta["colorProfile"] as? Record ?? [:]
         let settings = param["cameraSettings"] as? Record ?? [:]
         let inputs = meta["runtimeInputs"] as? Record ?? [:]
+        let pipeline = ArchiveEffects(root: root, meta: meta, inputs: inputs)
         func parse(_ value: Any?) -> String? {
             guard let text = value as? String, !text.isEmpty else { return nil }
             return Self.normalize(text)
@@ -49,7 +50,7 @@ public struct CameraArchive: Sendable {
             param["selectedCubeFileName"], param["cubeFileName"], param["name"],
         ]
         var style = Recipe.initial(for: body)
-        if root["metadata"] == nil && root["pipelineKitEffectsMeta"] == nil && root["filmParam"] != nil {
+        if pipeline.legacy {
             style.opticalModel = .legacy
             style.processingRevision = nil
             style.contrast = 1
@@ -81,7 +82,8 @@ public struct CameraArchive: Sendable {
         if let amount = number(meta["mergeFactor"] ?? inputs["mergeFactor"]), (0...1).contains(amount) {
             style.strength = amount
         }
-        if let zoom = number(meta["zoomCoefficient"] ?? inputs["zoomCoefficient"]), (1...12).contains(zoom) {
+        if let zoom = number(meta["zoomCoefficient"] ?? inputs["zoomCoefficient"]) {
+            guard zoom > 0 else { throw Problem.invalidRecord }
             style.rawZoom = zoom
         }
         if let ratio = number(param["cameraWHRatio"] ?? settings["cameraWHRatio"]), ratio > 0 {
@@ -92,7 +94,7 @@ public struct CameraArchive: Sendable {
         }
         let extras = meta["captureExtras"] as? Record ?? [:]
         if let border = (meta["borderInstanceParams"] ?? extras["borderInstanceParams"]) as? Record,
-            let id = border["borderName"] as? String,
+            let id = (border["borderName"] ?? border["borderType"]) as? String,
             body.frames.contains(id)
         {
             style.border = true; style.borderID = id
@@ -154,17 +156,26 @@ public struct CameraArchive: Sendable {
             style.redShift = shift("currWBOffset")
             style.blueShift = shift("currTintOffset")
         }
-        let mode = parse(inputs["captureMode"] ?? meta["captureMode"])
+        let mode = parse(pipeline.mode ?? meta["captureMode"])
         isMax = (settings["isMax"] as? Bool) == true || mode == "max" || mode == "appleproraw"
         style.appleProRAW = isMax || meta["legacyIsProRAW"] as? Bool == true
         favorite = (meta["isFavorite"] as? Bool) == true || root["isFavorite"] as? Bool == true
-        front = meta["isUsingFrontCamera"] as? Bool
-        mirror = meta["mirrorFrontCamera"] as? Bool
-        date = Self.date(meta["createdAt"] ?? root["createdAt"] ?? meta["timestamp"])
+        front = ArchiveEffects.flag(meta["isUsingFrontCamera"] ?? extras["isUsingFrontCamera"])
+        mirror = ArchiveEffects.flag(meta["mirrorFrontCamera"] ?? extras["mirrorFrontCamera"])
+        let stampInputs = inputs["datePrint"] as? Record
+        date = Self.date(meta["createdAt"] ?? root["createdAt"] ?? meta["timestamp"] ?? stampInputs?["captureDate"])
+        try pipeline.apply(to: &style, meta: meta, front: front, mirror: mirror)
         recipe = style
     }
 
-    private static func dateBox(_ value: Any) -> CGRect? {
+    static func dateBox(_ value: Any) -> CGRect? {
+        if let map = value as? Record, let x = ArchiveEffects.number(map["minX"]),
+            let y = ArchiveEffects.number(map["minY"]),
+            let endX = ArchiveEffects.number(map["maxX"]), let endY = ArchiveEffects.number(map["maxY"]), endX > x,
+            endY > y
+        {
+            return CGRect(x: x, y: y, width: endX - x, height: endY - y)
+        }
         if let map = value as? Record, let x = map["x"] as? Double, let y = map["y"] as? Double,
             let w = map["width"] as? Double, let h = map["height"] as? Double
         {
@@ -186,7 +197,7 @@ public struct CameraArchive: Sendable {
     private static let namesByFilm: [String: Set<String>] = {
         let aliases: [String: [String]] = [
             "CCD2008.R51": ["std", "ccd2008std", "ccd2008r51"], "CCD2008.IP5": ["ip5"],
-            "T3.5207E": ["t3k5207v3", "k5207", "T3_5207S2"], "T3.5219E": ["t3k5219", "k5219"],
+            "T3.5207E": ["t3k5207v3", "k5207", "T3_5207S2"], "T3.5219E": ["t3k5219", "k5219", "T3_5219"],
             "T3.400TX": ["tx400", "t3tx400v2", "T3_TX400"],
             "T3.5205E": ["t3k52052"], "T3.8552E": ["t38552", "T3FUJI8552"],
             "T3.EK100L": ["t3ek100v2", "T3_EK100", "T3_EK100LV3"],
@@ -349,7 +360,8 @@ extension PhotoRoll {
         if kind == .movie { details = try await MovieDetails.read(primary, range: .sdr) } else { details = nil }
         let shot = Shot(
             id: id, date: date, recipe: style, kind: kind, hasOriginal: source != nil, hasRaw: raw != nil,
-            metadata: tags, isMax: legacy.isMax, imported: true, heic: heic, legacyCapture: true,
+            metadata: tags, isMax: legacy.isMax, imported: true, heic: heic,
+            legacyCapture: style.opticalModel == .legacy,
             movieDetails: details, hasSourceMovie: kind == .movie && files["source.mov"] != nil)
         try Task.checkCancellation()
         let imported = try store(shot, previewImage: preview) { staging in

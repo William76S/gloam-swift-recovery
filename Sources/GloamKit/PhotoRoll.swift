@@ -202,13 +202,14 @@ public actor PhotoRoll {
         let useRaw = source.hasRaw && (!source.hasOriginal || recipe.rawDevelopment == true)
         recipe.flashFired = source.recipe.flashFired
         recipe.rawZoom = source.recipe.rawZoom
+        recipe.negativeGeometry = source.recipe.negativeGeometry
         recipe.halfFramePair = source.recipe.halfFramePair
         recipe.rawDevelopment = useRaw
         recipe.appleProRAW = source.recipe.appleProRAW ?? source.isMax
         recipe.calibration = source.recipe.calibration
         let base = editSource(source, recipe: recipe)
         let renderer = FilmRenderer.shared
-        let frame = try renderer.developSource(base, flash: recipe.flashBalance)
+        let frame = try renderer.developSource(base, flash: recipe.flashBalance, geometry: recipe.negativeGeometry)
         try Task.checkCancellation()
         let rendered = try renderer.process(frame, recipe: recipe, date: source.date)
         let result = try renderer.jpeg(
@@ -218,7 +219,9 @@ public actor PhotoRoll {
         let shot = Shot(
             id: source.id, date: source.date, recipe: recipe, kind: .photo, hasOriginal: source.hasOriginal,
             hasRaw: source.hasRaw, metadata: source.metadata, isMax: source.isMax, revision: UUID(),
-            imported: source.imported, heic: source.heic, legacyCapture: source.legacyCapture)
+            imported: source.imported, heic: source.heic,
+            legacyCapture: recipe.opticalModel == .pipeline && source.legacyCapture == true
+                ? false : source.legacyCapture)
         let next = renderFolder(shot)
         try fm.createDirectory(at: next, withIntermediateDirectories: false)
         do {
@@ -227,6 +230,7 @@ public actor PhotoRoll {
             let small = rendered.transformed(by: .init(scaleX: scale, y: scale))
             try renderer.jpeg(small, quality: 0.82).write(to: preview(shot))
             try Task.checkCancellation()
+            try verifyCurrent(source)
             try JSONEncoder().encode(shot).write(
                 to: folder(shot).appendingPathComponent("Shot.json"), options: .atomic)
         } catch {

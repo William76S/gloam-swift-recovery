@@ -47,10 +47,17 @@ struct PhotoEditor: View {
     @AppStorage("Gloam.suppressEditorSwitchNotice") private var skipWarning = false
     private let start: Recipe
 
-    init(model: CameraStore, shot: Shot) {
+    private let isUpgrade: Bool
+    init(model: CameraStore, shot: Shot, draft: PhotoUpgradeDraft? = nil) {
         self.model = model
         self.shot = shot
-        let initial = Recipe.editing(shot)
+        let prepared = draft?.source == shot ? draft : nil
+        self.isUpgrade = prepared != nil
+        if let prepared {
+            _buffer = State(initialValue: prepared.preview)
+            _rendered = State(initialValue: prepared.image)
+        }
+        let initial = prepared?.recipe ?? Recipe.editing(shot)
         start = initial
         _recipe = State(initialValue: initial)
         _history = State(initialValue: EditHistory(initial))
@@ -266,6 +273,7 @@ struct PhotoEditor: View {
             recipe = .initial(for: item)
             recipe.flashFired = start.flashFired
             recipe.rawZoom = start.rawZoom
+            recipe.negativeGeometry = start.negativeGeometry
             recipe.calibration = start.calibration
             recipe.appleProRAW = start.appleProRAW ?? shot.isMax
             recipe.rawDevelopment = shot.hasRaw
@@ -300,7 +308,7 @@ struct PhotoEditor: View {
     }
     private func save() {
         guard !busy else { return }
-        if recipe == start { dismiss(); return }
+        if recipe == start && !isUpgrade { dismiss(); return }
         let style = recipe
         busy = true
         Task {

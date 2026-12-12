@@ -88,6 +88,7 @@ public enum DevelopControl: String, Identifiable, CaseIterable, Sendable {
 public actor EditPreview {
     private var cachedURL: URL?
     private var cachedFlash: FlashBalance?
+    private var cachedGeometry: NegativeGeometry?
     private var original: CIImage?
     private let renderer = FilmRenderer.shared
     public init() {}
@@ -97,10 +98,12 @@ public actor EditPreview {
         try Task.checkCancellation()
         let source: CIImage
         let flash = compare ? nil : recipe.flashBalance
-        if let cached = original, cachedURL == url, cachedFlash == flash {
+        if let cached = original, cachedURL == url, cachedFlash == flash, cachedGeometry == recipe.negativeGeometry
+        {
             source = cached
         } else {
-            let decoded = try renderer.developSource(url, maxSide: 1800, flash: flash)
+            let decoded = try renderer.developSource(
+                url, maxSide: 1800, flash: flash, geometry: recipe.negativeGeometry)
             // Materialize the decoded RAW once, without quantizing the picture to an 8-bit JPEG.
             if url.pathExtension.lowercased() == "dng",
                 let pixels = renderer.context.createCGImage(
@@ -111,7 +114,7 @@ public actor EditPreview {
             } else {
                 source = decoded
             }
-            original = source; cachedURL = url; cachedFlash = flash
+            original = source; cachedURL = url; cachedFlash = flash; cachedGeometry = recipe.negativeGeometry
         }
         try Task.checkCancellation()
         if compare {

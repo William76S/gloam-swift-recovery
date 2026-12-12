@@ -517,8 +517,26 @@ struct DetailView: View {
     @State private var sharing = AlbumShareState()
     @State private var editing = false
     @State private var upgradeNotice = false
+    @State private var upgradeRequest: Shot?
+    @State private var upgradeDraft: PhotoUpgradeDraft?
     private func openEditor() {
-        if shot.legacyCapture == true && shot.revision == nil { upgradeNotice = true } else { editing = true }
+        guard upgradeRequest == nil else { return }
+        upgradeDraft = nil
+        if shot.needsEffectUpgrade { upgradeNotice = true } else { editing = true }
+    }
+    private func prepareUpgrade(_ source: Shot) async {
+        do {
+            let draft = try await model.roll.prepareEffectUpgrade(source)
+            try Task.checkCancellation()
+            guard upgradeRequest == source, shot == source, model.shots.contains(source) else { return }
+            upgradeDraft = draft
+            editing = true
+        } catch is CancellationError {
+            return
+        } catch {
+            guard !Task.isCancelled, upgradeRequest == source, shot.id == source.id else { return }
+            model.show((error as? PhotoUpgradeError ?? .generation).localizedDescription)
+        }
     }
     private var header: some View {
         ZStack {
@@ -638,6 +656,25 @@ struct DetailView: View {
                 }
             }
         }.background(.black).preferredColorScheme(.dark).foregroundStyle(.white).buttonStyle(.plain)
+            .disabled(upgradeRequest != nil)
+            .overlay {
+                if upgradeRequest != nil {
+                    Color.black.opacity(0.35).ignoresSafeArea()
+                    ProgressView(label("legacy-upgrade.processing", "Updating Photo"))
+                        .padding(20).background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16))
+                        .accessibilityIdentifier("photo.upgrading")
+                }
+            }
+            .task(id: upgradeRequest?.id) {
+                guard let pending = upgradeRequest else { return }
+                await prepareUpgrade(pending)
+                if upgradeRequest == pending { upgradeRequest = nil }
+            }
+            .onChange(of: shot.id) { _ in
+                upgradeRequest = nil; upgradeNotice = false; upgradeDraft = nil
+            }
+            .onChange(of: editing) { open in if !open { upgradeDraft = nil } }
+            .onDisappear { upgradeRequest = nil }
             .overlay {
                 if let toast = model.toast { Text(toast).padding(9).background(.ultraThinMaterial, in: Capsule()) }
             }
@@ -648,15 +685,11 @@ struct DetailView: View {
                 label("legacy-upgrade.title", "Update Photo Effects"), isPresented: $upgradeNotice,
                 titleVisibility: .visible
             ) {
-                Button(label("legacy-upgrade.action", "Update")) { editing = true }
+                Button(label("legacy-upgrade.action", "Update")) { upgradeRequest = shot }
+                    .accessibilityIdentifier("photo.upgrade")
                 Button(localized("取消", "Cancel"), role: .cancel) {}
             } message: {
-                Text(
-                    label("legacy-upgrade.confirmation-message", "Update the camera effect to edit this photo.")
-                        + " "
-                        + localized(
-                            "只有点保存后才更新本机副本，原文件夹不变。",
-                            "Only saving replaces this app’s copy. The source folder is untouched."))
+                Text(label("legacy-upgrade.confirmation-message", "Update the camera effect to edit this photo."))
             }
             .sheet(isPresented: $showingDetails) { ShotDetails(shot: shot) }
             .sheet(isPresented: $exportingTIFF) { OriginalExport(roll: model.roll, shot: shot) }
@@ -677,7 +710,9 @@ struct DetailView: View {
                 }
                 Button(localized("取消", "Cancel"), role: .cancel) {}
             }
-            .navigationDestination(isPresented: $editing) { PhotoEditor(model: model, shot: shot) }
+            .navigationDestination(isPresented: $editing) {
+                PhotoEditor(model: model, shot: upgradeDraft?.source ?? shot, draft: upgradeDraft)
+            }
             .albumDestination(shot.id, in: transitions)
             .confirmationDialog(
                 CountMessage.delete.string(1), isPresented: $deleting, titleVisibility: .visible

@@ -8,7 +8,6 @@ private extension RecipeTransfer.Field {
         switch self {
         case .profile: return label("editor.parameter.color-profile", "Color Profile")
         case .border: return label("editor.parameter.border", "Border")
-        case .strength: return DevelopControl.intensity.title
         default: return DevelopControl(rawValue: rawValue)?.title ?? rawValue
         }
     }

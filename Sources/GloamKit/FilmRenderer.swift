@@ -201,9 +201,11 @@ public final class FilmRenderer: @unchecked Sendable {
         return image.cropped(to: area)
     }
 
-    public func developSource(_ url: URL, maxSide: Int? = nil, flash: FlashBalance? = nil) throws -> CIImage {
+    public func developSource(
+        _ url: URL, maxSide: Int? = nil, flash: FlashBalance? = nil, geometry: NegativeGeometry? = nil
+    ) throws -> CIImage {
         if url.pathExtension.lowercased() == "dng" {
-            return try rawSource(CIRAWFilter(imageURL: url), maxSide: maxSide, flash: flash)
+            return try rawSource(CIRAWFilter(imageURL: url), maxSide: maxSide, flash: flash, geometry: geometry)
         }
         return try decode(Data(contentsOf: url, options: .mappedIfSafe), maxSide: maxSide)
     }
