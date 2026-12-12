@@ -149,7 +149,16 @@ struct ArchiveEffects {
         {
             style.shadowGrain = 0
         }
+        if let halo = Self.layer("halation", in: special) {
+            if halo.isEmpty {
+                style.halation = 0
+            } else if let stored = FilmHalation(archive: halo) {
+                style.halation = stored.gradeLevel
+                style.savedHalation = stored
+            }
+        }
         if let hdf = Self.layer("hdf", in: special) {
+            style.savedDiffusion = HighlightDiffusion(archive: hdf)
             if let value = TextureGrades.diffusion.read(hdf["amount"]) {
                 style.diffusion = value
             } else if hdf.isEmpty {
@@ -167,8 +176,16 @@ struct ArchiveEffects {
                     ?? style.mist
             }
         }
-        if let beta = Self.layer("halationBeta", in: special), let n = TextureGrades.halation.read(beta["amount"]) {
-            style.halation = n
+        if let beta = Self.layer("halationBeta", in: special) {
+            if let full = EdgeHalation(archive: beta) {
+                style.savedEdgeHalation = full
+            } else if style.filmID == "G1.250D",
+                let amount = beta.isEmpty ? 0 : TextureGrades.halation.read(beta["amount"])
+            {
+                var layer = EdgeHalation.g1
+                layer.amount = amount
+                style.savedEdgeHalation = layer
+            }
         }
         let dateInput = inputs["datePrint"] as? Row ?? [:]
         let stamp = Self.layer("datePrint", in: borders)

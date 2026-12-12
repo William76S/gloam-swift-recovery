@@ -124,9 +124,24 @@ public final class FilmRenderer: @unchecked Sendable {
                     "inputTargetNeutral": CIVector(x: 6500 + r.temperature * 2500, y: r.tint * 95),
                 ])
         }
+        if r.usesRecoveredLight, let grade = r.diffusion, grade > 0 {
+            image = (r.savedDiffusion ?? .grd).apply(to: image, amount: grade)
+        }
         let developed = image
         if let stops = r.negativeExposure, stops != 0, r.strength > 0 {
             image = image.applyingFilter("CIExposureAdjust", parameters: ["inputEV": stops])
+        }
+        if r.usesRecoveredLight && r.strength > 0 {
+            if let effect = r.savedHalation {
+                image = effect.apply(to: image)
+            } else if let grade = r.halation {
+                if let effect = FilmHalation.grade(grade) { image = effect.apply(to: image) }
+            } else if let effect = FilmHalation.stock(r.filmID) {
+                image = effect.apply(to: image)
+            }
+            if let edge = r.savedEdgeHalation ?? (r.filmID == "G1.250D" ? EdgeHalation.g1 : nil) {
+                image = edge.apply(to: image)
+            }
         }
         if r.strength > 0 {
             let table = try stockTable(f)

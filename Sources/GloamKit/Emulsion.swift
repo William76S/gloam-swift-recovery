@@ -149,7 +149,7 @@ extension FilmRenderer {
         let area = image.extent
         let side = min(area.width, area.height)
         let tag = style.camera.id
-        if style.halation ?? 0 > 0 || style.diffusion ?? 0 > 0 {
+        if !style.usesRecoveredLight && ((style.halation ?? 0) > 0 || (style.diffusion ?? 0) > 0) {
             let halo = style.halation ?? 0
             let glow = style.diffusion ?? 0
             let luma = CIVector(x: 0.2126, y: 0.7152, z: 0.0722, w: 0)

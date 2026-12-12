@@ -58,8 +58,13 @@ public struct RecipeTransfer: Sendable, Equatable {
             case .vibrance: result.vibrance = source.vibrance
             case .border: result.border = source.border; result.borderID = source.borderID
             case .mist: result.mist = source.mist; result.mistQuality = source.mistQuality
-            case .halation: result.halation = source.halation
-            case .diffusion: result.diffusion = source.diffusion
+            case .halation:
+                result.halation = source.halation
+                result.savedHalation = source.savedHalation
+                result.savedEdgeHalation = source.savedEdgeHalation
+            case .diffusion:
+                result.diffusion = source.diffusion
+                result.savedDiffusion = source.savedDiffusion
             case .shadowGrain: result.shadowGrain = source.shadowGrain
             case .sharpness: result.sharpness = source.sharpness / source.maximumSharpness * target.maximumSharpness
             }

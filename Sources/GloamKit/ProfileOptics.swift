@@ -154,9 +154,11 @@ extension Recipe {
             opticalModel = .pipeline
             sharpness = sharpness == 0 ? optics?.sharpen?.amount ?? 0 : min(1, sharpness / 1.5)
         }
-        guard opticalModel == .pipeline, processingRevision == nil else { return }
-        processingRevision = 2
-        if contrast == 1 { contrast = defaultContrast }
+        guard opticalModel == .pipeline else { return }
+        let initial = processingRevision == nil
+        guard initial || processingRevision == 2 else { return }
+        processingRevision = 3
+        if initial && contrast == 1 { contrast = defaultContrast }
     }
 }
 

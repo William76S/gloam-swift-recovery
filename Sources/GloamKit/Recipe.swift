@@ -30,6 +30,9 @@ public struct Recipe: Codable, Equatable, Sendable {
     public var filmID: String {
         didSet {
             guard oldValue != filmID, let opticalModel else { return }
+            savedHalation = nil
+            savedDiffusion = nil
+            savedEdgeHalation = nil
             let previous = ProfileOptics.profile(oldValue, model: opticalModel).sharpen?.amount ?? 0
             if sharpness == previous { sharpness = optics?.sharpen?.amount ?? 0 }
         }
@@ -54,8 +57,14 @@ public struct Recipe: Codable, Equatable, Sendable {
     public var dateID: String?
     public var dateYear: Int?
     public var imprintLayout: ImprintLayout?
-    public var halation: Double?
+    public var halation: Double? {
+        didSet { if oldValue != halation { savedHalation = nil } }
+    }
     public var diffusion: Double?
+    var savedHalation: FilmHalation?
+    var savedEdgeHalation: EdgeHalation?
+    var savedDiffusion: HighlightDiffusion?
+    var usesRecoveredLight: Bool { opticalModel == .pipeline && processingRevision == 3 }
     public var useCCDNoise: Bool?
     public var retroVideo: Bool?
     public var redShift: Int?

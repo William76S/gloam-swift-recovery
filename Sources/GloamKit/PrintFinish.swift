@@ -146,6 +146,9 @@ extension FilmRenderer {
                     "120A/TOP/120A_BOTTOM_MARK_P400_\(mark).png",
                     CGRect(x: bw, y: (bw - height) / 2, width: rect.width - 2 * bw, height: height), light: true)
             }
+            if style.usesRecoveredLight {
+                result = FilmSignal.printHalation(result, opening: inner)
+            }
         case "M72_Border_B", "M72_Border_B_EDGE":
             let hasEdge = id.hasSuffix("EDGE")
             let margin = hasEdge ? round(bw * 0.38) : 0
