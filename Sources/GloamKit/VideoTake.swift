@@ -4,6 +4,17 @@ import CoreMedia
 @preconcurrency import AVFoundation
 import VideoToolbox
 
+/// HF20 writes one still marker on the first accepted frame in [1.5, 3).
+/// Keep the capture timestamp through the encode and metadata pass. Rounding
+/// a frame at 1.499 s up to an index at 1.5 s selects the wrong picture.
+enum LivePhotoTiming {
+    static let seconds: Int64 = 3
+    static let duration = CMTime(value: seconds, timescale: 1)
+    static let photoWindow = 1.5..<duration.seconds
+    // Common time base for 25, 30 and 60 fps, including subframe offsets.
+    static let timescale: CMTimeScale = 60_000
+}
+
 /// Record on the capture clock. A repeated sample never advances the timeline,
 /// and a late sample leaves a gap instead of speeding up the rest of the clip.
 public struct VideoOutputClock: Sendable {
@@ -11,6 +22,7 @@ public struct VideoOutputClock: Sendable {
     public private(set) var origin: CMTime?
     public private(set) var lastIndex: Int64 = -1
     public private(set) var frames = 0
+    private var lastLiveOffset: CMTime?
     public init(fps: Int) { self.fps = max(1, min(120, fps)) }
     public mutating func accept(_ time: CMTime) -> CMTime? {
         guard time.isNumeric, time.seconds.isFinite else { return nil }
@@ -21,6 +33,20 @@ public struct VideoOutputClock: Sendable {
         lastIndex = position.value
         frames += 1
         return first + position
+    }
+    mutating func acceptLive(_ time: CMTime) -> CMTime? {
+        guard time.isNumeric, time.seconds.isFinite else { return nil }
+        let start = origin ?? time
+        let delta = time - start
+        guard delta.isNumeric, delta >= .zero, delta < LivePhotoTiming.duration else { return nil }
+        let offset = CMTimeConvertScale(delta, timescale: LivePhotoTiming.timescale, method: .roundTowardZero)
+        guard offset.isNumeric, lastLiveOffset.map({ offset > $0 }) ?? true else { return nil }
+        let bucket = CMTimeConvertScale(offset, timescale: CMTimeScale(fps), method: .roundHalfAwayFromZero)
+        origin = start
+        lastLiveOffset = offset
+        lastIndex = min(Int64(fps) * LivePhotoTiming.seconds - 1, bucket.value)
+        frames += 1
+        return start + offset
     }
     public var end: CMTime? {
         guard let origin else { return nil }
@@ -35,7 +61,7 @@ public struct VideoTakeSettings: Sendable {
     public let audio: Bool
     public let keepSource: Bool
     public let live: Bool
-    public static let liveDuration: Double = 3
+    public static let liveDuration: Double = LivePhotoTiming.duration.seconds
     public let date: Date
     public let front: Bool
     public let mirrored: Bool
@@ -80,15 +106,17 @@ public final class CapturedMovie: Sendable {
     public let droppedFrames: Int
     public let sourceFailed: Bool
     public let liveFrame: VideoStill?
+    private let liveCompleted: Bool
     fileprivate init(
         files: CaptureFiles, processed: URL, source: URL?, settings: VideoTakeSettings, clock: VideoOutputClock,
-        frame: VideoStill?
+        frame: VideoStill?, liveCompleted: Bool
     ) {
         self.files = files; self.processed = processed; self.source = source; self.settings = settings
         frameCount = clock.frames
         droppedFrames = max(0, Int(clock.lastIndex) + 1 - clock.frames)
         sourceFailed = settings.keepSource && !settings.live && source == nil
         liveFrame = frame
+        self.liveCompleted = liveCompleted
     }
     public func save(into roll: PhotoRoll) async throws -> Shot {
         defer { withExtendedLifetime(files) {} }
@@ -101,14 +129,16 @@ public final class CapturedMovie: Sendable {
         details.outputRange = .sdr
         try Task.checkCancellation()
         if settings.live {
-            guard let frame = liveFrame,
-                details.duration >= VideoTakeSettings.liveDuration - 1.0 / Double(settings.fps)
+            guard liveCompleted, let frame = liveFrame, LivePhotoTiming.photoWindow.contains(frame.seconds),
+                abs(details.duration - VideoTakeSettings.liveDuration) < 0.001
             else { throw CameraProblem.cannotRender }
             let id = UUID().uuidString
             let movie = files.folder.appendingPathComponent(id + ".mov")
             defer { try? FileManager.default.removeItem(at: movie) }
-            let marker = CMTime(seconds: frame.seconds, preferredTimescale: CMTimeScale(settings.fps))
-            try await LivePair.tagMovie(processed, output: movie, identifier: id, time: marker, fps: settings.fps)
+            let marker = CMTime(seconds: frame.seconds, preferredTimescale: LivePhotoTiming.timescale)
+            try await LivePair.tagMovie(
+                processed, output: movie, identifier: id, time: marker, fps: settings.fps,
+                fixedDuration: LivePhotoTiming.duration)
             details.pairingIdentifier = id
             details.photoTimeSeconds = frame.seconds
             try Task.checkCancellation()
@@ -182,7 +212,8 @@ private final class MovieStream {
         }
         video = AVAssetWriterInput(mediaType: .video, outputSettings: options, sourceFormatHint: hint)
         video.expectsMediaDataInRealTime = true
-        video.mediaTimeScale = CMTimeScale(settings.fps * 100)
+        video.mediaTimeScale = settings.live ? LivePhotoTiming.timescale : CMTimeScale(settings.fps * 100)
+        if settings.live { writer.movieTimeScale = LivePhotoTiming.timescale }
         let attributes: [String: Any] = [
             kCVPixelBufferPixelFormatTypeKey as String: raw ? format : kCVPixelFormatType_32BGRA,
             kCVPixelBufferWidthKey as String: width, kCVPixelBufferHeightKey as String: height,
@@ -257,8 +288,10 @@ public final class VideoTake {
     private var finished = false
     private var muted = false
     private var frame: VideoStill?
+    private var passedLiveEnd = false
     public var liveProgress: Double? {
         guard settings.live, let origin = clock.origin, let end = clock.end else { return nil }
+        if passedLiveEnd { return 1 }
         return min(1, max(0, (end - origin).seconds / VideoTakeSettings.liveDuration))
     }
     private var sourceSize: CGSize = .zero
@@ -273,8 +306,14 @@ public final class VideoTake {
         throws -> Bool
     {
         guard !finished, liveProgress != 1 else { return false }
+        if settings.live, let start = clock.origin, time.isNumeric, time - start >= LivePhotoTiming.duration {
+            // A late callback closes the window without adding a frame beyond it.
+            passedLiveEnd = true
+            return false
+        }
         var next = clock
-        guard let stamp = next.accept(time), let origin = next.origin else { return false }
+        let accepted = settings.live ? next.acceptLive(time) : next.accept(time)
+        guard let stamp = accepted, let origin = next.origin else { return false }
         let size = CGSize(width: CVPixelBufferGetWidth(buffer), height: CVPixelBufferGetHeight(buffer))
         if primary == nil {
             let sink = try MovieStream(
@@ -306,10 +345,12 @@ public final class VideoTake {
         let target = try sink.draw(image, time: stamp, renderer: renderer)
         let display = CIImage(cvPixelBuffer: target)
         preview?(display)
+        // Keep the first still as a fallback only. It cannot be used as
+        // the timed marker if no eligible frame arrived in the second half.
         if settings.live
             && (frame == nil
-                || (seconds >= VideoTakeSettings.liveDuration / 2
-                    && (frame?.seconds ?? seconds) < VideoTakeSettings.liveDuration / 2))
+                || (LivePhotoTiming.photoWindow.contains(seconds)
+                    && (frame?.seconds ?? 0) < LivePhotoTiming.photoWindow.lowerBound))
         {
             frame = try VideoStill(source: source, processed: display, seconds: seconds, settings: settings)
         }
@@ -329,6 +370,7 @@ public final class VideoTake {
         guard !finished, !muted, let origin = clock.origin, CMSampleBufferDataIsReady(buffer) else { return }
         let time = CMSampleBufferGetPresentationTimeStamp(buffer)
         guard time.isNumeric, time >= origin else { return }
+        if settings.live && time - origin >= LivePhotoTiming.duration { return }
         try primary?.sound(buffer)
         do { try original?.sound(buffer) } catch { original?.cancel(); original = nil }
     }
@@ -342,7 +384,11 @@ public final class VideoTake {
         finished = true; primary?.cancel(); original?.cancel()
     }
     public func finish() async throws -> CapturedMovie {
-        guard !finished, let sink = primary, let end = clock.end else { throw CameraProblem.cannotRender }
+        guard !finished, let sink = primary, let last = clock.end, let start = clock.origin else {
+            throw CameraProblem.cannotRender
+        }
+        let complete = liveProgress == 1
+        let end = complete ? start + LivePhotoTiming.duration : last
         finished = true
         try sink.seal(end: end)
         if let clean = original {
@@ -358,6 +404,6 @@ public final class VideoTake {
         }
         return CapturedMovie(
             files: files, processed: sink.writer.outputURL, source: original?.writer.outputURL, settings: settings,
-            clock: clock, frame: frame)
+            clock: clock, frame: frame, liveCompleted: complete)
     }
 }

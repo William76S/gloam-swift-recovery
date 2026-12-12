@@ -704,7 +704,12 @@ extension CameraSessionManager: AVCaptureVideoDataOutputSampleBufferDelegate,
                 do {
                     let accepted = try take.video(
                         pixel, time: time, preview: due ? { [self] frame in showPreview(frame) } : nil)
-                    guard accepted else { return }
+                    guard accepted else {
+                        if take.liveProgress == 1 {
+                            control.async { [self] in if recordingID == id { endTake() } }
+                        }
+                        return
+                    }
                     if !wasStarted {
                         let isMovie = take.liveProgress == nil
                         control.async { [self] in

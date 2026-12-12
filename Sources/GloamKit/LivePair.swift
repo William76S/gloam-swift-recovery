@@ -38,12 +38,16 @@ public enum LivePair {
         CGImageDestinationAddImage(destination, image, details as CFDictionary)
         guard CGImageDestinationFinalize(destination) else { throw CameraProblem.failedToSave }
     }
-    static func tagMovie(_ source: URL, output: URL, identifier: String, time: CMTime, fps: Int = 30) async throws {
+    static func tagMovie(
+        _ source: URL, output: URL, identifier: String, time: CMTime, fps: Int = 30,
+        fixedDuration: CMTime? = nil
+    ) async throws {
         let asset = AVURLAsset(url: source)
         let duration = try await asset.load(.duration).seconds
         guard duration.isFinite, duration > 0 else { throw CameraProblem.cannotDecode }
         let reader = try AVAssetReader(asset: asset)
         let writer = try AVAssetWriter(outputURL: output, fileType: .mov)
+        if fixedDuration != nil { writer.movieTimeScale = LivePhotoTiming.timescale }
         let content = AVMutableMetadataItem()
         content.identifier = .quickTimeMetadataContentIdentifier
         content.value = identifier as NSString
@@ -58,7 +62,10 @@ public enum LivePair {
             let format = try await track.load(.formatDescriptions).first
             let samples = AVAssetReaderTrackOutput(track: track, outputSettings: nil)
             let mux = AVAssetWriterInput(mediaType: type, outputSettings: nil, sourceFormatHint: format)
-            if type == .video { mux.transform = try await track.load(.preferredTransform) }
+            if type == .video {
+                mux.transform = try await track.load(.preferredTransform)
+                if fixedDuration != nil { mux.mediaTimeScale = LivePhotoTiming.timescale }
+            }
             guard reader.canAdd(samples), writer.canAdd(mux) else { throw CameraProblem.cannotRender }
             reader.add(samples); writer.add(mux); streams.append((samples, mux))
         }
@@ -74,6 +81,7 @@ public enum LivePair {
                 metadataSpecifications: [description] as CFArray, formatDescriptionOut: &hint) == 0
         else { throw CameraProblem.cannotRender }
         let markers = AVAssetWriterInput(mediaType: .metadata, outputSettings: nil, sourceFormatHint: hint)
+        if fixedDuration != nil { markers.mediaTimeScale = LivePhotoTiming.timescale }
         let adaptor = AVAssetWriterInputMetadataAdaptor(assetWriterInput: markers)
         guard writer.canAdd(markers) else { throw CameraProblem.cannotRender }
         writer.add(markers)
@@ -91,10 +99,16 @@ public enum LivePair {
         item.value = NSNumber(value: Int8(0))
         item.dataType = kCMMetadataBaseDataType_SInt8 as String
         let rate = CMTimeScale(min(120, max(1, fps)))
-        let seconds = min(
-            max(0, duration - 1.0 / Double(rate)), max(0, time.seconds.isFinite ? time.seconds : duration / 2))
-        let range = CMTimeRange(
-            start: CMTime(seconds: seconds, preferredTimescale: 600), duration: CMTime(value: 1, timescale: rate))
+        let frame = CMTime(value: 1, timescale: rate)
+        let range: CMTimeRange
+        if let end = fixedDuration {
+            guard time.isNumeric, time >= .zero, time < end else { throw CameraProblem.cannotRender }
+            range = CMTimeRange(start: time, duration: min(frame, end - time))
+        } else {
+            let seconds = min(
+                max(0, duration - frame.seconds), max(0, time.seconds.isFinite ? time.seconds : duration / 2))
+            range = CMTimeRange(start: CMTime(seconds: seconds, preferredTimescale: 600), duration: frame)
+        }
         guard adaptor.append(AVTimedMetadataGroup(items: [item], timeRange: range)) else {
             throw CameraProblem.failedToSave
         }
@@ -124,6 +138,7 @@ public enum LivePair {
             }
         }
         guard reader.status == .completed else { throw reader.error ?? CameraProblem.cannotDecode }
+        if let end = fixedDuration { writer.endSession(atSourceTime: end) }
         await writer.finishWriting()
         guard writer.status == .completed else { throw writer.error ?? CameraProblem.failedToSave }
     }
