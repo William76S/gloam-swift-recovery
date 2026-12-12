@@ -278,7 +278,8 @@ extension Recipe {
             rawZoom = old.rawZoom; calibration = old.calibration; rawDevelopment = old.rawDevelopment;
             negativeExposure = old.negativeExposure
             ev = old.ev; temperature = old.temperature; tint = old.tint
-            saturation = old.saturation; contrast = old.contrast; highlights = old.highlights
+            saturation = old.saturation; highlights = old.highlights
+            if old.contrast != old.defaultContrast { contrast = old.contrast }
             shadows = old.shadows; grain = old.grain
             filmID = f.id
             if old.sharpness != (old.optics?.sharpen?.amount ?? 0) {

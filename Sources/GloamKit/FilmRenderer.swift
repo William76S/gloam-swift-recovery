@@ -95,8 +95,12 @@ public final class FilmRenderer: @unchecked Sendable {
     ) throws
         -> CIImage
     {
-        if r.halfFramePair == true { return try developPair(input, style: r, date: date, preview: preview) }
-        return try developFrame(input, recipe: r, date: date, preview: preview, time: time, lens: nil)
+        // Scope temporary filter graphs to a frame. A batch may render
+        // hundreds of photos without returning to an application run loop.
+        try autoreleasepool {
+            if r.halfFramePair == true { return try developPair(input, style: r, date: date, preview: preview) }
+            return try developFrame(input, recipe: r, date: date, preview: preview, time: time, lens: nil)
+        }
     }
     func developFrame(_ input: CIImage, recipe r: Recipe, date: Date?, preview: Bool, time: Double, lens: CIImage?)
         throws -> CIImage
@@ -128,6 +132,9 @@ public final class FilmRenderer: @unchecked Sendable {
             let table = try stockTable(f)
             if let calibration = r.calibration, calibration != .fifteen {
                 image = apply(try self.calibration(calibration), to: image)
+            }
+            if r.usesSensorResponse, let development = DevelopProfile.lookup(f.id) {
+                image = development.apply(image)
             }
             image = try colorLayer(image, film: f, warmth: r.temperature)
             image = apply(table, to: image)
@@ -221,22 +228,28 @@ public final class FilmRenderer: @unchecked Sendable {
     }
 
     public func cgImage(_ input: CIImage) throws -> CGImage {
-        guard let image = context.createCGImage(input, from: input.extent, format: .RGBA8, colorSpace: rgb) else {
-            throw CameraProblem.cannotRender
+        try autoreleasepool {
+            guard let image = context.createCGImage(input, from: input.extent, format: .RGBA8, colorSpace: rgb)
+            else {
+                throw CameraProblem.cannotRender
+            }
+            return image
         }
-        return image
     }
 
     public func jpeg(_ input: CIImage, quality: Double = 0.94, properties: [CFString: Any] = [:]) throws -> Data {
-        let data = NSMutableData()
-        guard let dest = CGImageDestinationCreateWithData(data, UTType.jpeg.identifier as CFString, 1, nil) else {
-            throw CameraProblem.cannotRender
+        try autoreleasepool {
+            let data = NSMutableData()
+            guard let dest = CGImageDestinationCreateWithData(data, UTType.jpeg.identifier as CFString, 1, nil)
+            else {
+                throw CameraProblem.cannotRender
+            }
+            var options = properties
+            options[kCGImageDestinationLossyCompressionQuality] = quality
+            CGImageDestinationAddImage(dest, try cgImage(input), options as CFDictionary)
+            guard CGImageDestinationFinalize(dest) else { throw CameraProblem.cannotRender }
+            return data as Data
         }
-        var options = properties
-        options[kCGImageDestinationLossyCompressionQuality] = quality
-        CGImageDestinationAddImage(dest, try cgImage(input), options as CFDictionary)
-        guard CGImageDestinationFinalize(dest) else { throw CameraProblem.cannotRender }
-        return data as Data
     }
 
     public func diptych(_ a: CIImage, _ b: CIImage) -> CIImage {

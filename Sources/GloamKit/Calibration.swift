@@ -120,7 +120,9 @@ extension FilmRenderer {
         let name = style.camera.id
         guard style.vignette > 0 else { return image }
         if let preset = style.optics?.lens {
-            return try applyLens(preset, to: image, control: style.vignette, texture: lens)
+            return try applyLens(
+                preset, to: image, control: style.vignette, texture: lens,
+                response: style.usesSensorResponse ? style.filmID : nil)
         }
         guard let response = EdgeResponse.response(for: style.film) else {
             return image.applyingFilter(
@@ -168,7 +170,9 @@ extension FilmRenderer {
 
     /// A scanned lens map describes relative illumination. The radial and
     /// LUT variants instead describe a center and feather in normalized space.
-    private func applyLens(_ lens: LensProfile, to image: CIImage, control: Double, texture: CIImage?) throws
+    private func applyLens(
+        _ lens: LensProfile, to image: CIImage, control: Double, texture: CIImage?, response: String?
+    ) throws
         -> CIImage
     {
         let area = image.extent
@@ -184,6 +188,16 @@ extension FilmRenderer {
                 throw CameraProblem.missingResource
             }
             let oriented = area.width < area.height ? scan.oriented(.right) : scan
+            if response != nil {
+                let light = stretch(oriented, to: area).applyingFilter("CILinearToSRGBToneCurve")
+                func applyScan(_ input: CIImage, _ amount: Double) -> CIImage {
+                    let mixed = light.applyingFilter(
+                        "CISoftLightBlendMode", parameters: [kCIInputBackgroundImageKey: input])
+                    return blend(mixed, over: input, amount: amount)
+                }
+                let first = applyScan(image, min(1, gain))
+                return gain > 1 ? applyScan(first, min(1, gain - 1)) : first
+            }
             let peak: CGFloat = file == "01_GR4_Vignette.png" ? 128.0 / 255 : 138.0 / 255
             let channel = CIVector(x: -0.2126 / peak, y: -0.7152 / peak, z: -0.0722 / peak, w: 0)
             mask = stretch(oriented, to: area).applyingFilter("CILinearToSRGBToneCurve").applyingFilter(
@@ -211,6 +225,8 @@ extension FilmRenderer {
                 edge = apply(try vignetteTable(table), to: image)
                 opacity =
                     control <= 0.18 ? gain : lens.strength + (1 - lens.strength) * min(1, (control - 0.18) / 0.82)
+            } else if let response {
+                return lensFalloff(image, mask: mask, gain: gain, profile: response)
             } else {
                 edge = image.applyingFilter("CIExposureAdjust", parameters: [kCIInputEVKey: -gain])
             }

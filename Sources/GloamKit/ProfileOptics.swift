@@ -148,9 +148,13 @@ extension Recipe {
     var optics: ProfileOptics? { opticalModel.map { ProfileOptics.profile(filmID, model: $0) } }
     public var maximumSharpness: Double { opticalModel == nil ? 1.5 : 1 }
     public mutating func adoptCaptureOptics() {
-        guard opticalModel == nil else { return }
-        opticalModel = .pipeline
-        sharpness = sharpness == 0 ? optics?.sharpen?.amount ?? 0 : min(1, sharpness / 1.5)
+        if opticalModel == nil {
+            opticalModel = .pipeline
+            sharpness = sharpness == 0 ? optics?.sharpen?.amount ?? 0 : min(1, sharpness / 1.5)
+        }
+        guard opticalModel == .pipeline, processingRevision == nil else { return }
+        processingRevision = 2
+        if contrast == 1 { contrast = defaultContrast }
     }
 }
 

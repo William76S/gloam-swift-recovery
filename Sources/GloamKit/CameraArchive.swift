@@ -51,6 +51,8 @@ public struct CameraArchive: Sendable {
         var style = Recipe.initial(for: body)
         if root["metadata"] == nil && root["pipelineKitEffectsMeta"] == nil && root["filmParam"] != nil {
             style.opticalModel = .legacy
+            style.processingRevision = nil
+            style.contrast = 1
             style.sharpness = 0
         }
         let keys = codes.compactMap { value -> String? in

@@ -25,6 +25,8 @@ public enum Crop: String, Codable, CaseIterable, Sendable {
 
 public struct Recipe: Codable, Equatable, Sendable {
     public var opticalModel: OpticalModel?
+    /// Absent on previously saved photos. Only the capture preferences migrate.
+    public var processingRevision: Int?
     public var filmID: String {
         didSet {
             guard oldValue != filmID, let opticalModel else { return }

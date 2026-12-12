@@ -42,56 +42,20 @@ extension FilmRenderer {
                 "CIGaussianBlur", parameters: [kCIInputRadiusKey: radius / factor])
             return out.transformed(by: .init(scaleX: factor, y: factor)).cropped(to: extent)
         }
-        func luma(_ input: CIImage) -> CIImage {
-            let weights = CIVector(x: 0.2126, y: 0.7152, z: 0.0722, w: 0)
-            return input.applyingFilter(
-                "CIColorMatrix",
-                parameters: [
-                    "inputRVector": weights, "inputGVector": weights, "inputBVector": weights,
-                ])
-        }
-        func scaled(_ input: CIImage, _ gain: Double, bias: Double = 0) -> CIImage {
-            input.applyingFilter(
-                "CIColorMatrix",
-                parameters: [
-                    "inputRVector": CIVector(x: gain, y: 0, z: 0, w: 0),
-                    "inputGVector": CIVector(x: 0, y: gain, z: 0, w: 0),
-                    "inputBVector": CIVector(x: 0, y: 0, z: gain, w: 0),
-                    "inputBiasVector": CIVector(x: bias, y: bias, z: bias, w: 0),
-                ])
-        }
-        func smooth(_ input: CIImage, _ lo: Double, _ hi: Double) -> CIImage {
-            let normalized = scaled(input, 1 / (hi - lo), bias: -lo / (hi - lo)).applyingFilter("CIColorClamp")
-            let cubic = CIVector(x: 0, y: 0, z: 3, w: -2)
-            return normalized.applyingFilter(
-                "CIColorPolynomial",
-                parameters: [
-                    "inputRedCoefficients": cubic, "inputGreenCoefficients": cubic, "inputBlueCoefficients": cubic,
-                ])
-        }
-        func multiply(_ a: CIImage, _ b: CIImage) -> CIImage {
-            a.applyingFilter("CIMultiplyCompositing", parameters: [kCIInputBackgroundImageKey: b])
-        }
         func power(_ a: CIImage, _ exponent: Double) -> CIImage {
             a.applyingFilter("CIGammaAdjust", parameters: ["inputPower": exponent])
         }
-        func add(_ a: CIImage, _ b: CIImage) -> CIImage {
-            // Add light, not alpha. Core Image otherwise normalizes RGB by
-            // the accumulated opacity when the next color filter runs.
-            a.applyingFilter("CIAdditionCompositing", parameters: [kCIInputBackgroundImageKey: b])
-                .settingAlphaOne(in: extent)
-        }
-        let y = luma(image).applyingFilter("CIColorClamp")
+        let y = FilmSignal.luma(image).applyingFilter("CIColorClamp")
         let dark = y.applyingFilter("CIColorInvert")
 
         // Preserve local detail selectively where the base is dark.
         let micro = blur(image, max(1.2, diagonal * 0.0025))
         let detail = image.applyingFilter("CIDifferenceBlendMode", parameters: [kCIInputBackgroundImageKey: micro])
             .applyingFilter("CIMaximumComponent")
-        let protected = scaled(
-            multiply(smooth(detail, 0.004, 0.02), power(dark, response.shadowPower)),
+        let protected = FilmSignal.scale(
+            FilmSignal.multiply(FilmSignal.smooth(detail, 0.004, 0.02), power(dark, response.shadowPower)),
             response.shadowProtection)
-        let amount = scaled(protected, -1, bias: response.micro).applyingFilter("CIColorClamp")
+        let amount = FilmSignal.scale(protected, -1, bias: response.micro).applyingFilter("CIColorClamp")
         let softened = micro.applyingFilter(
             "CIBlendWithMask",
             parameters: [
@@ -100,17 +64,20 @@ extension FilmRenderer {
 
         // Only over-threshold light feeds the wide bands. Suppress the
         // narrow halo inside the light source and limit added luminance.
-        let excess = scaled(y, 5, bias: -4).applyingFilter("CIColorClamp")
-        let bright = multiply(image, excess)
-        let outside = power(smooth(y, 0.7, 0.8).applyingFilter("CIColorInvert"), 0.65)
+        let excess = FilmSignal.scale(y, 5, bias: -4).applyingFilter("CIColorClamp")
+        let bright = FilmSignal.multiply(image, excess)
+        let outside = power(FilmSignal.smooth(y, 0.7, 0.8).applyingFilter("CIColorInvert"), 0.65)
         let glow = blur(bright, max(6, diagonal * 0.01), by: reduction)
         let haze = blur(bright, max(14, diagonal * 0.035), by: reduction * 2)
-        let scattered = add(scaled(multiply(glow, outside), response.bloom), scaled(haze, response.veil))
-        let headroom = scaled(dark, 0.4)
-        let relative = scaled(luma(scattered), 1, bias: 0.000001)
+        let scattered = FilmSignal.add(
+            FilmSignal.scale(FilmSignal.multiply(glow, outside), response.bloom),
+            FilmSignal.scale(haze, response.veil))
+        let headroom = FilmSignal.scale(dark, 0.4)
+        let relative = FilmSignal.scale(FilmSignal.luma(scattered), 1, bias: 0.000001)
             .applyingFilter("CIDivideBlendMode", parameters: [kCIInputBackgroundImageKey: headroom])
             .applyingFilter("CIColorClamp")
-        let weight = multiply(power(dark, 0.85), relative)
-        return add(softened, multiply(scattered, weight)).applyingFilter("CIColorClamp").cropped(to: extent)
+        let weight = FilmSignal.multiply(power(dark, 0.85), relative)
+        return FilmSignal.add(softened, FilmSignal.multiply(scattered, weight)).applyingFilter("CIColorClamp")
+            .cropped(to: extent)
     }
 }

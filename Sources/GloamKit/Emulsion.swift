@@ -182,7 +182,9 @@ extension FilmRenderer {
             }
         }
         let retro = tag == "HF20" && style.retroVideo == true
-        if style.strength > 0 && (retro || style.filmID == "CCD2008.R51") {
+        if style.usesSensorResponse, style.strength > 0, let response = SensorResponse.profile(style.filmID) {
+            image = response.render(image, style: style, renderer: self)
+        } else if style.strength > 0 && (retro || style.filmID == "CCD2008.R51") {
             let reduction = retro ? min(1, 540 / side) : min(1, 1760 / side)
             if reduction < 1 {
                 let reduced = image.applyingFilter(
@@ -240,12 +242,14 @@ extension FilmRenderer {
             grain = tile(style.film)
         }
         func overlay(
-            _ source: CIImage, _ texture: CIImage, _ strength: Double, screen: Bool = false, scale: Double = 1
+            _ source: CIImage, _ texture: CIImage, _ strength: Double, screen: Bool = false, scale: Double = 1,
+            weight: CIImage? = nil
         ) -> CIImage {
             let tiled = texture.transformed(by: .init(scaleX: factor * scale, y: factor * scale)).applyingFilter(
                 "CIAffineTile"
             )
             .cropped(to: bounds)
+            if let weight { return grainScan(source, texture: tiled, strength: strength, weight: weight) }
             // The supplied scans are display-referred. Soft light needs its
             // middle gray at 0.5. Dark scans are additive screen layers.
             let light = tiled.applyingFilter("CILinearToSRGBToneCurve")
@@ -258,7 +262,10 @@ extension FilmRenderer {
             let tile =
                 style.film.saturation == 0 && optics != nil
                 ? grain.applyingFilter("CIColorControls", parameters: ["inputSaturation": 0]) : grain
-            base = overlay(base, tile, baseAmount * (optics?.grain?.gain ?? 1), scale: optics?.grain?.scale ?? 1)
+            let weight = style.usesSensorResponse ? Self.grainWeight(film: id) : nil
+            let gain = optics?.grain?.gain ?? 1
+            let intensity = weight == nil ? baseAmount * gain : style.grain * style.strength * gain
+            base = overlay(base, tile, intensity, scale: optics?.grain?.scale ?? 1, weight: weight)
         }
         if id == "U2.C100" || id == "U2.CP200" || id == "T3.U400L" {
             let name = id == "U2.C100" ? "U2ScreenGrain1" : "U2_sgrain"
