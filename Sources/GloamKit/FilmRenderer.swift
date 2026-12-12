@@ -154,7 +154,9 @@ public final class FilmRenderer: @unchecked Sendable {
             image = image.applyingFilter(
                 "CIColorControls", parameters: ["inputSaturation": r.saturation, "inputContrast": r.contrast])
         }
-        if r.mist > 0 {
+        if r.mist > 0, r.opticalModel != nil {
+            image = blackMist(image, strength: r.mist, quality: r.mistQuality ?? (preview ? .preview : .balanced))
+        } else if r.mist > 0 {
             image = image.clampedToExtent().applyingFilter(
                 "CIBloom",
                 parameters: [
@@ -162,9 +164,8 @@ public final class FilmRenderer: @unchecked Sendable {
                 ]
             ).cropped(to: area)
         }
-        if r.sharpness > 0 {
-            image = image.applyingFilter("CISharpenLuminance", parameters: ["inputSharpness": r.sharpness])
-        }
+        let sharpenLast = r.optics?.sharpen?.beforeTexture == false
+        if !sharpenLast { image = sharpen(image, recipe: r) }
         if let vibrance = r.vibrance, vibrance != 0 {
             image = image.applyingFilter("CIVibrance", parameters: ["inputAmount": vibrance])
         }
@@ -182,6 +183,7 @@ public final class FilmRenderer: @unchecked Sendable {
             image = try optics(image, style: r, lens: lens)
             image = grained(image, style: r, time: time)
         }
+        if sharpenLast { image = sharpen(image, recipe: r) }
         if (r.leak ?? 0) > 0 || (r.dust ?? 0) > 0 {
             image = printWear(image, recipe: r, seed: date?.timeIntervalSince1970 ?? 0)
         }

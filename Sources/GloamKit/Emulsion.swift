@@ -224,10 +224,28 @@ extension FilmRenderer {
         var base = image
         let animated = camera == "HF20" && style.retroVideo == true
         let variant = 1 + (Int(abs(time.isFinite ? time : 0) * 25) % 6)
-        let grain = animated ? filmTexture("HF20/hf20_grain_0\(variant).jpg") : tile(style.film)
-        func overlay(_ source: CIImage, _ texture: CIImage, _ strength: Double, screen: Bool = false) -> CIImage {
-            let tiled = texture.transformed(by: .init(scaleX: factor, y: factor)).applyingFilter("CIAffineTile")
-                .cropped(to: bounds)
+        let optics = style.optics
+        let baseAmount =
+            optics?.usesBaseGrain == false
+            ? (optics?.shadow == nil ? max(0, style.grain - 1) * style.strength * style.film.grain : 0)
+            : amount
+        let grain: CIImage?
+        if animated {
+            grain = filmTexture("HF20/hf20_grain_0\(variant).jpg")
+        } else if let profile = optics?.grain {
+            grain = filmTexture("Grain/" + profile.texture + ".jpg")
+        } else if baseAmount == 0 && style.shadowGrain == nil {
+            grain = nil
+        } else {
+            grain = tile(style.film)
+        }
+        func overlay(
+            _ source: CIImage, _ texture: CIImage, _ strength: Double, screen: Bool = false, scale: Double = 1
+        ) -> CIImage {
+            let tiled = texture.transformed(by: .init(scaleX: factor * scale, y: factor * scale)).applyingFilter(
+                "CIAffineTile"
+            )
+            .cropped(to: bounds)
             // The supplied scans are display-referred. Soft light needs its
             // middle gray at 0.5. Dark scans are additive screen layers.
             let light = tiled.applyingFilter("CILinearToSRGBToneCurve")
@@ -236,7 +254,12 @@ extension FilmRenderer {
                 parameters: ["inputBackgroundImage": source])
             return blend(mixed, over: source, amount: min(1, max(0, strength)))
         }
-        if let grain { base = overlay(base, grain, amount) }
+        if let grain, baseAmount > 0 {
+            let tile =
+                style.film.saturation == 0 && optics != nil
+                ? grain.applyingFilter("CIColorControls", parameters: ["inputSaturation": 0]) : grain
+            base = overlay(base, tile, baseAmount * (optics?.grain?.gain ?? 1), scale: optics?.grain?.scale ?? 1)
+        }
         if id == "U2.C100" || id == "U2.CP200" || id == "T3.U400L" {
             let name = id == "U2.C100" ? "U2ScreenGrain1" : "U2_sgrain"
             if let scan = filmTexture("ScreenGrain/" + name + ".jpg") {
@@ -248,7 +271,8 @@ extension FilmRenderer {
             "T3.EK100L": "T3_ShaowGrain_EK100", "T3.8552E": "T3_ShaowGrain_8552",
             "T3.5219E": "ShaowGrain2", "T3.PR400L": "ShaowGrain2", "CCD2008.R51": "CCD2008_ShadowGrain_STD",
         ]
-        let shadow = names[id].flatMap { filmTexture("ShadowGrain/" + $0 + ".jpg") }
+        let shadowName = optics == nil ? names[id] : optics?.shadow?.texture
+        let shadow = shadowName.flatMap { filmTexture("ShadowGrain/" + $0 + ".jpg") }
         if let scan = shadow ?? (style.shadowGrain == nil ? nil : grain) {
             let mask = base.applyingFilter(
                 "CIColorControls", parameters: ["inputSaturation": 0, "inputContrast": 1.6]
@@ -259,7 +283,7 @@ extension FilmRenderer {
             }
             let dense = overlay(
                 base, pattern, amount * (style.shadowGrain ?? 0.7) * (shadow == nil ? 1 : 0.36),
-                screen: shadow != nil)
+                screen: shadow != nil, scale: optics?.shadow?.scale ?? 1)
             base = dense.applyingFilter(
                 "CIBlendWithMask", parameters: ["inputMaskImage": mask, "inputBackgroundImage": base])
         }

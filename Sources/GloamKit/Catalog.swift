@@ -256,6 +256,7 @@ extension CameraStyle {
 extension Recipe {
     public static func initial(for camera: CameraStyle) -> Self {
         var r = Recipe(film: camera.preferredFilm)
+        r.adoptCaptureOptics()
         switch camera.id {
         case "T3", "U2", "G1": r.crop = .classic
         case "M72": r.crop = .print
@@ -278,7 +279,12 @@ extension Recipe {
             negativeExposure = old.negativeExposure
             ev = old.ev; temperature = old.temperature; tint = old.tint
             saturation = old.saturation; contrast = old.contrast; highlights = old.highlights
-            shadows = old.shadows; sharpness = old.sharpness; grain = old.grain
+            shadows = old.shadows; grain = old.grain
+            filmID = f.id
+            if old.sharpness != (old.optics?.sharpen?.amount ?? 0) {
+                sharpness = old.sharpness / old.maximumSharpness * maximumSharpness
+            }
+            return
         }
         filmID = f.id
     }

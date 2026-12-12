@@ -44,7 +44,7 @@ public enum DevelopControl: String, Identifiable, CaseIterable, Sendable {
         case .whitePoint: v = ((r.whitePoint ?? 1) - 1) / 0.25
         case .vibrance: v = r.vibrance ?? 0
         case .negative: v = (r.negativeExposure ?? 0) / 2
-        case .sharpness: v = r.sharpness / 1.5
+        case .sharpness: v = r.sharpness / r.maximumSharpness
         case .shadowGrain: v = (r.shadowGrain ?? 0.7) / 2
         case .mist: v = r.mist
         case .grain: v = r.grain
@@ -70,7 +70,7 @@ public enum DevelopControl: String, Identifiable, CaseIterable, Sendable {
         case .whitePoint: r.whitePoint = 1 + v * 0.25
         case .vibrance: r.vibrance = v
         case .negative: r.negativeExposure = v * 2
-        case .sharpness: r.sharpness = v * 1.5
+        case .sharpness: r.sharpness = v * r.maximumSharpness
         case .shadowGrain: r.shadowGrain = v * 2
         case .mist: r.mist = v
         case .grain: r.grain = v

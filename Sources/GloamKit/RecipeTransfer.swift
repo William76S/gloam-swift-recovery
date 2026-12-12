@@ -34,6 +34,7 @@ public struct RecipeTransfer: Sendable, Equatable {
             throw CameraProblem.incompatibleCamera
         }
         var result = target
+        if selection.contains(.profile) { result.filmID = source.filmID; result.sharpness = target.sharpness }
         for field in selection {
             switch field {
             case .exposure: result.ev = source.ev
@@ -42,17 +43,17 @@ public struct RecipeTransfer: Sendable, Equatable {
             case .contrast: result.contrast = source.contrast
             case .blackPoint: result.blackPoint = source.blackPoint
             case .whitePoint: result.whitePoint = source.whitePoint
-            case .profile: result.filmID = source.filmID
+            case .profile: break
             case .strength: result.strength = source.strength
             case .temperature: result.temperature = source.temperature
             case .tint: result.tint = source.tint
             case .vibrance: result.vibrance = source.vibrance
             case .border: result.border = source.border; result.borderID = source.borderID
-            case .mist: result.mist = source.mist
+            case .mist: result.mist = source.mist; result.mistQuality = source.mistQuality
             case .halation: result.halation = source.halation
             case .diffusion: result.diffusion = source.diffusion
             case .shadowGrain: result.shadowGrain = source.shadowGrain
-            case .sharpness: result.sharpness = source.sharpness
+            case .sharpness: result.sharpness = source.sharpness / source.maximumSharpness * target.maximumSharpness
             }
         }
         return result

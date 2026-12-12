@@ -295,7 +295,7 @@ struct Adjustments: View {
         }
         Group {
             slider(localized("暗角", "Vignette"), $recipe.vignette, 0...1)
-            slider(label("editor.parameter.sharpen", "锐度"), $recipe.sharpness, 0...1.5)
+            slider(label("editor.parameter.sharpen", "锐度"), $recipe.sharpness, 0...recipe.maximumSharpness)
             slider(label("editor.parameter.black-mist", "柔光"), $recipe.mist, 0...1)
             Toggle(label("editor.parameter.border", "相纸边框"), isOn: $recipe.border).onChange(of: recipe.border) {
                 _ in finished()

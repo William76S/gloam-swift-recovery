@@ -24,7 +24,14 @@ public enum Crop: String, Codable, CaseIterable, Sendable {
 }
 
 public struct Recipe: Codable, Equatable, Sendable {
-    public var filmID: String
+    public var opticalModel: OpticalModel?
+    public var filmID: String {
+        didSet {
+            guard oldValue != filmID, let opticalModel else { return }
+            let previous = ProfileOptics.profile(oldValue, model: opticalModel).sharpen?.amount ?? 0
+            if sharpness == previous { sharpness = optics?.sharpen?.amount ?? 0 }
+        }
+    }
     public var strength = 1.0
     public var crop = Crop.full
     public var ev = 0.0
@@ -38,6 +45,7 @@ public struct Recipe: Codable, Equatable, Sendable {
     public var vignette = 0.18
     public var sharpness = 0.0
     public var mist = 0.0
+    public var mistQuality: MistQuality?
     public var border = false
     public var dateStamp = false
     public var borderID: String?

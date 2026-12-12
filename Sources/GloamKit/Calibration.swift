@@ -119,6 +119,9 @@ extension FilmRenderer {
         let area = image.extent
         let name = style.camera.id
         guard style.vignette > 0 else { return image }
+        if let preset = style.optics?.lens {
+            return try applyLens(preset, to: image, control: style.vignette, texture: lens)
+        }
         guard let response = EdgeResponse.response(for: style.film) else {
             return image.applyingFilter(
                 "CIVignette", parameters: ["inputIntensity": 1.8 * style.vignette, "inputRadius": 1.5])
@@ -163,6 +166,60 @@ extension FilmRenderer {
         return blend(toned, over: image, amount: min(1, style.vignette * 1.7))
     }
 
+    /// A scanned lens map describes relative illumination. The radial and
+    /// LUT variants instead describe a center and feather in normalized space.
+    private func applyLens(_ lens: LensProfile, to image: CIImage, control: Double, texture: CIImage?) throws
+        -> CIImage
+    {
+        let area = image.extent
+        let mask: CIImage
+        // A measured/radial falloff attenuates light. Express its strength
+        // as an exposure change so stronger controls preserve shadow detail.
+        let gain = max(0, control / 0.18) * lens.strength
+        let edge: CIImage
+        var opacity = 1.0
+        switch lens.kind {
+        case .measured(let file):
+            guard let scan = texture ?? filmTexture("CameraVignette/" + file) else {
+                throw CameraProblem.missingResource
+            }
+            let oriented = area.width < area.height ? scan.oriented(.right) : scan
+            let peak: CGFloat = file == "01_GR4_Vignette.png" ? 128.0 / 255 : 138.0 / 255
+            let channel = CIVector(x: -0.2126 / peak, y: -0.7152 / peak, z: -0.0722 / peak, w: 0)
+            mask = stretch(oriented, to: area).applyingFilter("CILinearToSRGBToneCurve").applyingFilter(
+                "CIColorMatrix",
+                parameters: [
+                    "inputRVector": channel, "inputGVector": channel, "inputBVector": channel,
+                    "inputBiasVector": CIVector(x: 1, y: 1, z: 1, w: 0),
+                ]
+            ).applyingFilter("CIColorClamp")
+            edge = image.applyingFilter("CIExposureAdjust", parameters: [kCIInputEVKey: -gain])
+        case .table, .radial:
+            let radius = hypot(area.width, area.height) / 2
+            guard
+                let ramp = CIFilter(
+                    name: "CIRadialGradient",
+                    parameters: [
+                        "inputCenter": CIVector(x: area.midX, y: area.midY),
+                        "inputRadius0": radius * lens.center, "inputRadius1": radius * lens.feather,
+                        "inputColor0": CIColor.black, "inputColor1": CIColor.white,
+                    ])?.outputImage
+            else { throw CameraProblem.cannotRender }
+            mask = ramp.cropped(to: area).applyingFilter(
+                "CIGammaAdjust", parameters: ["inputPower": 1.0 + lens.falloff])
+            if case .table(let table) = lens.kind {
+                edge = apply(try vignetteTable(table), to: image)
+                opacity =
+                    control <= 0.18 ? gain : lens.strength + (1 - lens.strength) * min(1, (control - 0.18) / 0.82)
+            } else {
+                edge = image.applyingFilter("CIExposureAdjust", parameters: [kCIInputEVKey: -gain])
+            }
+        }
+        let corrected = edge.applyingFilter(
+            "CIBlendWithMask", parameters: ["inputBackgroundImage": image, "inputMaskImage": mask]
+        ).cropped(to: area)
+        return blend(corrected, over: image, amount: opacity)
+    }
     func colorLayer(_ input: CIImage, film: Film, warmth: Double) throws -> CIImage {
         guard let tool = film.cube, !overrides.contains(film.id) else { return input }
         var toned = apply(try cube(tool), to: input)

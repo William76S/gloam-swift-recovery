@@ -207,6 +207,7 @@ public final class CameraStore: ObservableObject {
         let saved = defaults.data(forKey: "Gloam.recipe.v1").flatMap { try? json.decode(Recipe.self, from: $0) }
         var r = saved ?? Recipe.initial(for: Catalog.style("T3"))
         r.filmID = r.film.id
+        r.adoptCaptureOptics()
         if r.crop == .full && !defaults.bool(forKey: "Gloam.restoredGeometry") {
             r.crop = Recipe.initial(for: r.camera).crop
         }
@@ -345,6 +346,7 @@ public final class CameraStore: ObservableObject {
         var next = Recipe.initial(for: camera)
         if let cached, cached.camera.id == camera.id {
             next = cached
+            next.adoptCaptureOptics()
         } else if let previous = camera.films.first(where: { $0.id == options.lastFilms[camera.id] }) {
             next.filmID = previous.id
         }

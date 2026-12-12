@@ -49,6 +49,10 @@ public struct CameraArchive: Sendable {
             param["selectedCubeFileName"], param["cubeFileName"], param["name"],
         ]
         var style = Recipe.initial(for: body)
+        if root["metadata"] == nil && root["pipelineKitEffectsMeta"] == nil && root["filmParam"] != nil {
+            style.opticalModel = .legacy
+            style.sharpness = 0
+        }
         let keys = codes.compactMap { value -> String? in
             if let text = value as? String {
                 let file = text as NSString
@@ -126,6 +130,10 @@ public struct CameraArchive: Sendable {
             ?? TextureGrades.mist.read(param["selectedBlackMistGrade"])
         {
             style.mist = value
+            if let record = blackMist as? Record, let code = (record["qualityCode"] ?? record["quality"]) as? String
+            {
+                style.mistQuality = MistQuality(rawValue: code.lowercased())
+            }
         }
         if let value = TextureGrades.diffusion.read(param["selectedHDFGrade"] ?? inputs["hdfGradeCode"]) {
             style.diffusion = value
@@ -176,17 +184,24 @@ public struct CameraArchive: Sendable {
     private static let namesByFilm: [String: Set<String>] = {
         let aliases: [String: [String]] = [
             "CCD2008.R51": ["std", "ccd2008std", "ccd2008r51"], "CCD2008.IP5": ["ip5"],
-            "T3.5207E": ["t3k5207v3", "k5207"], "T3.5219E": ["t3k5219", "k5219"],
-            "T3.400TX": ["tx400", "t3tx400v2"],
-            "T3.5205E": ["t3k52052"], "T3.8552E": ["t38552"], "T3.EK100L": ["t3ek100v2"],
-            "U2.G200": ["gold200"], "U2.C100": ["u2c100v2"], "U2.U400": ["u2u400v2"], "U2.XT400": ["u2xtra400v2"],
-            "GRD.MONO": ["nomo", "monochrome"], "GRD.HIBW": ["highcontrastbw", "grdhbw"],
-            "GRD.STD": ["classic"], "GRD.NEG": ["negative"], "GRD.POS": ["positive"],
-            "GRD.POSR2": ["gr2positive"], "CCD12.STD": ["classic", "default"], "CCD12.SKIN": ["natural", "nature"],
+            "T3.5207E": ["t3k5207v3", "k5207", "T3_5207S2"], "T3.5219E": ["t3k5219", "k5219"],
+            "T3.400TX": ["tx400", "t3tx400v2", "T3_TX400"],
+            "T3.5205E": ["t3k52052"], "T3.8552E": ["t38552", "T3FUJI8552"],
+            "T3.EK100L": ["t3ek100v2", "T3_EK100", "T3_EK100LV3"],
+            "U2.G200": ["gold200"], "U2.C100": ["u2c100v2", "U2_C1002"], "U2.U400": ["u2u400v2"],
+            "U2.XT400": ["u2xtra400v2", "U2_XTRA400"],
+            "GRD.MONO": ["nomo", "monochrome", "GRD_NOMO"], "GRD.HIBW": ["highcontrastbw", "grdhbw"],
+            "GRD.STD": ["classic", "GRD_Std3"], "GRD.NEG": ["negative", "GRD_Neg2"],
+            "GRD.POS": ["positive", "GRD_Pos2"],
+            "CCD12.STD": ["classic", "default"], "CCD12.SKIN": ["natural", "nature"],
             "CCD12.BLUE": ["landscape", "vivid"], "HF20.STD": ["standard"], "HF20.CINEMA": ["cinemode"],
             "HF20.CINEMA2": ["cinemode2"],
-            "FX.NC": ["classicnegative"], "FX.NCR": ["classicnegativer"], "FX.NN": ["nostalgicnegative"],
-            "FX.CC": ["classicchrome"],
+            "FX.NCR": ["classicnegativer"],
+            "FX.CC": ["classicchrome", "FX_CC2"], "FX.NC": ["classicnegative", "FX_Neg", "FX_Neg2", "FX_Neg3"],
+            "FX.NN": ["nostalgicnegative", "FX_NN2"], "GHALF.250D": ["GHALF_5207"],
+            "GHALF.500T": ["GHALF_500TO", "GHALF500TV2"],
+            "GHALF.50D": ["GHALF_50DH"], "M72.250D": ["M72K250D2", "M72_250DV2"], "T3.PR400L": ["T3_PR400"],
+            "GRD.POSR2": ["gr2positive", "GRD_PosR2"], "U2.CP200": ["U2CP200"],
         ]
         var index = [String: Set<String>]()
         for film in Catalog.films {

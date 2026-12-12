@@ -79,12 +79,14 @@
 		B0510E7B8F67CF73DB27EB15 /* PhotoPaging.swift in Sources */ = {isa = PBXBuildFile; fileRef = B4FB0DFA3FEC7CE76B0AAFDB /* PhotoPaging.swift */; };
 		B2AB976144902EEA0FEA1A07 /* CCD12_Cam_Icon.png in Resources */ = {isa = PBXBuildFile; fileRef = 75446B6779E3FA3CDEDBBFC0 /* CCD12_Cam_Icon.png */; };
 		B36AA55195FDD2B6E55FAA5A /* PhotoLibraryOutput.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1988003D6921DB7295FEF30F /* PhotoLibraryOutput.swift */; };
+		B67FE547D3CFD015EE1F8E34 /* BlackMist.swift in Sources */ = {isa = PBXBuildFile; fileRef = E6B7A05B967A0DEEDF49347B /* BlackMist.swift */; };
 		BADB0D2D3B52A3E520B8364E /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 5EBD97FC6335F0DAEF3941FB /* Foundation.framework */; };
 		C53B0E99A307B8836E3016D6 /* SampleViewer.swift in Sources */ = {isa = PBXBuildFile; fileRef = E57AB4BBBAA4EEED5B895727 /* SampleViewer.swift */; };
 		C676B72864C191CB686ED118 /* VideoFormat.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9401E3BF31B23707B2DD9FED /* VideoFormat.swift */; };
 		C6A7D35054B3B4D4F34D2F4A /* GRD_Cam_Icon.png in Resources */ = {isa = PBXBuildFile; fileRef = 4D6D30F25B08CCDCCC979CC0 /* GRD_Cam_Icon.png */; };
 		C76E0D0D5FD082D7BFE2645C /* CaptureIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4AF273736E1008F9997CCCEE /* CaptureIntent.swift */; };
 		CB8C8059982339E9588F5118 /* CameraArchive.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A848E6229E999829D12EEC5 /* CameraArchive.swift */; };
+		CECBF98A838FD69BB3EFF910 /* ProfileOptics.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE676F5623C6E8E627B32534 /* ProfileOptics.swift */; };
 		CF37F85784D07A8266A4CB56 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = E7A998FD8F05CD41498FE028 /* Localizable.strings */; };
 		CFF525883D0BA825FC115245 /* ColorCube.swift in Sources */ = {isa = PBXBuildFile; fileRef = 19858852F5489FF9FACD643F /* ColorCube.swift */; };
 		D00369345D4B7C963916119F /* GRD_Cam_Icon.png in Resources */ = {isa = PBXBuildFile; fileRef = 4D6D30F25B08CCDCCC979CC0 /* GRD_Cam_Icon.png */; };
@@ -250,6 +252,7 @@
 		C8554938C4DBE7E1FD1D6FE5 /* PhotoSource.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PhotoSource.swift; sourceTree = "<group>"; };
 		CBB8226A11A5E38C3A5847DF /* pt-BR */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.strings; name = "pt-BR"; path = "pt-BR.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
 		CBBB6472EA04E7FFF1804821 /* FilmAssets */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder; path = FilmAssets; sourceTree = "<group>"; };
+		CE676F5623C6E8E627B32534 /* ProfileOptics.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ProfileOptics.swift; sourceTree = "<group>"; };
 		D0BDC2FEEE72AA63761C029B /* FX_Cam_Icon.png */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = image.png; path = FX_Cam_Icon.png; sourceTree = "<group>"; };
 		D6D919D55F44157E91A9E293 /* zh-Hant */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.strings; name = "zh-Hant"; path = "zh-Hant.lproj/Localizable.strings"; sourceTree = "<group>"; };
 		D7172E7B257905610EFB7D34 /* zh-Hans */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
@@ -261,6 +264,7 @@
 		E20EE1503100AD273A62ADA4 /* LibraryView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LibraryView.swift; sourceTree = "<group>"; };
 		E3F4FE0F207F0C6040BBFBEC /* ja */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.strings; name = ja; path = ja.lproj/Localizable.strings; sourceTree = "<group>"; };
 		E57AB4BBBAA4EEED5B895727 /* SampleViewer.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SampleViewer.swift; sourceTree = "<group>"; };
+		E6B7A05B967A0DEEDF49347B /* BlackMist.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = BlackMist.swift; sourceTree = "<group>"; };
 		EBA5F27FFF405F81DEC5A1B4 /* GloamWidgets.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = GloamWidgets.swift; sourceTree = "<group>"; };
 		EBFE04692BD9F31A92E8C268 /* PrintFinish.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PrintFinish.swift; sourceTree = "<group>"; };
 		ECAA9D051C36A916D52EDD86 /* ru */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.strings; name = ru; path = ru.lproj/Localizable.strings; sourceTree = "<group>"; };
@@ -381,6 +385,8 @@
 				1A42B5043B66019BEF35D6D1 /* TextureGrades.swift */,
 				31D6B17E8881C218ECC06DDD /* VideoStill.swift */,
 				74FE253013B462D7947F16BE /* VideoTake.swift */,
+				CE676F5623C6E8E627B32534 /* ProfileOptics.swift */,
+				E6B7A05B967A0DEEDF49347B /* BlackMist.swift */,
 			);
 			name = GloamKit;
 			path = GloamKit;
@@ -737,6 +743,8 @@
 				0730D9FCB3118BF06BFBC57F /* TextureGrades.swift in Sources */,
 				5225FF7907242378054B9956 /* VideoStill.swift in Sources */,
 				758897C66F8AB75CFFAED4E2 /* VideoTake.swift in Sources */,
+				CECBF98A838FD69BB3EFF910 /* ProfileOptics.swift in Sources */,
+				B67FE547D3CFD015EE1F8E34 /* BlackMist.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -844,7 +852,7 @@
 				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 30;
+				CURRENT_PROJECT_VERSION = 31;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = iOS/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.6;
@@ -868,7 +876,7 @@
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 30;
+				CURRENT_PROJECT_VERSION = 31;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = LockedCamera/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
@@ -892,7 +900,7 @@
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 30;
+				CURRENT_PROJECT_VERSION = 31;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = WidgetIntents/Info.plist;
 				INTENTS_CODEGEN_LANGUAGE = Swift;
@@ -917,7 +925,7 @@
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 30;
+				CURRENT_PROJECT_VERSION = 31;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = WidgetIntents/Info.plist;
 				INTENTS_CODEGEN_LANGUAGE = Swift;
@@ -943,7 +951,7 @@
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 30;
+				CURRENT_PROJECT_VERSION = 31;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Widgets/Info.plist;
 				INTENTS_CODEGEN_LANGUAGE = Swift;
@@ -1030,7 +1038,7 @@
 				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 30;
+				CURRENT_PROJECT_VERSION = 31;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = iOS/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.6;
@@ -1118,7 +1126,7 @@
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 30;
+				CURRENT_PROJECT_VERSION = 31;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = LockedCamera/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
@@ -1143,7 +1151,7 @@
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 30;
+				CURRENT_PROJECT_VERSION = 31;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Widgets/Info.plist;
 				INTENTS_CODEGEN_LANGUAGE = Swift;
