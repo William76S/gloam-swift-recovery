@@ -60,7 +60,7 @@ public struct RecipeTransfer: Sendable, Equatable {
 }
 
 public enum BatchOperation: Sendable {
-    public enum Skip: Hashable {
+    public enum Skip: Hashable, Sendable {
         case differentCamera, noRaw, maxCapture, unsupported, unchanged
     }
     public func skipReason(for shot: Shot) -> Skip? {
@@ -74,7 +74,7 @@ public enum BatchOperation: Sendable {
             if shot.isMax == true { return .maxCapture }
             if !shot.hasRaw { return .noRaw }
             if camera.id == shot.recipe.camera.id { return .unchanged }
-            if camera.id == "HF20" { return .unsupported }
+            if camera.id == "HF20" || shot.recipe.halfFramePair == true { return .unsupported }
         }
         return nil
     }
@@ -112,5 +112,28 @@ public extension Recipe {
         neutral.useCCDNoise = false
         neutral.retroVideo = false
         return neutral
+    }
+}
+
+/// A batch operates on the original ordered selection, even if editing earlier
+/// items changes the current album filter or thumbnail list.
+public struct BatchSelection: Sendable {
+    public let cameraID: String?
+    public let eligible: [Shot]
+    public let skipped: [BatchOperation.Skip: Int]
+    public init(_ items: [Shot], operation: BatchOperation) throws {
+        if case .camera(let camera) = operation { cameraID = camera.id } else { cameraID = nil }
+        var keep = [Shot]()
+        var counts = [BatchOperation.Skip: Int]()
+        for shot in items {
+            try Task.checkCancellation()
+            if let reason = operation.skipReason(for: shot) {
+                counts[reason, default: 0] += 1
+            } else {
+                keep.append(shot)
+            }
+        }
+        eligible = keep
+        skipped = counts
     }
 }

@@ -15,6 +15,7 @@ struct AlbumBatchView: View {
     let completed: () -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var camera: CameraStyle?
+    @State private var plan: BatchSelection?
     @State private var processing = false
     @State private var confirm = false
     @State private var done = 0
@@ -32,8 +33,47 @@ struct AlbumBatchView: View {
             : label("album.action.paste-parameters", "Paste Current Settings")
     }
     private var changes: [Shot] {
-        guard let operation else { return [] }
-        return request.items.filter { operation.skipReason(for: $0) == nil }
+        guard let plan, plan.cameraID == camera?.id else { return [] }
+        return plan.eligible
+    }
+    private func batchText(_ key: String, _ fallback: String) -> String {
+        label("album.cameraSwitch.batch." + key, fallback)
+    }
+    private var confirmation: String {
+        guard let camera else {
+            return label("album.paste.confirmation-message", "Apply settings to matching cameras?")
+        }
+        let amount = String(
+            format: batchText("confirm", "Apply the %2$@ look to %1$ld photos."), changes.count, camera.name)
+        return amount + "\n"
+            + batchText("irreversible", "Existing adjustments will be replaced. RAW originals are kept.")
+    }
+    private var result: String {
+        if request.settings == nil {
+            return String(
+                format: batchText("result", "Updated %1$ld · Skipped %2$ld · Failed %3$ld"), done - failed,
+                request.items.count - done, failed)
+        }
+        let different = plan?.skipped[.differentCamera] ?? 0
+        if failed == 0 && request.items.count - done == different {
+            return String(
+                format: label(
+                    "album.paste.result-summary",
+                    "Applied %1$lld · Different cameras %2$lld · Different versions %3$lld"), Int64(done),
+                Int64(different), Int64(0))
+        }
+        return localized(
+            "已处理 \(done-failed) 张，跳过 \(request.items.count-done) 张，失败 \(failed) 张",
+            "Updated \(done-failed) · Skipped \(request.items.count-done) · Failed \(failed)")
+    }
+    private func checkSelection() async {
+        plan = nil
+        guard let operation else { return }
+        let shots = request.items
+        let scan = Task.detached(priority: .userInitiated) { try BatchSelection(shots, operation: operation) }
+        let preview = await withTaskCancellationHandler(
+            operation: { try? await scan.value }, onCancel: { scan.cancel() })
+        if !Task.isCancelled { plan = preview }
     }
     var body: some View {
         NavigationStack {
@@ -57,12 +97,8 @@ struct AlbumBatchView: View {
                         Image(systemName: failed == 0 ? "checkmark.circle" : "exclamationmark.triangle").font(
                             .largeTitle
                         ).foregroundStyle(Brand.orange)
-                        Text(
-                            localized(
-                                "已处理 \(done-failed) 张，跳过 \(request.items.count-done) 张，失败 \(failed) 张",
-                                "Updated \(done-failed) · Skipped \(request.items.count-done) · Failed \(failed)")
-                        )
-                        .multilineTextAlignment(.center)
+                        Text(result)
+                            .multilineTextAlignment(.center)
                         Button(localized("完成", "Done")) { close() }
                     }.padding()
                 } else {
@@ -87,14 +123,10 @@ struct AlbumBatchView: View {
                     Button(title + " (\(changes.count))") { run() }
                     Button(localized("取消", "Cancel"), role: .cancel) {}
                 } message: {
-                    Text(
-                        request.settings == nil
-                            ? label(
-                                "album.cameraSwitch.batch.irreversible",
-                                "Existing adjustments will be replaced. RAW originals are kept.")
-                            : label("album.paste.confirmation-message", "Apply settings to matching cameras?"))
+                    Text(confirmation)
                 }
         }.tint(Brand.orange).preferredColorScheme(.dark).interactiveDismissDisabled(processing || finished)
+            .task(id: camera?.id) { await checkSelection() }
     }
     private var selection: some View {
         List {
@@ -118,28 +150,44 @@ struct AlbumBatchView: View {
                     }
                 }
             }
-            if let operation {
-                let reasons = request.items.compactMap { operation.skipReason(for: $0) }
-                Section {
-                    count(localized("已选", "Selected"), request.items.count)
-                    count(localized("可处理", "Eligible"), changes.count)
-                    count(
-                        localized("相机不同", "Different cameras"), reasons.filter { $0 == .differentCamera }.count,
-                        hideZero: true)
-                    count(
-                        localized("缺少原片", "Missing originals"), reasons.filter { $0 == .noRaw }.count,
-                        hideZero: true)
-                    count("MAX", reasons.filter { $0 == .maxCapture }.count, hideZero: true)
-                    count(localized("无需更改", "Unchanged"), reasons.filter { $0 == .unchanged }.count, hideZero: true)
-                    count(
-                        localized("不支持", "Unsupported"), reasons.filter { $0 == .unsupported }.count, hideZero: true
-                    )
+            if operation != nil {
+                if let plan, plan.cameraID == camera?.id {
+                    Section {
+                        Text(String(format: batchText("selectedCount", "Selected %ld"), request.items.count))
+                        count(localized("可处理", "Eligible"), plan.eligible.count)
+                        if plan.eligible.isEmpty && request.settings == nil {
+                            Text(batchText("none", "No supported photos")).font(.footnote).foregroundStyle(
+                                .secondary)
+                        }
+                    }
+                    if !plan.skipped.isEmpty {
+                        Section {
+                            if request.settings == nil {
+                                skip("maxSkipped", plan.skipped[.maxCapture])
+                                skip("missingOriginal", plan.skipped[.noRaw])
+                                skip("sameCamera", plan.skipped[.unchanged])
+                                skip("otherUnsupported", plan.skipped[.unsupported])
+                            } else {
+                                count(localized("相机不同", "Different cameras"), plan.skipped[.differentCamera])
+                                count(localized("缺少原片", "Missing originals"), plan.skipped[.noRaw])
+                                count(localized("无需更改", "Unchanged"), plan.skipped[.unchanged])
+                                count(localized("不支持", "Unsupported"), plan.skipped[.unsupported])
+                            }
+                        } header: {
+                            Text(batchText("skippedHeading", "Skipped photos")).textCase(nil)
+                        }
+                    }
+                } else {
+                    ProgressView(batchText("checking", "Checking photos"))
                 }
             }
         }
     }
-    @ViewBuilder private func count(_ title: String, _ value: Int, hideZero: Bool = false) -> some View {
-        if value > 0 || !hideZero { LabeledContent(title, value: String(value)) }
+    @ViewBuilder private func skip(_ key: String, _ amount: Int?) -> some View {
+        if let amount, amount > 0 { Text(String(format: batchText(key, "%ld"), amount)) }
+    }
+    @ViewBuilder private func count(_ title: String, _ value: Int?) -> some View {
+        if let value { LabeledContent(title, value: String(value)) }
     }
     private func close() { completed(); dismiss() }
     private func run() {

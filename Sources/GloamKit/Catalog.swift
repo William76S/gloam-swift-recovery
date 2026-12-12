@@ -14,15 +14,17 @@ public enum Resources {
         let url = root.appendingPathComponent("Artwork").appendingPathComponent(name + ".png")
         return FileManager.default.fileExists(atPath: url.path) ? url : nil
     }
+    static let locales = ["zh-Hans", "zh-Hant", "en-US", "fr", "ko", "ja", "pt-BR", "ru", "vi"]
+    static func translations(_ tag: String) -> [String: String]? {
+        guard locales.contains(tag) else { return nil }
+        let url = root.appendingPathComponent("Strings").appendingPathComponent(tag + ".json")
+        guard let raw = try? Data(contentsOf: url) else { return nil }
+        return try? JSONDecoder().decode([String: String].self, from: raw)
+    }
     private static let strings: [[String: String]] = {
-        let locales = ["zh-Hans", "zh-Hant", "en-US", "fr", "ko", "ja", "pt-BR", "ru", "vi"]
         let best =
             Bundle.preferredLocalizations(from: locales, forPreferences: Locale.preferredLanguages).first ?? "en-US"
-        return [best, "en-US"].compactMap { tag in
-            let url = root.appendingPathComponent("Strings").appendingPathComponent(tag + ".json")
-            guard let raw = try? Data(contentsOf: url) else { return nil }
-            return try? JSONDecoder().decode([String: String].self, from: raw)
-        }
+        return (best == "en-US" ? [best] : [best, "en-US"]).compactMap(translations)
     }()
     public static func text(_ key: String, _ fallback: String) -> String {
         strings.lazy.compactMap { $0[key] }.first ?? fallback
@@ -32,18 +34,19 @@ public enum Resources {
 public struct Film: Identifiable, Hashable, Sendable {
     public let id: String
     private let shortName: String
-    public var name: String {
-        if id.hasPrefix("HF20.") { return Resources.text("hf20.color.\(summaryKey).name", shortName) }
-        let lookup = [
-            "U2.G200": "gold200", "FX.NC": "classic-negative", "FX.NCR": "classic-negative-r",
-            "FX.NN": "nostalgic-negative", "FX.CC": "classic-positive", "CCD12.STD": "classic",
-            "CCD12.SKIN": "natural", "CCD12.BLUE": "landscape", "GRD.STD": "classic", "GRD.NEG": "negative",
-            "GRD.POS": "positive", "GRD.POSR2": "gr2-positive", "GRD.MONO": "monochrome",
-            "GRD.HIBW": "high-contrast-bw", "T3.400TX": "tx400",
-        ]
-        guard let key = lookup[id] else { return shortName }
-        return Resources.text("color-profile.\(key).name", shortName)
+    var nameKey: String {
+        if id.hasPrefix("HF20.") { return "hf20.color.\(summaryKey).name" }
+        let key = Self.nameKeys[id] ?? String(id.split(separator: ".").last ?? "").lowercased()
+        return "color-profile.\(key).name"
     }
+    private static let nameKeys = [
+        "U2.G200": "gold200", "FX.NC": "classic-negative", "FX.NCR": "classic-negative-r",
+        "FX.NN": "nostalgic-negative", "FX.CC": "classic-positive", "CCD12.STD": "classic",
+        "CCD12.SKIN": "natural", "CCD12.BLUE": "landscape", "GRD.STD": "classic", "GRD.NEG": "negative",
+        "GRD.POS": "positive", "GRD.POSR2": "gr2-positive", "GRD.MONO": "monochrome",
+        "GRD.HIBW": "high-contrast-bw", "T3.400TX": "tx400",
+    ]
+    public var name: String { Resources.text(nameKey, shortName) }
     public let artwork: String
     public let summaryKey: String
     public let saturation: Double

@@ -44,9 +44,9 @@ public struct CameraArchive: Sendable {
             }).first
         else { throw Problem.unsupported }
         let codes: [Any?] = [
-            meta["colorProfileName"], profile["name"], profile["code"], meta["colorProfileID"], profile["id"],
-            param["colorProfileCode"], param["selectedHF20ColorMode"], param["selectedCubeFileName"],
-            param["cubeFileName"], param["name"],
+            meta["colorProfileID"], profile["id"], profile["code"], param["colorProfileCode"],
+            param["selectedHF20ColorMode"], meta["colorProfileName"], profile["name"],
+            param["selectedCubeFileName"], param["cubeFileName"], param["name"],
         ]
         var style = Recipe.initial(for: body)
         let keys = codes.compactMap { value -> String? in
@@ -58,7 +58,7 @@ public struct CameraArchive: Sendable {
             }
             return parse(value)
         }
-        if let selected = keys.compactMap({ Self.resolve($0, in: body) }).first {
+        if let selected = Self.resolve(keys, in: body) {
             style.filmID = selected.id
         } else if body.films.count > 1
             && [meta["colorProfileName"], meta["colorProfileID"], param["colorProfileCode"], profile["code"]]
@@ -171,8 +171,9 @@ public struct CameraArchive: Sendable {
     private static func normalize(_ text: String) -> String {
         text.lowercased().filter { $0.isLetter || $0.isNumber }
     }
-    private static func resolve(_ name: String, in camera: CameraStyle) -> Film? {
-        guard !name.isEmpty else { return nil }
+    // The archive can come from a phone using a different language. Keep
+    // only the profile labels after reading the nine translation tables.
+    private static let namesByFilm: [String: Set<String>] = {
         let aliases: [String: [String]] = [
             "CCD2008.R51": ["std", "ccd2008std", "ccd2008r51"], "CCD2008.IP5": ["ip5"],
             "T3.5207E": ["t3k5207v3", "k5207"], "T3.5219E": ["t3k5219", "k5219"],
@@ -187,17 +188,43 @@ public struct CameraArchive: Sendable {
             "FX.NC": ["classicnegative"], "FX.NCR": ["classicnegativer"], "FX.NN": ["nostalgicnegative"],
             "FX.CC": ["classicchrome"],
         ]
-        return camera.films.first { film in
+        var index = [String: Set<String>]()
+        for film in Catalog.films {
             let names =
                 [
                     film.id, String(film.id.split(separator: ".").last ?? ""), film.artwork, film.name,
                     film.summaryKey,
                 ] + (aliases[film.id] ?? [])
-            return names.contains {
-                let key = normalize($0)
-                return key == name || (key.count >= 4 && name.hasSuffix(key))
+            index[film.id] = Set(names.map(normalize).filter { !$0.isEmpty })
+        }
+        for locale in Resources.locales {
+            guard let labels = Resources.translations(locale) else { continue }
+            for film in Catalog.films {
+                if let title = labels[film.nameKey], !title.isEmpty {
+                    index[film.id, default: []].insert(normalize(title))
+                }
             }
         }
+        return index
+    }()
+    private static func resolve(_ fields: [String], in camera: CameraStyle) -> Film? {
+        // Exact codes and names must beat suffix matches. For example the
+        // Korean GR II Positive name ends in the complete Positive label.
+        for name in fields where !name.isEmpty {
+            if let hit = camera.films.first(where: { namesByFilm[$0.id]?.contains(name) == true }) { return hit }
+        }
+        for name in fields where !name.isEmpty {
+            var best: Film?
+            var length = 3
+            for film in camera.films {
+                for token in namesByFilm[film.id] ?? [] where token.count > length && name.hasSuffix(token) {
+                    best = film
+                    length = token.count
+                }
+            }
+            if let best { return best }
+        }
+        return nil
     }
     static func date(_ value: Any?) -> Date? {
         if let s = value as? String {

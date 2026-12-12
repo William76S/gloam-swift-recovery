@@ -6,6 +6,14 @@ import AVKit
     import GloamKit
 #endif
 
+private struct AlbumProgress {
+    let title: String
+    let total: Int
+    var done = 0
+    var description: String {
+        String(format: label("album.processing.progress", "%1$@ (%2$lld/%3$lld)"), title, Int64(done), Int64(total))
+    }
+}
 private struct Day: Identifiable {
     let id: Date
     let items: [Shot]
@@ -32,6 +40,7 @@ struct LibraryView: View {
     @State private var message: String?
     @State private var showDelete = false
     @State private var deleteRaw = false
+    @State private var deletion: AlbumProgress?
     @State private var batch: BatchRequest?
     @State private var sharing = AlbumShareState()
     @State private var copySource: Shot?
@@ -131,6 +140,16 @@ struct LibraryView: View {
                     filterMenu.frame(maxWidth: .infinity, alignment: .trailing).padding(.trailing, 68).padding(
                         .top, 48)
                 }
+                if let deletion {
+                    ZStack {
+                        Color.black.opacity(0.65).ignoresSafeArea().contentShape(Rectangle())
+                        VStack(spacing: 16) {
+                            Text(deletion.description).font(.headline).monospacedDigit()
+                            ProgressView(value: Double(deletion.done), total: Double(deletion.total)).frame(
+                                width: 205)
+                        }.padding(24).background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 22))
+                    }.accessibilityAddTraits(.isModal)
+                }
                 if importing {
                     ZStack {
                         Color.black.opacity(0.65).ignoresSafeArea().contentShape(Rectangle())
@@ -146,6 +165,15 @@ struct LibraryView: View {
                 }
             }
             .buttonStyle(.plain).foregroundStyle(Color.white)
+            .disabled(deletion != nil)
+            .overlay(alignment: .center) {
+                if let hint = model.toast, deletion == nil, !importing {
+                    Text(hint).multilineTextAlignment(.center).padding(12).background(
+                        .ultraThinMaterial, in: Capsule()
+                    )
+                    .allowsHitTesting(false)
+                }
+            }
             .navigationDestination(for: UUID.self) { id in
                 if let shot = model.shots.first(where: { $0.id == id }) {
                     DetailView(model: model, shot: shot, ordered: visible.map(\.id), transitions: transitions)
@@ -167,15 +195,7 @@ struct LibraryView: View {
                 Button(
                     label("album.delete.raw", "Delete RAW Original") + " (\(rawSelected.count))", role: .destructive
                 ) {
-                    let targets = rawSelected
-                    Task {
-                        for shot in targets {
-                            do { model.replaceShot(try await model.roll.removeRaw(from: shot)) } catch {
-                                message = error.localizedDescription
-                            }
-                        }
-                        selected.removeAll(); multiple = false
-                    }
+                    removeSelected(onlyRaw: true)
                 }
                 Button(localized("取消", "Cancel"), role: .cancel) {}
             } message: {
@@ -380,13 +400,37 @@ struct LibraryView: View {
                 Rectangle())
         }
     }
-    private func removeSelected() {
-        let items = chosen
+    private func removeSelected(onlyRaw: Bool = false) {
+        let items = onlyRaw ? rawSelected : chosen
+        guard !items.isEmpty, deletion == nil else { return }
+        let title =
+            onlyRaw
+            ? label("album.delete.raw-progress", "Deleting RAW Originals")
+            : label("album.delete.photos-progress", "Deleting Photos")
+        deletion = AlbumProgress(title: title, total: items.count)
         Task {
-            do { for shot in items { try await model.roll.remove(shot); model.favorites.remove(shot.id) } } catch {
-                message = error.localizedDescription
+            var removed = Set<UUID>()
+            var errors = Set<UUID>()
+            var problem: String?
+            for item in items {
+                do {
+                    if onlyRaw {
+                        model.replaceShot(try await model.roll.removeRaw(from: item))
+                    } else {
+                        try await model.roll.remove(item)
+                        removed.insert(item.id)
+                    }
+                } catch {
+                    errors.insert(item.id); problem = error.localizedDescription
+                }
+                deletion?.done += 1
             }
-            model.reload(); selected.removeAll(); multiple = false; filter = "all"
+            model.shots.removeAll { removed.contains($0.id) }
+            model.favorites.subtract(removed)
+            selected = errors; multiple = !errors.isEmpty
+            if !onlyRaw && visible.isEmpty && errors.isEmpty { filter = "all" }
+            deletion = nil
+            if let problem { message = problem } else { model.show(label("album.delete.success", "Deleted")) }
         }
     }
     private func importArchive(_ folder: URL) {
