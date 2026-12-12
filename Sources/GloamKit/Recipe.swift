@@ -48,6 +48,7 @@ public struct Recipe: Codable, Equatable, Sendable {
     public var strength = 1.0
     public var crop = Crop.full
     var captureMeter: RawMeter?
+    var lutSceneEV: Double?
     var balanceInput: RawWhiteBalance?
     public var ev = 0.0 {
         didSet { if ev != oldValue { captureMeter = nil } }

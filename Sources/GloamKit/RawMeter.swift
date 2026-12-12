@@ -120,7 +120,7 @@ struct RawMeter: Codable, Equatable, Sendable {
 
 extension Recipe {
     var usesMeter: Bool {
-        opticalModel == .pipeline && (processingRevision == 5 || processingRevision == 6)
+        opticalModel == .pipeline && (processingRevision == 5 || processingRevision == 6 || usesLUTProfiles)
             && !filmID.hasPrefix("HF20.")
     }
 

@@ -76,7 +76,7 @@ struct BalanceProfile {
 }
 
 extension Recipe {
-    var usesWhiteBalanceProfiles: Bool { usesMeter && processingRevision == 6 }
+    var usesWhiteBalanceProfiles: Bool { usesMeter && (processingRevision == 6 || usesLUTProfiles) }
 
     mutating func readWhiteBalance(_ filter: CIRAWFilter?, metadata: PhotoMetadata?) {
         guard usesWhiteBalanceProfiles, let filter else { return }

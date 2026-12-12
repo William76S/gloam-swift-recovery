@@ -94,6 +94,7 @@ public actor PhotoRoll {
         if recipe.calibration == nil, let model = info.model { recipe.calibration = DeviceCalibration.match(model) }
         recipe.appleProRAW = appleProRAW || isMax
         recipe.flashFired = info.flash.map { $0 & 1 == 1 } ?? requested.flashFired
+        recipe.rememberLUTScene(info)
         let captured = imported ? info.captureDate ?? date : date
         let original: CIImage
         var pairOriginal: Data?
@@ -225,6 +226,7 @@ public actor PhotoRoll {
         recipe.appleProRAW = source.recipe.appleProRAW ?? source.isMax
         recipe.calibration = source.recipe.calibration
         recipe.balanceInput = source.recipe.balanceInput ?? input.balanceInput
+        recipe.lutSceneEV = source.recipe.lutSceneEV ?? input.lutSceneEV
         let base = editSource(source, recipe: recipe)
         let renderer = FilmRenderer.shared
         let frame = try renderer.developSource(

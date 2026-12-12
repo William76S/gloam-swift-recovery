@@ -158,11 +158,11 @@ extension Recipe {
         let initial = processingRevision == nil
         guard
             initial || processingRevision == 2 || processingRevision == 3 || processingRevision == 4
-                || processingRevision == 5
+                || processingRevision == 5 || processingRevision == 6
         else {
             return
         }
-        processingRevision = 6
+        processingRevision = 7
         if initial && contrast == 1 { contrast = defaultContrast }
     }
 }

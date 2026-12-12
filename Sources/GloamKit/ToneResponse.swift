@@ -170,7 +170,8 @@ enum ToneResponse {
 
 extension Recipe {
     var usesToneResponse: Bool {
-        opticalModel == .pipeline && (processingRevision == 4 || processingRevision == 5 || processingRevision == 6)
+        opticalModel == .pipeline
+            && (processingRevision == 4 || processingRevision == 5 || processingRevision == 6 || usesLUTProfiles)
             && !filmID.hasPrefix("HF20.")
     }
     var contrastDial: Double { (contrast - 1) / (contrast < 1 ? 0.45 : 0.6) }

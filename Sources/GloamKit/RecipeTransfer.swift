@@ -136,6 +136,7 @@ public extension Recipe {
         style.appleProRAW = shot.recipe.appleProRAW ?? shot.isMax
         style.rawDevelopment = shot.hasRaw
         style.balanceInput = shot.recipe.balanceInput
+        style.rememberLUTScene(shot.metadata)
         if shot.hasRaw { style.meterNegative(shot.metadata) }
         return style
     }

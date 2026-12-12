@@ -9,6 +9,7 @@ public final class FilmRenderer: @unchecked Sendable {
     public let context: CIContext
     private let rgb = CGColorSpace(name: CGColorSpace.sRGB)!
     let lock = NSLock()
+    let originalLUTs: OriginalLUTLibrary
     var tables = [String: ColorCube]()
     let overrides: Set<String> = {
         let root = Resources.root.appendingPathComponent("LUTs")
@@ -21,7 +22,9 @@ public final class FilmRenderer: @unchecked Sendable {
     private var grainTiles = [String: CIImage]()
 
     let textureCache = NSCache<NSString, CIImage>()
-    public init(software: Bool = false) {
+    public init(software: Bool = false, originalLUTDecoder: (any OriginalLUTDecoding)? = nil) {
+        originalLUTs = OriginalLUTLibrary(
+            root: Resources.root.appendingPathComponent("LUTs"), decoder: originalLUTDecoder)
         textureCache.totalCostLimit = 96 * 1024 * 1024
         var options: [CIContextOption: Any] = [.cacheIntermediates: false]
         if software { options[.useSoftwareRenderer] = true }
@@ -156,7 +159,6 @@ public final class FilmRenderer: @unchecked Sendable {
             }
         }
         if r.strength > 0 {
-            let table = try stockTable(f)
             if r.appliesDeviceCalibration, let calibration = r.calibration, calibration != .fifteen {
                 image = apply(try self.calibration(calibration), to: image)
             }
@@ -165,8 +167,7 @@ public final class FilmRenderer: @unchecked Sendable {
             } else if r.usesSensorResponse, let development = DevelopProfile.lookup(f.id) {
                 image = development.apply(image)
             }
-            image = try colorLayer(image, film: f, warmth: r.temperature)
-            image = apply(table, to: image)
+            image = try filmLUT(image, recipe: r)
             if r.usesToneResponse, let shoulder = r.savedShoulder ?? r.builtInShoulder {
                 image = shoulder.apply(to: image)
             }

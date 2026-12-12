@@ -361,6 +361,7 @@ extension PhotoRoll {
         }
         style.flashFired = tags?.flash.map { $0 & 1 == 1 }
         style.rawDevelopment = raw != nil
+        style.rememberLUTScene(tags)
         if let model = tags?.model, style.calibration == nil { style.calibration = DeviceCalibration.match(model) }
         if let raw {
             style.meterNegative(tags)
